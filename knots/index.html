@@ -78,7 +78,10 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .tag{position:absolute;left:max(4vw,16px);top:18px;background:var(--panel);border-left:5px solid var(--red);padding:10px 14px 10px 12px;border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-width:min(78%,420px)}
 .tag h2{font-size:22px;padding-right:64px}
 .tmin{position:absolute;top:6px;right:6px;min-height:32px;padding:0 10px;font-size:13px;border-radius:8px;background:transparent;color:var(--mute)}
-.tag.min{padding:6px 8px 6px 10px;max-width:min(70%,320px);cursor:pointer}
+.tag{transition:background .3s,box-shadow .3s,opacity .3s}
+.tag.min{padding:6px 8px 6px 10px;max-width:min(70%,320px);cursor:pointer;background:color-mix(in srgb,var(--panel) 38%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:none;border-left-color:color-mix(in srgb,var(--red) 55%,transparent);opacity:.8}
+.tag.min:hover,.tag.min:focus-within{opacity:1;background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.tag.min .tmin{background:transparent;border-color:transparent}
 .tag.min h2{font-size:15px;padding-right:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag.min #hSub,.tag.min .tact,.tag.min .renf{display:none!important}.tag.min .tmin{top:50%;transform:translateY(-50%)}
 [hidden]{display:none!important}
