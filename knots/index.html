@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ปมที่ผูกตัวเอง</title>
+<meta name="claude:search" content="บันทึกนิสัยเสียส่วนตัวในรูปเชือกเงื่อนลูกเสือที่ผูกเป็นปมสมจริง เลือกสีเชือกได้ ลากดึงเชือกให้โยกได้ ยิ่งพลาดซ้ำ ปมยิ่งซับซ้อนและแก้ยาก ต้องสะสมวันที่ไม่ทำและกดค้างเพื่อคลายปมทีละวัน พร้อมบันทึกตกผลึกและไทม์ไลน์ย้อนดูความผิดพลาดของตัวเอง คล้ายแผงเงื่อนเชือกและสมุดบันทึกพฤติกรรม habit tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16110c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ปมที่ผูกตัวเอง">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ส่วนตัว เงียบ จริงจัง — สมุดสารภาพกับตัวเอง ไม่ใช่เกม
+   IDEA: แผงเงื่อนเชือกลูกเสือ — ทุกนิสัยคือเชือกหนึ่งเส้นบนแผ่นไม้
+   PICTURE: เชือกป่าน 3 เกลียววาดสด ปมเพิ่มรอบไขว้ตามจำนวนครั้งที่พลาด
+   COLOUR+TYPE: ไม้เข้ม/ไม้สน, เชือกป่าน, แดงผ้าพันคอลูกเสือ · Bai Jamjuree + Sarabun
+   LAYOUT: ชื่อเล็ก → แผงเชือกเต็มกว้าง → ปุ่มคลาย/พลาด → ตกผลึก + ไทม์ไลน์ */
+:root{color-scheme:light dark;--bg:light-dark(#efe5d3,#16110c);--panel:light-dark(#f8f1e4,#211911);--ink:light-dark(#2a1d12,#f1e6d4);--mute:light-dark(#6e5a45,#b5a088);--line:light-dark(#d8c7ab,#3a2d21);--red:light-dark(#a8231b,#e0574c);--board1:light-dark(#d8bf94,#33261a);--board2:light-dark(#b8986a,#1c140d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bai Jamjuree",Sarabun,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{font-size:16px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mute{color:var(--mute)}.sm{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:22px 0 12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:32px;font-weight:700}
+.syncb{font-size:14px;border-radius:999px;display:flex;align-items:center;gap:8px}.syncb::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.syncb[data-s=ok]::before{background:#3d9a52}.syncb[data-s=sending]::before{background:#d6a43a}.syncb[data-s=sick]::before{background:var(--red)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);max-height:88vh;padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{font-size:22px;margin-bottom:10px}
+.kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:0 0 12px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.btns .pri{background:var(--ink);color:var(--bg);border:0}
+.err{color:var(--red);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ct{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.ct th,.ct td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+details{margin-top:12px}summary{cursor:pointer;min-height:32px}
+header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;gap:8px;border-radius:999px;padding:0 14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .lv{font:600 12px "Bai Jamjuree";border:1px solid currentColor;border-radius:999px;padding:0 7px;opacity:.8}
+.chip.done{text-decoration:line-through;text-decoration-thickness:1px}
+.chip.add{border-style:dashed;color:var(--red);border-color:var(--red)}
+</style>
+<div class="wrap">
+<header>
+  <div><h1>ปมที่ผูกตัวเอง</h1><p>นิสัยเสียแต่ละอย่างคือเชือกหนึ่งเส้น พลาดซ้ำเมื่อไร ปมยิ่งลึก ยิ่งต้องใช้ความพยายามมากขึ้นในการแก้ออก</p></div>
+  <button id="store" class="syncb" type="button">ซิงก์: ปิด</button>
+</header>
+<nav class="chips" id="chips" aria-label="นิสัยที่บันทึกไว้"></nav>
+</div>
+
+<style>
+.stage{position:relative;margin:0 auto;max-width:1240px}
+.fig{position:relative;height:clamp(320px,56vh,540px);background:radial-gradient(120% 90% at 30% 20%,var(--board1),var(--board2));overflow:hidden}
+.fig::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(178deg,transparent 0 22px,rgb(0 0 0/.05) 22px 23px,transparent 23px 41px,rgb(255 255 255/.04) 41px 42px);pointer-events:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig canvas.grab{cursor:grabbing!important}
+.hint{position:absolute;right:max(4vw,16px);top:22px;font-size:14px;color:#fff;background:rgb(0 0 0/.35);padding:6px 12px;border-radius:999px;transition:opacity .4s;pointer-events:none}
+.hint.off{opacity:0}
+@media(max-width:600px){.hint{top:auto;bottom:44px;right:16px}}
+.tag{position:absolute;left:max(4vw,16px);top:18px;background:var(--panel);border-left:5px solid var(--red);padding:10px 14px 10px 12px;border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-width:min(78%,420px)}
+.tag h2{font-size:22px}.tag p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.meter{position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:16px;display:flex;gap:12px;align-items:center;color:#fff;font-size:14px;text-shadow:0 1px 3px rgb(0 0 0/.7)}
+.bar{flex:1;height:8px;border-radius:9px;background:rgb(0 0 0/.35);overflow:hidden}
+.bar i{display:block;height:100%;background:#f3d9a6;transition:width .8s}
+.meter b{white-space:nowrap;font:600 15px "Bai Jamjuree"}
+</style>
+<section class="stage" aria-label="เชือกและปม">
+  <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="ภาพเชือกที่ผูกเป็นปม"></canvas>
+    <div class="tag"><h2 id="hName">—</h2><p id="hSub"></p></div>
+    <span class="hint" id="hint">คลิกค้างที่เชือกแล้วลากดึง</span>
+    <div class="meter"><span id="mL">คลายแล้ว</span><div class="bar"><i id="mBar" style="width:0"></i></div><b id="mR">0 / 0 วัน</b></div>
+  </div>
+</section>
+
+<style>
+.ctrl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;padding:16px 0 6px}
+.hold{position:relative;overflow:hidden;min-height:64px;background:var(--ink);color:var(--bg);border:0;text-align:left;padding:10px 18px;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold::before{content:"";position:absolute;inset:0;width:calc(var(--p,0)*100%);background:#c79a55;opacity:.55}
+.hold span{position:relative;display:block}.hold b{font:600 18px "Bai Jamjuree"}.hold small{display:block;opacity:.75;font-size:13px}
+.slip{min-height:64px;border:2px solid var(--red);color:var(--red);background:transparent;font:600 17px "Bai Jamjuree"}
+.relapse{display:none;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;padding:14px;margin:6px 0 4px}
+.relapse.on{display:block}.relapse .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.relapse .go{background:var(--red);color:#fff;border-color:var(--red)}
+.sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.sw>span{font-size:14px;color:var(--mute);margin-right:4px}
+.sw button{display:flex;align-items:center;gap:8px;border-radius:999px;padding:0 12px 0 6px;font-size:14px}
+.sw button i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 -4px 6px rgb(0 0 0/.35),inset 0 3px 4px rgb(255 255 255/.3)}
+.sw button[aria-checked=true]{border:2px solid var(--ink);font-weight:600}
+.warn{margin:6px 0 0;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.ctrl{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <div class="ctrl">
+    <button class="hold" id="hold"><span><b id="holdT">กดค้างไว้ · วันนี้ไม่ทำ</b><small id="holdS"></small></span></button>
+    <button class="slip" id="slip">พลาดอีกแล้ว</button>
+  </div>
+  <div class="sw" id="sw" role="radiogroup" aria-label="สีเชือก"></div>
+  <p class="warn" id="warn"></p>
+  <form class="relapse" id="rForm">
+    <label for="rNote"><b>เกิดอะไรขึ้น รู้สึกอย่างไร</b> <span class="sm mute">— เขียนให้ตัวเองในอนาคตอ่าน</span></label>
+    <textarea id="rNote" rows="3" maxlength="600" placeholder="เช่น ง่วงตอนบ่าย เลยหยิบมือถือไถยาวจนเลยเวลาประชุม"></textarea>
+    <div class="row"><button class="go" type="submit">ผูกปมเพิ่มอีกชั้น</button><button type="button" id="rCancel">ยกเลิก</button></div>
+  </form>
+</div>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);padding-block:28px 40px}
+.lower h3{font-size:22px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.stats div{background:var(--panel);padding:10px 12px}.stats b{display:block;font:600 22px "Bai Jamjuree"}.stats span{font-size:13px;color:var(--mute)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 18px 18px}.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--red)}
+.tl li.o::before{background:var(--mute)}.tl li.g::before{background:#c79a55}
+.tl time{font:600 14px "Bai Jamjuree";color:var(--mute)}.tl p{margin:2px 0 0;white-space:pre-wrap}
+form.add{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+form.add button{background:var(--ink);color:var(--bg);border:0}
+.del{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.del button{color:var(--red);border-color:transparent;background:transparent;padding:0 6px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;transition:transform .3s;max-width:92vw;z-index:5}
+#toast.on{transform:translate(-50%,0)}#toast button{background:transparent;color:inherit;border-color:rgb(127 127 127/.5)}
+@media(max-width:760px){.lower{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="wrap lower">
+  <section aria-labelledby="t1">
+    <h3 id="t1">ตกผลึก</h3>
+    <div class="stats" id="stats"></div>
+    <label for="lesson" class="sm mute">สิ่งที่เรียนรู้จากนิสัยนี้ — ทำไมจะไม่กลับไปทำอีก</label>
+    <textarea id="lesson" rows="4" maxlength="1200"></textarea>
+    <div class="del" id="del"></div>
+  </section>
+  <section aria-labelledby="t2">
+    <h3 id="t2">มองย้อนกลับไป</h3>
+    <ol class="tl" id="tl"></ol>
+    <h3 style="margin-top:22px">ผูกเชือกเส้นใหม่</h3>
+    <form class="add" id="add">
+      <input id="nName" maxlength="60" placeholder="นิสัยเสีย เช่น ผัดงานไปทำตอนดึก" required aria-label="ชื่อนิสัย">
+      <textarea id="nLesson" rows="2" maxlength="1200" placeholder="มันทำร้ายเราอย่างไร (ไม่บังคับ)" aria-label="บทเรียน"></textarea>
+      <button type="submit">ผูกปมแรก</button>
+    </form>
+  </section>
+</div>
+<dialog id="dlg"><h3>ซิงก์ข้ามเครื่อง</h3>
+<dl class="kv"><dt>สถานะ</dt><dd id="dS">—</dd><dt>บัญชี</dt><dd id="dU">—</dd><dt>ติดต่อ cloud ล่าสุด</dt><dd id="dL">ยังไม่เคยสำเร็จ</dd><dt>นิสัยในเครื่องนี้</dt><dd id="dN">0</dd></dl>
+<p class="err" id="dE"></p>
+<div class="btns"><button type="button" class="pri" id="bIn">เข้าสู่ระบบด้วย Google</button><button type="button" id="bAll">ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button><button type="button" id="bList">ดูรายการที่สำรองบน cloud แล้ว</button><button type="button" id="bOut">ออกจากระบบ</button></div>
+<div id="cList"></div>
+<details id="cfgBox"><summary>ตั้งค่า Firebase config</summary><p class="sm mute">วาง config จาก Firebase Console → Project settings → Your apps (มี apiKey, authDomain, projectId, appId) ห้ามใช้ไฟล์ service account</p>
+<textarea id="cfgT" rows="6" placeholder="const firebaseConfig = { apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, appId: &quot;...&quot; };"></textarea>
+<div class="btns"><button type="button" class="pri" id="bCfg">บันทึก config</button><button type="button" id="bCfgClr">ล้าง config</button></div></details>
+<div class="btns" style="justify-content:flex-end"><button type="button" id="bClose">ปิด</button></div></dialog>
+<div id="toast" role="status"><span id="toastT"></span><button id="undo">ย้อนกลับ</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const thDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})};
+const need=L=>Math.round(7*Math.pow(1.6,L-1));
+const holdMs=L=>Math.min(9000,1200+900*(L-1));
+const level=h=>1+h.relapses.length;
+const lastSlip=h=>h.relapses.length?h.relapses[h.relapses.length-1].d:'';
+const cleanSince=h=>h.clean.filter(d=>d>lastSlip(h)).length;
+const prog=h=>h.untied?1:Math.min(1,cleanSince(h)/need(level(h)));
+const DEMO={id:'demo',name:'ตัวอย่าง: ไถมือถือก่อนนอน',lesson:'',created:'2026-11-02',relapses:[{d:'2026-11-12',note:''},{d:'2026-11-28',note:''}],clean:['2026-12-01','2026-12-02','2026-12-03','2026-12-05','2026-12-06'],untied:null};
+
+let habits=[],sel=null,mode='loading',col=null,undoState=null,toastTimer=0;
+function cur(){return habits.find(x=>x.id===sel)||null}
+
+/* ---------- storage ---------- */
+function local(){if(mode!=='loading')return;mode='local';try{habits=JSON.parse(localStorage.getItem('knots.v1')||'[]')}catch(e){habits=[]}render(true)}
+function persistLocal(){try{localStorage.setItem('knots.v1',JSON.stringify(habits))}catch(e){}}
+async function save(h){
+  h.updatedAt=Date.now();
+  const i=habits.findIndex(x=>x.id===h.id);if(i<0)habits.push(h);else habits[i]=h;
+  if(mode==='db'){try{await col.doc(h.id).set(h)}catch(e){toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}}else{persistLocal();cloudPush(h)}
+  render();
+}
+async function remove(id){
+  habits=habits.filter(x=>x.id!==id);if(sel===id)sel=null;
+  if(mode==='db'){try{await col.doc(id).delete()}catch(e){}}else{persistLocal();const ts=Date.now(),d=getDels();d[id]=ts;setDels(d);cloudDel(id,ts)}
+  render(true);
+}
+async function initStore(){
+  if(!window.claude||!claude.use){local();return}
+  const t=setTimeout(local,10000);
+  try{
+    const db=await claude.use('db');if(!db||mode!=='loading'){clearTimeout(t);local();return}
+    const user=await claude.use('user');const uid=user&&await user.id();
+    if(!uid){clearTimeout(t);local();return}
+    col=db.collection('data/users/'+uid);
+    col.onSnapshot(snap=>{clearTimeout(t);if(mode==='local')return;const first=mode!=='db';mode='db';
+      habits=snap.docs.map(d=>JSON.parse(JSON.stringify(d.data())));render(first)},()=>{clearTimeout(t);local()});
+  }catch(e){clearTimeout(t);local()}
+}
+
+/* ---------- rope rendering ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
+const COLS={hemp:['ป่าน',[207,168,108]],brown:['น้ำตาล',[128,82,46]],grey:['เทา',[146,148,150]],smoke:['ควันบุหรี่',[172,160,126]],coal:['ดำถ่าน',[70,64,60]]};
+const view={color:'hemp',level:3,u:0,from:0,to:0,t0:0,dur:0,hold:0,tone:0};let raf=0;
+function geom(L){
+  const T=[[2,3],[2,5],[3,4],[2,7],[3,5],[3,7],[4,7],[2,9],[4,9],[5,8]];
+  const[p,q]=T[Math.min(L-1,T.length-1)];
+  const cx=W/2,cy=H*.46,m=Math.min(W*.3,H*.4),R=m/1.45,r0=R*.45;
+  const w=Math.max(8,Math.min(26,m*.13*(L>4?.85:1)));
+  const f0=Math.PI/(2*q),n=80*q;
+  const k=f=>{const r=R+r0*Math.cos(q*f);return[cx+r*Math.cos(p*f),cy+r*Math.sin(p*f)*.82,Math.sin(q*f)]};
+  const knot=[];for(let i=0;i<=n;i++)knot.push(k(f0+i/n*Math.PI*2));
+  const a=k(f0-.001),b=k(f0+.001),tl=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/tl,ty=(b[1]-a[1])/tl;
+  const c=knot[0],Lt=R*.9,yy=cy+m*.55;
+  const bez=(P0,P1,P2,P3,z0,z1,N)=>{const o=[];for(let i=0;i<N;i++){const t=i/N,u=1-t;o.push([u*u*u*P0[0]+3*u*u*t*P1[0]+3*u*t*t*P2[0]+t*t*t*P3[0],u*u*u*P0[1]+3*u*u*t*P1[1]+3*u*t*t*P2[1]+t*t*t*P3[1],z0+(z1-z0)*t])}return o};
+  const left=bez([-w*3,yy],[cx-W*.34,yy],[c[0]-tx*Lt,c[1]-ty*Lt],c,1.3,1.02,70);
+  const right=bez(c,[c[0]+tx*Lt,c[1]+ty*Lt],[cx+W*.34,yy],[W+w*3,yy],1.02,1.3,70).slice(1);
+  right.push([W+w*3,yy,1.3]);
+  const pts=left.concat(knot,right);
+  let s=[0];for(let i=1;i<pts.length;i++)s.push(s[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const tot=s[s.length-1];
+  return{pts,w,cx,cy,yy,t:s.map(v=>v/tot),a:left.length,b:left.length+knot.length};
+}
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const rgb=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function draw(time=0){
+  if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const G=geom(view.level),w=G.w,u=view.u,ex=1+.35*Math.min(1,u*1.6);
+  const bl=u<=.3?0:((x)=>x*x*(3-2*x))(Math.min(1,(u-.3)/.7)),amp=view.hold*w*.12;
+  const P=G.pts.map((p,i)=>{const t=G.t[i];
+    const kx=G.cx+(p[0]-G.cx)*ex,ky=G.cy+(p[1]-G.cy)*ex;
+    const sx=-w*3+t*(W+w*6),sy=G.yy-w*.6+Math.sin(Math.PI*t)*H*.05;
+    return[kx+(sx-kx)*bl+Math.sin(i*.7+time*.03)*amp,ky+(sy-ky)*bl+Math.cos(i*.9+time*.027)*amp,p[2]]});
+  physics(P,G,w,time);
+  const N=P.length,nx=[],ny=[],s=[0];
+  for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;nx.push(-(b[1]-a[1])/l);ny.push((b[0]-a[0])/l);if(i)s.push(s[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))}
+  const k=Math.min(1,(view.level-1)/7),c0=(COLS[view.color]||COLS.hemp)[1],base=mix(c0,mix(c0,[60,52,46],.45),k),dark=mix(base,[40,26,14],.55),lite=mix(base,[255,246,226],.5);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=w*.9;ctx.shadowOffsetX=w*.25;ctx.shadowOffsetY=w*.55;
+  ctx.strokeStyle='rgba(20,12,6,.9)';ctx.lineWidth=w*.95;ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore();
+  const segs=[];for(let i=0;i<N-1;i+=2){const j=Math.min(N-1,i+3);segs.push([i,j,(P[i][2]+P[j][2])/2])}
+  segs.sort((a,b)=>a[2]-b[2]);
+  const d=w*.85,fray=Math.max(0,view.level-2)*.05*(1-u*.6);
+  const line=(i0,i1,off=0)=>{ctx.beginPath();for(let i=i0;i<=i1;i++){const sg=(nx[i]*-.5+ny[i]*-.8)>0?1:-1,x=P[i][0]+nx[i]*off*sg,y=P[i][1]+ny[i]*off*sg;i===i0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()};
+  for(const[i0,i1]of segs){
+    ctx.strokeStyle='rgba(15,9,4,.55)';ctx.lineWidth=w*1.2;line(i0,i1);
+    ctx.strokeStyle=rgb(dark);ctx.lineWidth=w;line(i0,i1);
+    ctx.strokeStyle=rgb(base);ctx.lineWidth=w*.74;line(i0,i1,w*.04);
+    ctx.strokeStyle=rgb(lite,.55);ctx.lineWidth=w*.26;line(i0,i1,w*.2);
+    for(let i=i0+1;i<=Math.min(i1,i0+2);i++){
+      const tx=ny[i],ty=-nx[i],x=P[i][0],y=P[i][1];
+      if(Math.floor(s[i]/d)!==Math.floor(s[i-1]/d)){
+        ctx.strokeStyle='rgba(48,28,10,.38)';ctx.lineWidth=w*.09;ctx.beginPath();
+        ctx.moveTo(x+nx[i]*w*.44-tx*w*.32,y+ny[i]*w*.44-ty*w*.32);ctx.quadraticCurveTo(x+tx*w*.06,y+ty*w*.06,x-nx[i]*w*.44+tx*w*.32,y-ny[i]*w*.44+ty*w*.32);ctx.stroke();
+        ctx.strokeStyle=rgb(lite,.22);ctx.lineWidth=w*.06;ctx.beginPath();
+        ctx.moveTo(x+nx[i]*w*.36-tx*w*.12,y+ny[i]*w*.36-ty*w*.12);ctx.lineTo(x-nx[i]*w*.2+tx*w*.3,y-ny[i]*w*.2+ty*w*.3);ctx.stroke();
+      }
+      if(hash(i)<fray){const sd=hash(i+9)>.5?1:-1,r=hash(i+3);ctx.strokeStyle=rgb(lite,.7);ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(x+nx[i]*sd*w*.4,y+ny[i]*sd*w*.4);ctx.quadraticCurveTo(x+nx[i]*sd*w*.75,y+ny[i]*sd*w*.75,x+nx[i]*sd*w*(.6+r*.5)+tx*w*(r-.5),y+ny[i]*sd*w*(.6+r*.5)+ty*w*(r-.5));ctx.stroke()}
+    }
+  }
+}
+/* ---------- rope physics: inextensible verlet rope, knot held by friction ---------- */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sim={n:0,x:null,y:null,px:null,py:null,inv:null,c:null,len:null,g:-1,gx:0,gy:0,last:0,Q:null,energy:0,pull:0,tension:0};
+function physics(P,G,w,time){
+  const N=P.length,L=view.level,bl=view.u<=.3?0:((t)=>t*t*(3-2*t))(Math.min(1,(view.u-.3)/.7));
+  if(sim.n!==N){sim.n=N;['x','y','px','py','inv','c','len'].forEach(f=>sim[f]=new Float32Array(N));
+    for(let i=0;i<N;i++){sim.x[i]=sim.px[i]=P[i][0];sim.y[i]=sim.py[i]=P[i][1]}sim.g=-1}
+  const{x,y,px,py,inv,c,len}=sim;
+  for(let i=0;i<N;i++){ // coreness: 1 inside the knot (friction), 0 on hanging tails
+    let k=i<G.a?Math.max(0,1-(G.a-i)/14):i>=G.b?Math.max(0,1-(i-G.b+1)/14):1;
+    c[i]=k*(1-bl);inv[i]=(i<2||i>N-3)?0:.12+.88*(1-c[i]);
+    if(i<N-1)len[i]=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1])}
+  const dt=sim.last?Math.min(50,time-sim.last):0;sim.last=time;
+  const steps=dt?Math.max(1,Math.round(dt/8)):0,grav=w*.012,res=1/(1+.22*(L-1));
+  let en=0;
+  for(let s=0;s<steps;s++){
+    for(let i=0;i<N;i++){
+      if(inv[i]===0){x[i]=px[i]=P[i][0];y[i]=py[i]=P[i][1];continue}
+      const ci=c[i],damp=.995-.3*ci;
+      let vx=(x[i]-px[i])*damp,vy=(y[i]-py[i])*damp;px[i]=x[i];py[i]=y[i];
+      let fx=0,fy=grav*(1-ci);
+      if(!calm&&ci<.5)fx+=w*.0009*Math.sin(time*.0009+i*.02);
+      x[i]+=vx+fx;y[i]+=vy+fy;
+      if(ci>0){const rx=(P[i][0]-x[i])*.06*ci,ry=(P[i][1]-y[i])*.06*ci;x[i]+=rx;y[i]+=ry;px[i]+=rx;py[i]+=ry}
+    }
+    if(sim.g>=0){const g=sim.g,cg=c[g],r=cg>.3?res:1,tx=P[g][0]+(sim.gx-P[g][0])*r,ty=P[g][1]+(sim.gy-P[g][1])*r;
+      px[g]=x[g];py[g]=y[g];x[g]=tx;y[g]=ty}
+    for(let it=0;it<22;it++){
+      for(let i=0;i<N-1;i++){
+        const j=i+1,wi=sim.g===i?0:inv[i],wj=sim.g===j?0:inv[j],sw=wi+wj;if(!sw)continue;
+        const dx=x[j]-x[i],dy=y[j]-y[i],d=Math.hypot(dx,dy)||1e-6,f=(d-len[i])/d/sw;
+        x[i]+=dx*f*wi;y[i]+=dy*f*wi;x[j]-=dx*f*wj;y[j]-=dy*f*wj}
+    }
+  }
+  for(let i=0;i<N;i++){const vx=x[i]-px[i],vy=y[i]-py[i];en+=vx*vx+vy*vy;P[i][0]=x[i];P[i][1]=y[i]}
+  sim.energy=en/N;
+  if(sim.g>=0){sim.tension=Math.hypot(sim.gx-P[sim.g][0],sim.gy-P[sim.g][1])+(c[sim.g]>.3?0:0);pullStep(dt,w)}
+  sim.Q=P;
+}
+function pullStep(dt,w){
+  const h=cur();if(!h||$('hold').disabled)return;
+  if(sim.tension>w*1.4){sim.pull+=dt/holdMs(level(h));view.hold=Math.min(1,sim.pull)}
+  $('hold').style.setProperty('--p',Math.min(1,sim.pull));
+  if(sim.pull>=1){sim.pull=0;view.hold=0;$('hold').style.setProperty('--p',0);done()}
+}
+function nearest(x,y){const Q=sim.Q;if(!Q)return-1;let b=-1,bd=1e9;for(let i=3;i<Q.length-3;i++){const d=Math.hypot(Q[i][0]-x,Q[i][1]-y);if(d<bd){bd=d;b=i}}return bd<Math.max(26,geomW()*1.6)?b:-1}
+const geomW=()=>Math.max(8,Math.min(26,Math.min(W*.3,H*.4)*.13));
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e),i=nearest(x,y);if(i<0)return;e.preventDefault();sim.g=i;sim.gx=x;sim.gy=y;sim.pull=0;cv.setPointerCapture(e.pointerId);cv.classList.add('grab');$('hint').classList.add('off');kick()});
+cv.addEventListener('pointermove',e=>{const[x,y]=pos(e);if(sim.g>=0){sim.gx=x;sim.gy=y;return}cv.style.cursor=nearest(x,y)>=0?'grab':''});
+const drop=()=>{if(sim.g<0)return;sim.g=-1;sim.tension=0;if(sim.pull<1){sim.pull=0;view.hold=0;$('hold').style.setProperty('--p',0)}cv.classList.remove('grab');kick()};
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,drop));
+function loop(time){
+  raf=0;let more=view.hold>0||sim.g>=0||!calm||sim.energy>.0004;
+  if(document.hidden)more=false;
+  if(view.dur){const e=Math.min(1,(time-view.t0)/view.dur),ease=1-Math.pow(1-e,3);view.u=view.from+(view.to-view.from)*ease;if(e<1)more=true;else view.dur=0}
+  draw(time);if(more)raf=requestAnimationFrame(loop);
+}
+document.addEventListener('visibilitychange',()=>{sim.last=0;kick()});
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;draw()});ro.observe(cv);
+function setView(h,instant){
+  const L=level(h),u=prog(h),col=h.color||'hemp';
+  if(view.color!==col){view.color=col;kick()}
+  if(instant||view.level!==L){view.level=L;view.u=u;view.dur=0;kick();return}
+  if(Math.abs(u-view.u)>.001){view.from=view.u;view.to=u;view.t0=performance.now();view.dur=1500;kick()}
+}
+
+/* ---------- UI ---------- */
+function render(instant){
+  syncUI();
+  const list=[...habits].sort((a,b)=>a.created<b.created?-1:1);
+  if(!cur()&&list.length){sel=(list.find(x=>!x.untied)||list[0]).id;instant=true}
+  $('chips').innerHTML=list.map(h=>`<button class="chip${h.untied?' done':''}" data-id="${esc(h.id)}" aria-pressed="${h.id===sel}">${esc(h.name)}<span class="lv">${h.untied?'แก้แล้ว':'ชั้น '+level(h)}</span></button>`).join('')+`<button class="chip add" data-add="1">+ เพิ่มนิสัย</button>`;
+  const h=cur()||DEMO,demo=!cur(),L=level(h),n=need(L),c=cleanSince(h),td=today();
+  $('hName').textContent=h.name;
+  $('hSub').textContent=demo?(mode==='loading'?'กำลังโหลด…':'ยังไม่มีนิสัยที่บันทึก — ผูกเชือกเส้นแรกด้านล่าง'):h.untied?`แก้ปมออกแล้วเมื่อ ${thDate(h.untied)} · เก็บไว้มองย้อน`:`ปมชั้นที่ ${L} · พลาดซ้ำ ${h.relapses.length} ครั้ง`;
+  const pc=Math.round(prog(h)*100);$('mBar').style.width=pc+'%';
+  $('mL').textContent=h.untied?'คลายหมดแล้ว':'คลายแล้ว '+pc+'%';$('mR').textContent=h.untied?'เป็นเส้นตรง':`${Math.min(c,n)} / ${n} วัน`;
+  const did=h.clean.includes(td)||lastSlip(h)===td;
+  $('hold').disabled=demo||!!h.untied||did;
+  $('holdT').textContent=h.untied?'ปมนี้แก้ออกแล้ว':did?(lastSlip(h)===td?'วันนี้พลาดไปแล้ว — เริ่มใหม่พรุ่งนี้':'วันนี้คลายไปแล้ว 1 วัน'):'กดค้างไว้ · วันนี้ไม่ทำ';
+  $('holdS').textContent=demo?'':`ปมชั้น ${L}: กดค้างหรือดึงเชือกให้ตึง ${(holdMs(L)/1000).toFixed(1)} วินาทีต่อวัน`;
+  $('slip').disabled=demo;$('slip').textContent=h.untied?'กลับไปทำอีก — ผูกใหม่':'พลาดอีกแล้ว';
+  $('warn').textContent=demo?'':h.untied?'ถ้ากลับไปทำอีก ปมจะกลับมาลึกกว่าเดิมหนึ่งชั้น':`ถ้าพลาดอีก: ปมจะลึกเป็นชั้น ${L+1} และต้องใช้ ${need(L+1)} วันที่ไม่ทำ (ความคืบหน้าตอนนี้ ${Math.min(c,n)} วัน จะหายไป)`;
+  $('stats').innerHTML=[[L,'ความลึก (ชั้น)'],[h.relapses.length,'พลาดซ้ำ (ครั้ง)'],[h.clean.length,'วันที่ไม่ทำ (รวม)'],[thDate(h.created),'เริ่มบันทึก']].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  const ls=$('lesson');ls.disabled=demo;if(document.activeElement!==ls)ls.value=h.lesson||'';ls.placeholder=demo?'':'เช่น ทุกครั้งที่ผัด งานจริงกินเวลานอน และทำให้วันถัดไปพังทั้งวัน';
+  const ev=[...h.relapses.map((r,i)=>({d:r.d,c:'',t:`พลาดครั้งที่ ${i+1} → ปมชั้น ${i+2}`,n:r.note})),{d:h.created,c:'o',t:'ผูกปมแรก — เริ่มยอมรับว่านี่คือนิสัยเสีย',n:''}];
+  if(h.untied)ev.unshift({d:h.untied,c:'g',t:'แก้ปมออกได้สำเร็จ',n:''});
+  ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+  $('tl').innerHTML=ev.map(e=>`<li class="${e.c}"><time>${esc(thDate(e.d))}</time><p><b>${esc(e.t)}</b>${e.n?'\n'+esc(e.n):''}</p></li>`).join('');
+  $('sw').innerHTML='<span>สีเชือก</span>'+Object.entries(COLS).map(([k,[n,c]])=>`<button type="button" role="radio" data-c="${k}" aria-checked="${(h.color||'hemp')===k}"><i style="background:rgb(${c})"></i>${n}</button>`).join('');
+  $('del').innerHTML=demo?'':`<button type="button" data-del="ask">ลบเชือกเส้นนี้</button>`;
+  setView(h,instant);
+}
+function toast(t,undo){$('toastT').textContent=t;$('undo').style.display=undo?'':'none';undoState=undo||null;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+$('undo').onclick=()=>{if(undoState){save(undoState);undoState=null}$('toast').classList.remove('on')};
+const copy=h=>JSON.parse(JSON.stringify(h));
+
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add){$('nName').focus();$('add').scrollIntoView({behavior:'smooth',block:'center'});return}sel=b.dataset.id;$('rForm').classList.remove('on');render(true)};
+$('add').onsubmit=e=>{e.preventDefault();const name=$('nName').value.trim();if(!name)return;
+  const h={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,lesson:$('nLesson').value.trim(),created:today(),relapses:[],clean:[],untied:null};
+  sel=h.id;$('nName').value='';$('nLesson').value='';save(h);scrollTo({top:0,behavior:'smooth'})};
+$('lesson').onchange=()=>{const h=cur();if(!h)return;const n=copy(h);n.lesson=$('lesson').value.trim();save(n)};
+$('del').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=cur();if(!h)return;
+  if(b.dataset.del==='ask'){$('del').innerHTML=`<span class="sm">ลบ "${esc(h.name)}" และประวัติทั้งหมด?</span><button type="button" data-del="yes">ลบถาวร</button><button type="button" data-del="no" style="color:var(--ink)">ไม่ลบ</button>`}
+  else if(b.dataset.del==='yes')remove(h.id);else render()};
+
+$('sw').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;const h=cur();
+  if(!h){DEMO.color=b.dataset.c;render();return}const n=copy(h);n.color=b.dataset.c;save(n)};
+$('slip').onclick=()=>{$('rForm').classList.add('on');$('rNote').focus()};
+$('rCancel').onclick=()=>$('rForm').classList.remove('on');
+$('rForm').onsubmit=e=>{e.preventDefault();const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();
+  n.relapses.push({d:td,note:$('rNote').value.trim()});n.clean=n.clean.filter(d=>d!==td);n.untied=null;
+  $('rNote').value='';$('rForm').classList.remove('on');save(n);toast(`ปมลึกขึ้นเป็นชั้น ${level(n)} — ต้องใช้ ${need(level(n))} วัน`,prev)};
+
+let hs=0,hr=0;
+function holdStart(e){const h=cur();if(!h||$('hold').disabled||hs)return;if(e&&e.preventDefault)e.preventDefault();hs=performance.now();const ms=holdMs(level(h));
+  const step=t=>{if(!hs)return;const p=Math.min(1,(t-hs)/ms);$('hold').style.setProperty('--p',p);view.hold=p;kick();
+    if(p>=1){hs=0;view.hold=0;$('hold').style.setProperty('--p',0);done();return}hr=requestAnimationFrame(step)};hr=requestAnimationFrame(step)}
+function holdEnd(){if(!hs)return;hs=0;cancelAnimationFrame(hr);view.hold=0;$('hold').style.setProperty('--p',0);kick()}
+function done(){const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();if(!n.clean.includes(td))n.clean.push(td);
+  if(cleanSince(n)>=need(level(n))){n.untied=td;toast('แก้ปมออกได้แล้ว อย่ากลับไปผูกมันอีก',prev)}else toast(`คลายไปอีก 1 วัน · เหลือ ${need(level(n))-cleanSince(n)} วัน`,prev);save(n)}
+const hb=$('hold');hb.addEventListener('pointerdown',holdStart);['pointerup','pointerleave','pointercancel'].forEach(t=>hb.addEventListener(t,holdEnd));
+hb.addEventListener('contextmenu',e=>e.preventDefault());
+hb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();holdStart()}});
+hb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')holdEnd()});
+
+/* ---------- Firestore sync (PC ↔ iPhone) ---------- */
+const FIREBASE_CONFIG=null; // วาง config ตรงนี้ได้ เช่น {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."} หรือวางผ่านหน้าแอป
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const S={state:'off',user:null,uid:null,last:+(localStorage.getItem('knots.last')||0),err:'',fs:null,auth:null,unsub:null,busy:0,first:true};
+const getDels=()=>{try{return JSON.parse(localStorage.getItem('knots.del')||'{}')}catch(e){return{}}};
+const setDels=d=>{try{localStorage.setItem('knots.del',JSON.stringify(d))}catch(e){}};
+function cfg(){if(FIREBASE_CONFIG)return FIREBASE_CONFIG;try{return JSON.parse(localStorage.getItem('knots.fb')||'null')}catch(e){return null}}
+const HINT={'permission-denied':'Rules บล็อก หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)','auth/unauthorized-domain':'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains','auth/popup-blocked':'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน','auth/popup-closed-by-user':'ปิดหน้าต่างล็อกอินก่อนเสร็จ','auth/network-request-failed':'เน็ตหลุด ลองใหม่','timeout':'ส่งไม่ทันใน 60 วินาที เน็ตช้าหรือยังไม่ได้สร้าง Firestore (default)','unavailable':'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)','not-found':'ยังไม่ได้สร้าง Firestore database ชื่อ (default)','load':'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) — ใช้งานในเครื่องต่อได้'};
+function fail(e){S.state='sick';S.err=(HINT[e&&e.code]||'ซิงก์ไม่สำเร็จ')+'\n['+((e&&e.code)||'error')+'] '+((e&&e.message)||e);syncUI()}
+const ok=()=>{S.last=Date.now();try{localStorage.setItem('knots.last',S.last)}catch(e){}if(!S.busy){S.state='ok';S.err=''}syncUI()};
+const withTimeout=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout',message:'เกิน 60 วินาที'}),60000))]);
+const loadJs=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej({code:'load',message:src});document.head.appendChild(e)});
+const ref=id=>S.fs.collection('users').doc(S.uid).collection('habits').doc(id);
+const clean=o=>JSON.parse(JSON.stringify(o));
+async function write(id,data){if(!S.uid)return false;S.busy++;S.state='sending';syncUI();
+  try{await withTimeout(ref(id).set(clean(data)));S.busy--;ok();return true}catch(e){S.busy--;fail(e);return false}}
+function cloudPush(h){if(S.uid)write(h.id,h)}
+function cloudDel(id,ts){if(S.uid)write(id,{id,deleted:true,updatedAt:ts})}
+function merge(remote){
+  const dels=getDels();let changed=false;const seen=new Set;
+  for(const r of remote){if(!r||!r.id)continue;seen.add(r.id);const i=habits.findIndex(x=>x.id===r.id),l=habits[i];
+    if(r.deleted){if(l&&(l.updatedAt||0)<=r.updatedAt){habits.splice(i,1);changed=true}if((dels[r.id]||0)<r.updatedAt){dels[r.id]=r.updatedAt}continue}
+    if(dels[r.id]&&dels[r.id]>=(r.updatedAt||0)){if(S.first)cloudDel(r.id,dels[r.id]);continue}
+    if(!l){habits.push(r);changed=true}
+    else if((r.updatedAt||0)>(l.updatedAt||0)){habits[i]=r;changed=true}
+    else if(S.first&&(l.updatedAt||0)>(r.updatedAt||0))cloudPush(l)}
+  if(S.first){habits.filter(h=>!seen.has(h.id)).forEach(cloudPush);Object.entries(dels).forEach(([id,ts])=>{if(!seen.has(id))cloudDel(id,ts)})}
+  S.first=false;setDels(dels);if(changed){persistLocal();render()}
+}
+async function syncInit(){
+  const c=cfg();if(!c){S.state='off';syncUI();return}
+  try{if(!window.firebase){await loadJs(FB+'firebase-app-compat.js');await loadJs(FB+'firebase-auth-compat.js');await loadJs(FB+'firebase-firestore-compat.js')}
+    if(!firebase.apps.length)firebase.initializeApp(c);S.auth=firebase.auth();S.fs=firebase.firestore();
+    S.auth.getRedirectResult().catch(fail);
+    S.auth.onAuthStateChanged(u=>{if(S.unsub){S.unsub();S.unsub=null}S.user=u;S.uid=u?u.uid:null;S.first=true;
+      if(!u){S.state='signedout';syncUI();return}
+      S.state='sending';syncUI();
+      S.unsub=S.fs.collection('users').doc(u.uid).collection('habits').onSnapshot(snap=>{merge(snap.docs.map(d=>d.data()));ok()},fail)});
+  }catch(e){fail(e)}
+}
+function syncUI(){
+  const b=$('store'),m={off:'ซิงก์: ปิด',signedout:'ซิงก์: ยังไม่ล็อกอิน',ok:'ซิงก์: Working',sending:'ซิงก์: กำลังส่ง…',sick:'ซิงก์: Sick'};
+  b.textContent=m[S.state];b.dataset.s=S.state;
+  $('dS').textContent={off:'ยังไม่ได้ตั้งค่า Firebase — ข้อมูลอยู่ในเครื่องนี้เท่านั้น',signedout:'ยังไม่ได้ล็อกอิน',ok:'🟢 Working',sending:'กำลังติดต่อ cloud…',sick:'🔴 Sick'}[S.state];
+  $('dU').textContent=S.user?(S.user.email||S.user.uid):'—';
+  $('dL').textContent=S.last?new Date(S.last).toLocaleString('th-TH'):'ยังไม่เคยสำเร็จ';
+  $('dN').textContent=habits.length+' รายการ';$('dE').textContent=S.state==='sick'?S.err:'';
+  const has=!!cfg();$('bIn').hidden=!has||!!S.user;$('bOut').hidden=!S.user;$('bAll').hidden=$('bList').hidden=!S.user;
+  $('cfgBox').open=!has;
+}
+$('store').onclick=()=>{syncUI();$('cList').innerHTML='';$('dlg').showModal()};
+$('bClose').onclick=()=>$('dlg').close();
+$('bIn').onclick=async()=>{if(!S.auth){await syncInit();if(!S.auth)return}const p=new firebase.auth.GoogleAuthProvider();
+  try{await S.auth.signInWithPopup(p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))S.auth.signInWithRedirect(p);else fail(e)}};
+$('bOut').onclick=()=>S.auth&&S.auth.signOut();
+$('bAll').onclick=async()=>{let bad=[];for(const h of habits){if(!await write(h.id,h))bad.push(h.name)}
+  for(const[id,ts]of Object.entries(getDels()))await write(id,{id,deleted:true,updatedAt:ts});
+  toast(bad.length?'ส่งไม่สำเร็จ: '+bad.join(', '):'ส่งขึ้น cloud ครบ '+habits.length+' รายการ')};
+$('bList').onclick=async()=>{$('cList').textContent='กำลังอ่านจาก cloud…';
+  try{const snap=await withTimeout(S.fs.collection('users').doc(S.uid).collection('habits').get());ok();
+    const cl={};snap.docs.forEach(d=>{const r=d.data();if(r&&r.id)cl[r.id]=r});
+    const ids=[...new Set([...habits.map(h=>h.id),...Object.keys(cl).filter(k=>!cl[k].deleted)])];
+    const t=ts=>ts?new Date(ts).toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+new Date(ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'—';
+    let miss=[];
+    const rows=ids.map(id=>{const l=habits.find(h=>h.id===id),c=cl[id]&&!cl[id].deleted?cl[id]:null;
+      let st='ครบ';if(!c){st='ยังไม่ขึ้น';miss.push(l)}else if(!l)st='มีบน cloud';else if((l.updatedAt||0)>(c.updatedAt||0)){st='มีแก้ใหม่';miss.push(l)}else if((c.updatedAt||0)>(l.updatedAt||0))st='cloud ใหม่กว่า';
+      return`<tr><td>${esc((l||c).name)}</td><td>${t(c&&c.updatedAt)}</td><td>${t(l&&l.updatedAt)}</td><td>${st}</td></tr>`}).join('');
+    $('cList').innerHTML=`<div class="scroll"><table class="ct"><tr><th>นิสัย</th><th>cloud</th><th>เครื่องนี้</th><th>สถานะ</th></tr>${rows||'<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'}</table></div>`+(miss.length?`<div class="btns"><button type="button" class="pri" id="bMiss">ส่งเฉพาะที่ขาด (${miss.length})</button></div>`:'');
+    if(miss.length)$('bMiss').onclick=async()=>{for(const h of miss)await write(h.id,h);$('bList').click()};
+  }catch(e){fail(e);$('cList').textContent=''}};
+$('bCfg').onclick=()=>{const raw=$('cfgT').value;
+  if(/private_key|service_account/.test(raw)){toast('นี่คือ service account key — ห้ามใช้ในเว็บ ให้ไปลบ key นี้ใน Google Cloud IAM');return}
+  try{const m=raw.match(/\{[\s\S]*\}/);const js=m[0].replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*\}/g,'}');
+    const c=JSON.parse(js);if(!c.apiKey||!c.projectId||!c.appId)throw 0;
+    localStorage.setItem('knots.fb',JSON.stringify(c));toast('บันทึก config แล้ว — กำลังเชื่อมต่อ');$('cfgT').value='';
+    if(window.firebase&&firebase.apps.length)location.reload();else syncInit()}
+  catch(e){toast('อ่าน config ไม่ได้ ต้องมี apiKey, projectId, appId')}};
+$('bCfgClr').onclick=()=>{try{localStorage.removeItem('knots.fb')}catch(e){}location.reload()};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+render(true);
+initStore();
+syncInit();
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
