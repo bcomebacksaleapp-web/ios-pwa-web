@@ -63,8 +63,29 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
   <div><h1>ปมที่ผูกตัวเอง</h1><p>นิสัยเสียแต่ละอย่างคือเชือกหนึ่งเส้น พลาดซ้ำเมื่อไร ปมยิ่งลึก ยิ่งต้องใช้ความพยายามมากขึ้นในการแก้ออก</p></div>
   <button id="store" class="syncb" type="button">ซิงก์: ปิด</button>
 </header>
-<nav class="chips" id="chips" aria-label="นิสัยที่บันทึกไว้"></nav>
+<div class="tabs" role="tablist" aria-label="มุมมอง"><button role="tab" id="tOne" aria-selected="true">รายนิสัย</button><button role="tab" id="tAll" aria-selected="false">รวมนิสัย</button></div>
+<nav class="chips one" id="chips" aria-label="นิสัยที่บันทึกไว้"></nav>
 </div>
+<style>
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 12px}
+.tabs button{border:0;background:transparent;font:600 15px "Bai Jamjuree";padding:0 18px;min-height:40px;border-radius:9px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+body[data-v=all] .one{display:none!important}body:not([data-v=all]) .all{display:none!important}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sum div{background:var(--panel);padding:12px 14px}.sum b{display:block;font:700 28px/1.1 "Bai Jamjuree"}.sum span{font-size:13px;color:var(--mute)}
+.deep{margin:12px 0 18px;color:var(--mute)}.deep b{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;padding-bottom:40px}
+.card{display:block;text-align:left;padding:0;overflow:hidden;border-radius:14px;background:var(--panel);min-height:0;border:1px solid var(--line)}
+.card .mf{position:relative;aspect-ratio:16/10;background:radial-gradient(120% 90% at 30% 20%,var(--board1),var(--board2))}
+.card canvas{position:absolute;inset:0;width:100%;height:100%}
+.card .cb{padding:10px 14px 14px}.card h4{margin:0;font:600 17px/1.25 "Bai Jamjuree";overflow-wrap:anywhere}
+.card .cs{font-size:13px;color:var(--mute);margin:2px 0 8px}.card .bar{background:var(--line);height:6px}.card .bar i{background:#c79a55}
+.card .lv{position:absolute;top:8px;left:8px;background:var(--panel);font:600 12px "Bai Jamjuree";padding:2px 8px;border-radius:999px;border-left:3px solid var(--red)}
+.card.done .lv{border-left-color:#c79a55}.card .td{float:right;font-size:12px}
+.card.new{display:grid;place-items:center;min-height:200px;border-style:dashed;color:var(--red);font:600 16px "Bai Jamjuree"}
+@media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap all" id="ov" aria-label="รวมนิสัย"><div class="sum" id="sum"></div><p class="deep" id="deep"></p><div class="cards" id="cards"></div></section>
 
 <style>
 .stage{position:relative;margin:0 auto;max-width:1240px}
@@ -97,7 +118,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .bar i{display:block;height:100%;background:#f3d9a6;transition:width .8s}
 .meter b{white-space:nowrap;font:600 15px "Bai Jamjuree"}
 </style>
-<section class="stage" aria-label="เชือกและปม">
+<section class="stage one" aria-label="เชือกและปม">
   <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="ภาพเชือกที่ผูกเป็นปม"></canvas>
     <div class="tag" id="tag"><button type="button" class="tmin" id="tagT" aria-expanded="true" aria-label="ซ่อนป้ายชื่อ">ซ่อน ▴</button><h2 id="hName">—</h2>
       <form id="renF" class="renf" hidden><input id="renI" maxlength="60" aria-label="ชื่อนิสัย"><div class="tact"><button class="ok">บันทึกชื่อ</button><button type="button" id="renX">ยกเลิก</button></div></form>
@@ -124,7 +145,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .warn{margin:6px 0 0;font-size:14px;color:var(--mute)}
 @media(max-width:600px){.ctrl{grid-template-columns:1fr}}
 </style>
-<div class="wrap">
+<div class="wrap one">
   <div class="ctrl">
     <button class="hold" id="hold"><span><b id="holdT">กดค้างไว้ · วันนี้ไม่ทำ</b><small id="holdS"></small></span></button>
     <button class="slip" id="slip">พลาดอีกแล้ว</button>
@@ -159,7 +180,7 @@ form.add button{background:var(--ink);color:var(--bg);border:0}
 #toast.on{transform:translate(-50%,0)}#toast button{flex:none;white-space:nowrap;background:transparent;color:inherit;border-color:rgb(127 127 127/.5)}
 @media(max-width:760px){.lower{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<div class="wrap lower">
+<div class="wrap lower one">
   <section aria-labelledby="t1">
     <h3 id="t1">ตกผลึก</h3>
     <div class="stats" id="stats"></div>
@@ -240,7 +261,7 @@ async function initStore(){
 }
 
 /* ---------- rope rendering ---------- */
-const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
+const cv=$('cv');let ctx=cv.getContext('2d'),skipPhys=false;let W=0,H=0,dpr=1;
 const COLS={hemp:['ป่าน',[207,168,108]],brown:['น้ำตาล',[128,82,46]],grey:['เทา',[146,148,150]],smoke:['ควันบุหรี่',[172,160,126]],coal:['ดำถ่าน',[70,64,60]]};
 const view={color:'hemp',level:3,u:0,from:0,to:0,t0:0,dur:0,hold:0,tone:0};let raf=0;
 function geom(L){
@@ -273,7 +294,7 @@ function draw(time=0){
     const kx=G.cx+(p[0]-G.cx)*ex,ky=G.cy+(p[1]-G.cy)*ex;
     const sx=-w*3+t*(W+w*6),sy=G.yy-w*.6+Math.sin(Math.PI*t)*H*.05;
     return[kx+(sx-kx)*bl+Math.sin(i*.7+time*.03)*amp,ky+(sy-ky)*bl+Math.cos(i*.9+time*.027)*amp,p[2]]});
-  physics(P,G,w,time);
+  if(!skipPhys)physics(P,G,w,time);
   const N=P.length,nx=[],ny=[],s=[0];
   for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;nx.push(-(b[1]-a[1])/l);ny.push((b[0]-a[0])/l);if(i)s.push(s[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))}
   const k=Math.min(1,(view.level-1)/7),c0=(COLS[view.color]||COLS.hemp)[1],base=mix(c0,mix(c0,[60,52,46],.45),k),dark=mix(base,[40,26,14],.55),lite=mix(base,[255,246,226],.5);
@@ -401,6 +422,7 @@ function render(instant){
   $('tact').hidden=demo||!$('renF').hidden;
   $('del').innerHTML=demo?'':`<button type="button" data-del="ask">ลบเชือกเส้นนี้</button>`;
   setView(h,instant);
+  renderAll();
 }
 function toast(t,undo){$('toastT').textContent=t;$('undo').style.display=undo?'':'none';undoState=undo||null;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),6000)}
 $('undo').onclick=()=>{if(undoState){save(undoState);undoState=null}$('toast').classList.remove('on')};
@@ -448,6 +470,34 @@ $('tl').addEventListener('submit',e=>{e.preventDefault();const fm=e.target,h=cur
     if(n.untied&&lastSlip(n)>=n.untied)n.untied=null;
     if(!n.untied&&cleanSince(n)>=need(level(n)))n.untied=td}
   editKey='';save(n);toast('แก้วันที่แล้ว',prev)});
+
+/* ---------- overview tab ---------- */
+function drawTo(c,L,u,color){
+  const sv={W,H,dpr,ctx,l:view.level,u:view.u,c:view.color,h:view.hold};
+  const d=Math.min(2,devicePixelRatio||1),cw=c.clientWidth,ch=c.clientHeight;if(!cw)return;
+  c.width=cw*d;c.height=ch*d;W=cw;H=ch;dpr=d;ctx=c.getContext('2d');view.level=L;view.u=u;view.color=color;view.hold=0;skipPhys=true;
+  try{draw(0)}finally{W=sv.W;H=sv.H;dpr=sv.dpr;ctx=sv.ctx;view.level=sv.l;view.u=sv.u;view.color=sv.c;view.hold=sv.h;skipPhys=false}
+}
+function renderAll(){
+  if(document.body.dataset.v!=='all')return;
+  const td=today(),act=habits.filter(h=>!h.untied),done=habits.filter(h=>h.untied);
+  const slips=habits.reduce((a,h)=>a+h.relapses.length,0);
+  $('sum').innerHTML=[[habits.length,'นิสัยทั้งหมด'],[act.length,'กำลังแก้'],[done.length,'แก้สำเร็จ'],[slips,'พลาดรวม (ครั้ง)']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const deep=[...act].sort((a,b)=>level(b)-level(a))[0];
+  $('deep').innerHTML=deep?`ปมที่ลึกที่สุดตอนนี้: <b>${esc(deep.name)}</b> ชั้น ${level(deep)} — ต้องใช้ ${need(level(deep))} วันที่ไม่ทำ`:(habits.length?'ทุกปมแก้ออกแล้ว — อย่ากลับไปผูกใหม่':'ยังไม่มีนิสัยที่บันทึก');
+  const list=[...act].sort((a,b)=>level(b)-level(a)||(a.created<b.created?-1:1)).concat(done);
+  $('cards').innerHTML=list.map(h=>{const L=level(h),n=need(L),c=cleanSince(h),pc=Math.round(prog(h)*100);
+    const st=h.untied?`แก้สำเร็จ ${thDate(h.untied)}`:lastSlip(h)===td?'วันนี้พลาด':h.clean.includes(td)?'วันนี้คลายแล้ว':'วันนี้ยังไม่คลาย';
+    return`<button class="card${h.untied?' done':''}" data-id="${esc(h.id)}"><div class="mf"><canvas aria-hidden="true"></canvas><span class="lv">${h.untied?'แก้แล้ว':'ชั้น '+L}</span></div><div class="cb"><h4>${esc(h.name)}</h4><div class="cs">พลาด ${h.relapses.length} ครั้ง · ${h.untied?'เป็นเส้นตรงแล้ว':`${Math.min(c,n)} / ${n} วัน`}<span class="td">${st}</span></div><div class="bar"><i style="width:${pc}%"></i></div></div></button>`}).join('')+`<button class="card new" data-new="1">+ ผูกเชือกเส้นใหม่</button>`;
+  requestAnimationFrame(()=>$('cards').querySelectorAll('.card[data-id]').forEach(b=>{const h=habits.find(x=>x.id===b.dataset.id);if(h)drawTo(b.querySelector('canvas'),level(h),prog(h),h.color||'hemp')}));
+}
+function setV(v){document.body.dataset.v=v;$('tOne').setAttribute('aria-selected',String(v!=='all'));$('tAll').setAttribute('aria-selected',String(v==='all'));try{localStorage.setItem('knots.view',v)}catch(e){}if(v==='all')renderAll();else{sim.last=0;kick()}}
+$('tOne').onclick=()=>setV('one');$('tAll').onclick=()=>setV('all');
+$('cards').onclick=e=>{const b=e.target.closest('.card');if(!b)return;setV('one');
+  if(b.dataset.new){$('nName').focus();$('add').scrollIntoView({block:'center'});return}
+  sel=b.dataset.id;editKey='';render(true);scrollTo({top:0})};
+let ovT=0;new ResizeObserver(()=>{clearTimeout(ovT);ovT=setTimeout(renderAll,150)}).observe($('ov'));
+try{if(localStorage.getItem('knots.view')==='all')document.body.dataset.v='all'}catch(e){}
 $('slip').onclick=()=>{const h=cur(),td=today();$('rDate').value=td;$('rDate').max=td;if(h)$('rDate').min=h.created;$('rForm').classList.add('on');$('rNote').focus()};
 $('rCancel').onclick=()=>$('rForm').classList.remove('on');
 $('rForm').onsubmit=e=>{e.preventDefault();const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();
@@ -546,6 +596,7 @@ $('bCfg').onclick=()=>{const raw=$('cfgT').value;
 $('bCfgClr').onclick=()=>{try{localStorage.removeItem('knots.fb')}catch(e){}location.reload()};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 render(true);
+setV(document.body.dataset.v==='all'?'all':'one');
 initStore();
 syncInit();
 }
