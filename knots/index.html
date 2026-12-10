@@ -76,7 +76,14 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .hint.off{opacity:0}
 @media(max-width:600px){.hint{top:auto;bottom:44px;right:16px}}
 .tag{position:absolute;left:max(4vw,16px);top:18px;background:var(--panel);border-left:5px solid var(--red);padding:10px 14px 10px 12px;border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-width:min(78%,420px)}
-.tag h2{font-size:22px}.tag p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.tag h2{font-size:22px}
+[hidden]{display:none!important}
+.tact{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tact button{min-height:36px;padding:0 12px;font-size:14px;border-radius:8px}
+.tact .dz{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}.tact .ok{background:var(--ink);color:var(--bg);border:0}
+.renf input{font:600 18px "Bai Jamjuree";padding:6px 10px}
+.ddlg{border:1px solid var(--line);border-top:6px solid var(--red);border-radius:14px;background:var(--panel);color:var(--ink);width:min(440px,92vw);padding:20px}
+.ddlg::backdrop{background:rgb(0 0 0/.55)}.ddlg h3{font-size:21px;margin-bottom:8px}.ddlg ul{margin:8px 0 14px;padding-left:20px;color:var(--mute)}
+.ddlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.ddlg .go{background:var(--red);color:#fff;border-color:var(--red)}.tag p{margin:2px 0 0;font-size:14px;color:var(--mute)}
 .meter{position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:16px;display:flex;gap:12px;align-items:center;color:#fff;font-size:14px;text-shadow:0 1px 3px rgb(0 0 0/.7)}
 .bar{flex:1;height:8px;border-radius:9px;background:rgb(0 0 0/.35);overflow:hidden}
 .bar i{display:block;height:100%;background:#f3d9a6;transition:width .8s}
@@ -84,7 +91,10 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 </style>
 <section class="stage" aria-label="เชือกและปม">
   <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="ภาพเชือกที่ผูกเป็นปม"></canvas>
-    <div class="tag"><h2 id="hName">—</h2><p id="hSub"></p></div>
+    <div class="tag"><h2 id="hName">—</h2>
+      <form id="renF" class="renf" hidden><input id="renI" maxlength="60" aria-label="ชื่อนิสัย"><div class="tact"><button class="ok">บันทึกชื่อ</button><button type="button" id="renX">ยกเลิก</button></div></form>
+      <p id="hSub"></p>
+      <div class="tact" id="tact"><button type="button" id="bRen">✎ แก้ชื่อ</button><button type="button" id="bDel" class="dz">ลบ</button></div></div>
     <span class="hint" id="hint">คลิกค้างที่เชือกแล้วลากดึง</span>
     <div class="meter"><span id="mL">คลายแล้ว</span><div class="bar"><i id="mBar" style="width:0"></i></div><b id="mR">0 / 0 วัน</b></div>
   </div>
@@ -134,7 +144,7 @@ form.add button{background:var(--ink);color:var(--bg);border:0}
 .del{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .del button{color:var(--red);border-color:transparent;background:transparent;padding:0 6px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;transition:transform .3s;max-width:92vw;z-index:5}
-#toast.on{transform:translate(-50%,0)}#toast button{background:transparent;color:inherit;border-color:rgb(127 127 127/.5)}
+#toast.on{transform:translate(-50%,0)}#toast button{flex:none;white-space:nowrap;background:transparent;color:inherit;border-color:rgb(127 127 127/.5)}
 @media(max-width:760px){.lower{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div class="wrap lower">
@@ -165,6 +175,10 @@ form.add button{background:var(--ink);color:var(--bg);border:0}
 <textarea id="cfgT" rows="6" placeholder="const firebaseConfig = { apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, appId: &quot;...&quot; };"></textarea>
 <div class="btns"><button type="button" class="pri" id="bCfg">บันทึก config</button><button type="button" id="bCfgClr">ล้าง config</button></div></details>
 <div class="btns" style="justify-content:flex-end"><button type="button" id="bClose">ปิด</button></div></dialog>
+<dialog class="ddlg" id="delDlg" aria-labelledby="delH"><h3 id="delH">ลบเชือกเส้นนี้?</h3>
+<p id="delP"></p><ul id="delU"></ul>
+<p class="sm mute">ประวัติที่หายไปคือหลักฐานว่าเคยพลาดแค่ไหน — ถ้าแค่อยากเลิกดู ให้แก้ปมให้สำเร็จแทนการลบ</p>
+<div class="row"><button type="button" id="delNo">ไม่ลบ</button><button type="button" class="go" id="delYes">ลบถาวร</button></div></dialog>
 <div id="toast" role="status"><span id="toastT"></span><button id="undo">ย้อนกลับ</button></div>
 
 <script>
@@ -190,6 +204,7 @@ function local(){if(mode!=='loading')return;mode='local';try{habits=JSON.parse(l
 function persistLocal(){try{localStorage.setItem('knots.v1',JSON.stringify(habits))}catch(e){}}
 async function save(h){
   h.updatedAt=Date.now();
+  {const d=getDels();if(d[h.id]){delete d[h.id];setDels(d)}}
   const i=habits.findIndex(x=>x.id===h.id);if(i<0)habits.push(h);else habits[i]=h;
   if(mode==='db'){try{await col.doc(h.id).set(h)}catch(e){toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}}else{persistLocal();cloudPush(h)}
   render();
@@ -367,6 +382,7 @@ function render(instant){
   ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   $('tl').innerHTML=ev.map(e=>`<li class="${e.c}"><time>${esc(thDate(e.d))}</time><p><b>${esc(e.t)}</b>${e.n?'\n'+esc(e.n):''}</p></li>`).join('');
   $('sw').innerHTML='<span>สีเชือก</span>'+Object.entries(COLS).map(([k,[n,c]])=>`<button type="button" role="radio" data-c="${k}" aria-checked="${(h.color||'hemp')===k}"><i style="background:rgb(${c})"></i>${n}</button>`).join('');
+  $('tact').hidden=demo||!$('renF').hidden;
   $('del').innerHTML=demo?'':`<button type="button" data-del="ask">ลบเชือกเส้นนี้</button>`;
   setView(h,instant);
 }
@@ -374,17 +390,29 @@ function toast(t,undo){$('toastT').textContent=t;$('undo').style.display=undo?''
 $('undo').onclick=()=>{if(undoState){save(undoState);undoState=null}$('toast').classList.remove('on')};
 const copy=h=>JSON.parse(JSON.stringify(h));
 
-$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add){$('nName').focus();$('add').scrollIntoView({behavior:'smooth',block:'center'});return}sel=b.dataset.id;$('rForm').classList.remove('on');render(true)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add){$('nName').focus();$('add').scrollIntoView({behavior:'smooth',block:'center'});return}sel=b.dataset.id;$('rForm').classList.remove('on');$('renF').hidden=true;$('hName').hidden=false;render(true)};
 $('add').onsubmit=e=>{e.preventDefault();const name=$('nName').value.trim();if(!name)return;
   const h={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,lesson:$('nLesson').value.trim(),created:today(),relapses:[],clean:[],untied:null};
   sel=h.id;$('nName').value='';$('nLesson').value='';save(h);scrollTo({top:0,behavior:'smooth'})};
 $('lesson').onchange=()=>{const h=cur();if(!h)return;const n=copy(h);n.lesson=$('lesson').value.trim();save(n)};
 $('del').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=cur();if(!h)return;
-  if(b.dataset.del==='ask'){$('del').innerHTML=`<span class="sm">ลบ "${esc(h.name)}" และประวัติทั้งหมด?</span><button type="button" data-del="yes">ลบถาวร</button><button type="button" data-del="no" style="color:var(--ink)">ไม่ลบ</button>`}
-  else if(b.dataset.del==='yes')remove(h.id);else render()};
+  askDel()};
 
 $('sw').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;const h=cur();
   if(!h){DEMO.color=b.dataset.c;render();return}const n=copy(h);n.color=b.dataset.c;save(n)};
+
+function askDel(){const h=cur();if(!h)return;
+  $('delP').textContent=`"${h.name}" จะถูกลบพร้อมทุกอย่างที่บันทึกไว้:`;
+  $('delU').innerHTML=[`ปมชั้นที่ ${level(h)} และความคืบหน้า ${Math.min(cleanSince(h),need(level(h)))} / ${need(level(h))} วัน`,`ประวัติพลาดซ้ำ ${h.relapses.length} ครั้ง พร้อมบันทึกความรู้สึก`,`วันที่ไม่ทำรวม ${h.clean.length} วัน และบทเรียนที่ตกผลึกไว้`].map(t=>`<li>${esc(t)}</li>`).join('');
+  $('delDlg').showModal();$('delNo').focus()}
+$('bDel').onclick=askDel;$('delNo').onclick=()=>$('delDlg').close();
+$('delYes').onclick=()=>{const h=cur();$('delDlg').close();if(!h)return;const prev=copy(h);remove(h.id);toast(`ลบ "${h.name}" แล้ว`,prev)};
+$('bRen').onclick=()=>{const h=cur();if(!h)return;$('renI').value=h.name;$('renF').hidden=false;$('hName').hidden=true;$('tact').hidden=true;$('renI').focus();$('renI').select()};
+const renClose=()=>{$('renF').hidden=true;$('hName').hidden=false;render()};
+$('renX').onclick=renClose;
+$('renI').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();renClose()}};
+$('renF').onsubmit=e=>{e.preventDefault();const h=cur(),v=$('renI').value.trim();if(!h||!v){renClose();return}
+  if(v!==h.name){const prev=copy(h),n=copy(h);n.name=v;$('renF').hidden=true;$('hName').hidden=false;save(n);toast('เปลี่ยนชื่อแล้ว',prev)}else renClose()};
 $('slip').onclick=()=>{$('rForm').classList.add('on');$('rNote').focus()};
 $('rCancel').onclick=()=>$('rForm').classList.remove('on');
 $('rForm').onsubmit=e=>{e.preventDefault();const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();
