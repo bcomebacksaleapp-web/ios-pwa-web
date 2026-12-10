@@ -115,7 +115,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .hold span{position:relative;display:block}.hold b{font:600 18px "Bai Jamjuree"}.hold small{display:block;opacity:.75;font-size:13px}
 .slip{min-height:64px;border:2px solid var(--red);color:var(--red);background:transparent;font:600 17px "Bai Jamjuree"}
 .relapse{display:none;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;padding:14px;margin:6px 0 4px}
-.relapse.on{display:block}.relapse .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.relapse.on{display:block}.rd{display:flex;align-items:center;gap:10px;margin:10px 0 8px}.rd input{width:auto}.relapse .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .relapse .go{background:var(--red);color:#fff;border-color:var(--red)}
 .sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.sw>span{font-size:14px;color:var(--mute);margin-right:4px}
 .sw button{display:flex;align-items:center;gap:8px;border-radius:999px;padding:0 12px 0 6px;font-size:14px}
@@ -133,6 +133,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
   <p class="warn" id="warn"></p>
   <form class="relapse" id="rForm">
     <label for="rNote"><b>เกิดอะไรขึ้น รู้สึกอย่างไร</b> <span class="sm mute">— เขียนให้ตัวเองในอนาคตอ่าน</span></label>
+    <div class="rd"><label for="rDate">พลาดวันที่</label><input type="date" id="rDate"></div>
     <textarea id="rNote" rows="3" maxlength="600" placeholder="เช่น ง่วงตอนบ่าย เลยหยิบมือถือไถยาวจนเลยเวลาประชุม"></textarea>
     <div class="row"><button class="go" type="submit">ผูกปมเพิ่มอีกชั้น</button><button type="button" id="rCancel">ยกเลิก</button></div>
   </form>
@@ -146,12 +147,15 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
 .tl li{position:relative;padding:0 0 18px 18px}.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--red)}
 .tl li.o::before{background:var(--mute)}.tl li.g::before{background:#c79a55}
+.tl .ed{min-height:32px;padding:0 10px;font-size:13px;margin-left:8px;border-radius:8px;vertical-align:middle}
+.tle{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}.tle input[type=date]{width:auto}
+.tle .row{display:flex;gap:8px;flex-wrap:wrap}.tle .ok{background:var(--ink);color:var(--bg);border:0}
 .tl time{font:600 14px "Bai Jamjuree";color:var(--mute)}.tl p{margin:2px 0 0;white-space:pre-wrap}
 form.add{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 form.add button{background:var(--ink);color:var(--bg);border:0}
 .del{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .del button{color:var(--red);border-color:transparent;background:transparent;padding:0 6px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;transition:transform .3s;max-width:92vw;z-index:5}
+#toast{width:max-content;position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;transition:transform .3s;max-width:92vw;z-index:5}
 #toast.on{transform:translate(-50%,0)}#toast button{flex:none;white-space:nowrap;background:transparent;color:inherit;border-color:rgb(127 127 127/.5)}
 @media(max-width:760px){.lower{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -204,7 +208,7 @@ const cleanSince=h=>h.clean.filter(d=>d>lastSlip(h)).length;
 const prog=h=>h.untied?1:Math.min(1,cleanSince(h)/need(level(h)));
 const DEMO={id:'demo',name:'ตัวอย่าง: ไถมือถือก่อนนอน',lesson:'',created:'2026-11-02',relapses:[{d:'2026-11-12',note:''},{d:'2026-11-28',note:''}],clean:['2026-12-01','2026-12-02','2026-12-03','2026-12-05','2026-12-06'],untied:null};
 
-let habits=[],sel=null,mode='loading',col=null,undoState=null,toastTimer=0;
+let editKey='',habits=[],sel=null,mode='loading',col=null,undoState=null,toastTimer=0;
 function cur(){return habits.find(x=>x.id===sel)||null}
 
 /* ---------- storage ---------- */
@@ -385,10 +389,14 @@ function render(instant){
   $('warn').textContent=demo?'':h.untied?'ถ้ากลับไปทำอีก ปมจะกลับมาลึกกว่าเดิมหนึ่งชั้น':`ถ้าพลาดอีก: ปมจะลึกเป็นชั้น ${L+1} และต้องใช้ ${need(L+1)} วันที่ไม่ทำ (ความคืบหน้าตอนนี้ ${Math.min(c,n)} วัน จะหายไป)`;
   $('stats').innerHTML=[[L,'ความลึก (ชั้น)'],[h.relapses.length,'พลาดซ้ำ (ครั้ง)'],[h.clean.length,'วันที่ไม่ทำ (รวม)'],[thDate(h.created),'เริ่มบันทึก']].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
   const ls=$('lesson');ls.disabled=demo;if(document.activeElement!==ls)ls.value=h.lesson||'';ls.placeholder=demo?'':'เช่น ทุกครั้งที่ผัด งานจริงกินเวลานอน และทำให้วันถัดไปพังทั้งวัน';
-  const ev=[...h.relapses.map((r,i)=>({d:r.d,c:'',t:`พลาดครั้งที่ ${i+1} → ปมชั้น ${i+2}`,n:r.note})),{d:h.created,c:'o',t:'ผูกปมแรก — เริ่มยอมรับว่านี่คือนิสัยเสีย',n:''}];
+  const ev=[...h.relapses.map((r,i)=>({k:'r'+i,d:r.d,c:'',t:`พลาดครั้งที่ ${i+1} → ปมชั้น ${i+2}`,n:r.note})),{k:'c',d:h.created,c:'o',t:'ผูกปมแรก — เริ่มยอมรับว่านี่คือนิสัยเสีย',n:''}];
   if(h.untied)ev.unshift({d:h.untied,c:'g',t:'แก้ปมออกได้สำเร็จ',n:''});
   ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
-  $('tl').innerHTML=ev.map(e=>`<li class="${e.c}"><time>${esc(thDate(e.d))}</time><p><b>${esc(e.t)}</b>${e.n?'\n'+esc(e.n):''}</p></li>`).join('');
+  const td2=today(),firstR=h.relapses.length?h.relapses[0].d:td2;
+  $('tl').innerHTML=ev.map(e=>{
+    if(!demo&&e.k&&e.k===editKey){const isR=e.k[0]==='r',mn=isR?h.created:'2000-01-01',mx=isR?td2:(firstR<td2?firstR:td2);
+      return`<li class="${e.c}"><form class="tle" data-k="${e.k}"><b>${esc(e.t)}</b><label class="sm mute">วันที่ <input type="date" name="d" value="${esc(e.d)}" min="${mn}" max="${mx}" required></label>${isR?`<textarea name="n" rows="2" maxlength="600" placeholder="เกิดอะไรขึ้น">${esc(e.n)}</textarea>`:''}<div class="row"><button class="ok">บันทึก</button><button type="button" class="cx">ยกเลิก</button></div></form></li>`}
+    return`<li class="${e.c}"><time>${esc(thDate(e.d))}</time>${!demo&&e.k?'<button type="button" class="ed" data-k="'+e.k+'">แก้วันที่</button>':''}<p><b>${esc(e.t)}</b>${e.n?'\n'+esc(e.n):''}</p></li>`}).join('');
   $('sw').innerHTML='<span>สีเชือก</span>'+Object.entries(COLS).map(([k,[n,c]])=>`<button type="button" role="radio" data-c="${k}" aria-checked="${(h.color||'hemp')===k}"><i style="background:rgb(${c})"></i>${n}</button>`).join('');
   $('tact').hidden=demo||!$('renF').hidden;
   $('del').innerHTML=demo?'':`<button type="button" data-del="ask">ลบเชือกเส้นนี้</button>`;
@@ -398,7 +406,7 @@ function toast(t,undo){$('toastT').textContent=t;$('undo').style.display=undo?''
 $('undo').onclick=()=>{if(undoState){save(undoState);undoState=null}$('toast').classList.remove('on')};
 const copy=h=>JSON.parse(JSON.stringify(h));
 
-$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add){$('nName').focus();$('add').scrollIntoView({behavior:'smooth',block:'center'});return}sel=b.dataset.id;$('rForm').classList.remove('on');$('renF').hidden=true;$('tag').classList.remove('edit');$('hName').hidden=false;render(true)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add){$('nName').focus();$('add').scrollIntoView({behavior:'smooth',block:'center'});return}sel=b.dataset.id;editKey='';$('rForm').classList.remove('on');$('renF').hidden=true;$('tag').classList.remove('edit');$('hName').hidden=false;render(true)};
 $('add').onsubmit=e=>{e.preventDefault();const name=$('nName').value.trim();if(!name)return;
   const h={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,lesson:$('nLesson').value.trim(),created:today(),relapses:[],clean:[],untied:null};
   sel=h.id;$('nName').value='';$('nLesson').value='';save(h);scrollTo({top:0,behavior:'smooth'})};
@@ -426,10 +434,24 @@ function setMin(m){$('tag').classList.toggle('min',m);$('tagT').textContent=m?'�
 $('tagT').onclick=e=>{e.stopPropagation();setMin(!$('tag').classList.contains('min'))};
 $('tag').addEventListener('click',e=>{if($('tag').classList.contains('min'))setMin(false)});
 try{if(localStorage.getItem('knots.tagMin'))setMin(true)}catch(e){}
-$('slip').onclick=()=>{$('rForm').classList.add('on');$('rNote').focus()};
+
+$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('ed')){editKey=b.dataset.k;render();const i=$('tl').querySelector('input[type=date]');if(i)i.focus()}
+  else if(b.classList.contains('cx')){editKey='';render()}};
+$('tl').addEventListener('submit',e=>{e.preventDefault();const fm=e.target,h=cur();if(!h)return;const k=fm.dataset.k,d=fm.d.value,td=today();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>td){toast('วันที่ต้องไม่เกินวันนี้');return}
+  const prev=copy(h),n=copy(h);
+  if(k==='c'){const fr=n.relapses.length?n.relapses[0].d:td;if(d>fr){toast('วันเริ่มต้องไม่หลังวันที่พลาดครั้งแรก');return}n.created=d}
+  else{const i=+k.slice(1);if(d<n.created){toast('วันที่พลาดต้องไม่ก่อนวันเริ่มบันทึก');return}
+    n.relapses[i]={d,note:(fm.n?fm.n.value.trim():n.relapses[i].note)};n.relapses.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+    n.clean=n.clean.filter(x=>!n.relapses.some(r=>r.d===x));
+    if(n.untied&&lastSlip(n)>=n.untied)n.untied=null;
+    if(!n.untied&&cleanSince(n)>=need(level(n)))n.untied=td}
+  editKey='';save(n);toast('แก้วันที่แล้ว',prev)});
+$('slip').onclick=()=>{const h=cur(),td=today();$('rDate').value=td;$('rDate').max=td;if(h)$('rDate').min=h.created;$('rForm').classList.add('on');$('rNote').focus()};
 $('rCancel').onclick=()=>$('rForm').classList.remove('on');
 $('rForm').onsubmit=e=>{e.preventDefault();const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();
-  n.relapses.push({d:td,note:$('rNote').value.trim()});n.clean=n.clean.filter(d=>d!==td);n.untied=null;
+  const rd=($('rDate').value&&$('rDate').value<=td&&$('rDate').value>=n.created)?$('rDate').value:td;n.relapses.push({d:rd,note:$('rNote').value.trim()});n.relapses.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);n.clean=n.clean.filter(d=>!n.relapses.some(r=>r.d===d));n.untied=null;
   $('rNote').value='';$('rForm').classList.remove('on');save(n);toast(`ปมลึกขึ้นเป็นชั้น ${level(n)} — ต้องใช้ ${need(level(n))} วัน`,prev)};
 
 let hs=0,hr=0;
