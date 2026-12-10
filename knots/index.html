@@ -63,7 +63,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
   <div><h1>ปมที่ผูกตัวเอง</h1><p>นิสัยเสียแต่ละอย่างคือเชือกหนึ่งเส้น พลาดซ้ำเมื่อไร ปมยิ่งลึก ยิ่งต้องใช้ความพยายามมากขึ้นในการแก้ออก</p></div>
   <button id="store" class="syncb" type="button">ซิงก์: ปิด</button>
 </header>
-<div class="tabs" role="tablist" aria-label="มุมมอง"><button role="tab" id="tOne" aria-selected="true">รายนิสัย</button><button role="tab" id="tAll" aria-selected="false">รวมนิสัย</button></div>
+<div class="tabs" role="tablist" aria-label="มุมมอง"><button role="tab" id="tOne" aria-selected="true">รายนิสัย</button><button role="tab" id="tAll" aria-selected="false">รวมนิสัย<span class="ar" id="tAr"></span></button></div>
 <nav class="chips one" id="chips" aria-label="นิสัยที่บันทึกไว้"></nav>
 </div>
 <style>
@@ -84,6 +84,11 @@ body[data-v=all] .one{display:none!important}body:not([data-v=all]) .all{display
 .card.done .lv{border-left-color:#c79a55}.card .td{float:right;font-size:12px}
 .card.new{display:grid;place-items:center;min-height:200px;border-style:dashed;color:var(--red);font:600 16px "Bai Jamjuree"}
 @media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body[data-c="1"] .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+body[data-c="1"] .card .mf,body[data-c="1"] .card .cs,body[data-c="1"] .card .bar{display:none}
+body[data-c="1"] .card{border-left:4px solid var(--red)}body[data-c="1"] .card.done{border-left-color:#c79a55}
+body[data-c="1"] .card .cb{padding:12px 14px}body[data-c="1"] .card.new{min-height:48px}
+#tAll .ar{font-size:11px;margin-left:6px;opacity:.7}
 </style>
 <section class="wrap all" id="ov" aria-label="รวมนิสัย"><div class="sum" id="sum"></div><p class="deep" id="deep"></p><div class="cards" id="cards"></div></section>
 
@@ -489,10 +494,13 @@ function renderAll(){
   $('cards').innerHTML=list.map(h=>{const L=level(h),n=need(L),c=cleanSince(h),pc=Math.round(prog(h)*100);
     const st=h.untied?`แก้สำเร็จ ${thDate(h.untied)}`:lastSlip(h)===td?'วันนี้พลาด':h.clean.includes(td)?'วันนี้คลายแล้ว':'วันนี้ยังไม่คลาย';
     return`<button class="card${h.untied?' done':''}" data-id="${esc(h.id)}"><div class="mf"><canvas aria-hidden="true"></canvas><span class="lv">${h.untied?'แก้แล้ว':'ชั้น '+L}</span></div><div class="cb"><h4>${esc(h.name)}</h4><div class="cs">พลาด ${h.relapses.length} ครั้ง · ${h.untied?'เป็นเส้นตรงแล้ว':`${Math.min(c,n)} / ${n} วัน`}<span class="td">${st}</span></div><div class="bar"><i style="width:${pc}%"></i></div></div></button>`}).join('')+`<button class="card new" data-new="1">+ ผูกเชือกเส้นใหม่</button>`;
-  requestAnimationFrame(()=>$('cards').querySelectorAll('.card[data-id]').forEach(b=>{const h=habits.find(x=>x.id===b.dataset.id);if(h)drawTo(b.querySelector('canvas'),level(h),prog(h),h.color||'hemp')}));
+  if(document.body.dataset.c!=='1')requestAnimationFrame(()=>$('cards').querySelectorAll('.card[data-id]').forEach(b=>{const h=habits.find(x=>x.id===b.dataset.id);if(h)drawTo(b.querySelector('canvas'),level(h),prog(h),h.color||'hemp')}));
 }
 function setV(v){document.body.dataset.v=v;$('tOne').setAttribute('aria-selected',String(v!=='all'));$('tAll').setAttribute('aria-selected',String(v==='all'));try{localStorage.setItem('knots.view',v)}catch(e){}if(v==='all')renderAll();else{sim.last=0;kick()}}
-$('tOne').onclick=()=>setV('one');$('tAll').onclick=()=>setV('all');
+function setC(c){document.body.dataset.c=c?'1':'';$('tAr').textContent=c?'▸ ย่อ':'▾';$('tAll').title=c?'กดอีกครั้งเพื่อแสดงรูป':'กดอีกครั้งเพื่อย่อเหลือแต่ชื่อ';try{localStorage.setItem('knots.cmp',c?'1':'')}catch(e){}if(!c)renderAll()}
+$('tOne').onclick=()=>setV('one');
+$('tAll').onclick=()=>{if(document.body.dataset.v==='all')setC(document.body.dataset.c!=='1');else setV('all')};
+try{setC(!!localStorage.getItem('knots.cmp'))}catch(e){setC(false)}
 $('cards').onclick=e=>{const b=e.target.closest('.card');if(!b)return;setV('one');
   if(b.dataset.new){$('nName').focus();$('add').scrollIntoView({block:'center'});return}
   sel=b.dataset.id;editKey='';render(true);scrollTo({top:0})};
