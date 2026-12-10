@@ -76,7 +76,11 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .hint.off{opacity:0}
 @media(max-width:600px){.hint{top:auto;bottom:44px;right:16px}}
 .tag{position:absolute;left:max(4vw,16px);top:18px;background:var(--panel);border-left:5px solid var(--red);padding:10px 14px 10px 12px;border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-width:min(78%,420px)}
-.tag h2{font-size:22px}
+.tag h2{font-size:22px;padding-right:64px}
+.tmin{position:absolute;top:6px;right:6px;min-height:32px;padding:0 10px;font-size:13px;border-radius:8px;background:transparent;color:var(--mute)}
+.tag.min{padding:6px 8px 6px 10px;max-width:min(70%,320px);cursor:pointer}
+.tag.min h2{font-size:15px;padding-right:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag.min #hSub,.tag.min .tact,.tag.min .renf{display:none!important}.tag.min .tmin{top:50%;transform:translateY(-50%)}
 [hidden]{display:none!important}
 .tact{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tact button{min-height:36px;padding:0 12px;font-size:14px;border-radius:8px}
 .tact .dz{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}.tact .ok{background:var(--ink);color:var(--bg);border:0}
@@ -91,7 +95,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 </style>
 <section class="stage" aria-label="เชือกและปม">
   <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="ภาพเชือกที่ผูกเป็นปม"></canvas>
-    <div class="tag"><h2 id="hName">—</h2>
+    <div class="tag" id="tag"><button type="button" class="tmin" id="tagT" aria-expanded="true" aria-label="ซ่อนป้ายชื่อ">ซ่อน ▴</button><h2 id="hName">—</h2>
       <form id="renF" class="renf" hidden><input id="renI" maxlength="60" aria-label="ชื่อนิสัย"><div class="tact"><button class="ok">บันทึกชื่อ</button><button type="button" id="renX">ยกเลิก</button></div></form>
       <p id="hSub"></p>
       <div class="tact" id="tact"><button type="button" id="bRen">✎ แก้ชื่อ</button><button type="button" id="bDel" class="dz">ลบ</button></div></div>
@@ -413,6 +417,11 @@ $('renX').onclick=renClose;
 $('renI').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();renClose()}};
 $('renF').onsubmit=e=>{e.preventDefault();const h=cur(),v=$('renI').value.trim();if(!h||!v){renClose();return}
   if(v!==h.name){const prev=copy(h),n=copy(h);n.name=v;$('renF').hidden=true;$('hName').hidden=false;save(n);toast('เปลี่ยนชื่อแล้ว',prev)}else renClose()};
+
+function setMin(m){$('tag').classList.toggle('min',m);$('tagT').textContent=m?'แสดง ▾':'ซ่อน ▴';$('tagT').setAttribute('aria-expanded',String(!m));$('tagT').setAttribute('aria-label',m?'แสดงป้ายชื่อ':'ซ่อนป้ายชื่อ');try{localStorage.setItem('knots.tagMin',m?'1':'')}catch(e){}}
+$('tagT').onclick=e=>{e.stopPropagation();setMin(!$('tag').classList.contains('min'))};
+$('tag').addEventListener('click',e=>{if($('tag').classList.contains('min'))setMin(false)});
+try{if(localStorage.getItem('knots.tagMin'))setMin(true)}catch(e){}
 $('slip').onclick=()=>{$('rForm').classList.add('on');$('rNote').focus()};
 $('rCancel').onclick=()=>$('rForm').classList.remove('on');
 $('rForm').onsubmit=e=>{e.preventDefault();const h=cur();if(!h)return;const prev=copy(h),n=copy(h),td=today();
