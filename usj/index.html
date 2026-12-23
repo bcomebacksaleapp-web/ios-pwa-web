@@ -24,6 +24,12 @@ h1,h2{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;line-height:1.2;margin:0}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#free label{display:block;font-weight:600;margin:12px 0}#free select{display:block;width:100%;max-width:420px;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+#free .sw{display:flex;gap:12px;align-items:center;min-height:44px}#free .sw input{flex:none;width:24px;height:24px;accent-color:var(--red)}
+#free h2{border:0;padding:20px 0 4px;display:block}#fsum{font-size:19px;font-weight:600;margin:4px 0}
+#free ol{list-style:none;margin:0;padding:0;max-width:640px}#free li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+#free time{flex:none;width:50px;font-weight:600;font-variant-numeric:tabular-nums}#free li>span{flex:1}#free li b,#free li small{display:block}#free li small{color:var(--soft);font-size:14px}
+#free button{min-height:44px;margin-top:16px;padding:0 18px;border:1.5px solid var(--ink);border-radius:10px;background:none;cursor:pointer}
 html{-webkit-text-size-adjust:100%}button,label,select{touch-action:manipulation}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
@@ -49,18 +55,18 @@ header p{margin:4px 0 0}
 </header>
 <style>
 #bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
-#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
+[hidden]{display:none!important}#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
 #chips button{flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;cursor:pointer}
 #chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#tabs{display:grid;grid-template-columns:1fr 1fr;max-width:420px;margin-bottom:8px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);max-width:460px;margin-bottom:8px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
 #tabs button{min-height:44px;border:0;background:none;cursor:pointer;font-weight:600}
 #tabs [aria-pressed=true]{background:var(--sun);color:var(--deep)}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;padding-top:18px}
 .tools label{display:block;font-weight:600}
 .tools select,.tools input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
 </style>
-<nav id="bar"><div class="w"><div id="tabs" role="group" aria-label="มุมมอง"><button data-t="list">รายการ</button><button data-t="map">แผนที่</button></div><div id="chips" role="group" aria-label="กรองรายการ"></div></div></nav>
-<div class="w tools">
+<nav id="bar"><div class="w"><div id="tabs" role="group" aria-label="มุมมอง"><button data-t="list">รายการ</button><button data-t="map">แผนที่</button><button data-t="free">ไม่ซื้อ Pass</button></div><div id="chips" role="group" aria-label="กรองรายการ"></div></div></nav>
+<div class="w tools" id="tools">
 <label for="pass">Express Pass ที่ซื้อ<select id="pass"><option value="">ยังไม่ซื้อ / ไม่มี</option><option value="p5">Pass 5 Minecart &amp; Mission</option><option value="p4">Pass 4 Race &amp; JAWS</option><option value="p8">Pass 8 Minion &amp; Minecart</option></select></label>
 <label for="q">ค้นหา<input id="q" type="search" placeholder="เช่น Mario, JAWS" autocomplete="off"></label>
 </div>
@@ -124,7 +130,7 @@ footer button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);bord
 .pin .o{display:none;font-size:15px;stroke:none;fill:#fff}
 .pin.stop .o{display:block}.pin.stop .k{display:none}.pin.stop .d{fill:#5b3fb0;stroke:#fff;r:14}
 #view.fit .pin.stop .d{r:25}#view.fit .pin .o{font-size:32px}
-#route{padding-bottom:12px}#route h2{border:0;padding:20px 0 4px;display:block}
+#route,#free{padding-bottom:12px}#route h2{border:0;padding:20px 0 4px;display:block}
 #route label{display:block;font-weight:600;margin:10px 0}
 #route select{display:block;width:100%;max-width:420px;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 #route ol{list-style:none;margin:0;padding:0;max-width:640px}
@@ -154,11 +160,18 @@ footer button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);bord
 <div id="card" aria-live="polite"></div>
 <button id="zoom"></button>
 <div id="route"><h2>ลำดับเดิน</h2><p id="rsum"></p>
-<label for="rsrc">จัดเส้นทางจาก<select id="rsrc"><option value="plan">แผน 8 เครื่อง (Pass 4 Race &amp; JAWS)</option><option value="done">เครื่องที่ติ๊กไว้</option><option value="want">เครื่องที่ติดดาว</option><option value="view">ตามตัวกรองด้านบน</option><option value="off">ไม่แสดงเส้นทาง</option></select></label>
+<label for="rsrc">จัดเส้นทางจาก<select id="rsrc"><option value="plan">แผน 8 เครื่อง (Pass 4 Race &amp; JAWS)</option><option value="done">เครื่องที่ติ๊กไว้</option><option value="want">เครื่องที่ติดดาว</option><option value="free">แผนแบบไม่ซื้อ Pass</option><option value="view">ตามตัวกรองด้านบน</option><option value="off">ไม่แสดงเส้นทาง</option></select></label>
 <ol id="rlist"></ol></div>
 <p class="cap">เวลาเดินคิดที่ 60 เมตรต่อนาที เผื่อคนเยอะ ไม่รวมเวลาต่อคิว ถ้ามีรอบเวลา Express ให้ยึดรอบนั้นก่อน</p>
 <p class="cap">ทิศเหนืออยู่ด้านบน หมุดในโซน Nintendo และ Ollivanders เป็นตำแหน่งโดยประมาณ ไม่ได้ปักหมุด SING on Tour และ Conan × Story Ride เพราะยังยืนยันจุดไม่ได้ ข้อมูลแผนที่ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
 </div>
+<div class="w" id="free" hidden><h2>แผนแบบไม่ซื้อ Pass</h2><p id="fsum"></p><p id="fnote"></p>
+<label for="fsrc">จัดแผนจาก<select id="fsrc"><option value="done">เครื่องที่ติ๊กไว้</option><option value="want">เครื่องที่ติดดาว</option><option value="eight">8 เครื่องในแผนเดิม</option></select></label>
+<label for="fbusy">คิวในวันจริง<select id="fbusy"><option value="1">ตามค่าเฉลี่ย</option><option value="1.3">ยาวกว่าเฉลี่ย 30%</option><option value="1.6">ยาวกว่าเฉลี่ย 60%</option></select></label>
+<label class="sw"><input type="checkbox" id="fsolo">ใช้ Single Rider เมื่อมี (นั่งแยกกัน)</label>
+<ol id="flist"></ol><div id="fdrop"></div><button id="fmap">ดูเส้นทางบนแผนที่</button>
+<p class="cap">เวลาเป็นการประมาณ ไม่ใช่คิวสด คิดจากคิวเฉลี่ยของแต่ละเครื่อง ปรับให้เช้าและค่ำสั้นลง และคิดว่า Single Rider รอราวครึ่งหนึ่ง เริ่มเข้าสวน 08:00 พักกิน 45 นาที ปิด 20:00 ถ้าคิวจริงยาวกว่านี้ ให้ข้ามเครื่องที่คิวยาวสุดก่อน</p>
+<p class="cap">โซน Nintendo อาจต้องขอสิทธิ์เข้าในแอป USJ หลังสแกนเข้าสวนแล้ว ถ้าได้รอบอื่นให้ยึดรอบนั้น</p></div>
 <main class="w"><div id="list"></div><p id="none" hidden>ไม่มีรายการที่ตรงกับตัวกรองนี้</p></main>
 <footer><div class="w">
 <button id="reset">ล้างเครื่องหมายทั้งหมด</button>
@@ -191,8 +204,8 @@ const SOLO=new Set(['mario','mine','journey','mayhem','dino','jurassic','jaws','
 // [id, x, y, label, side] traced from OpenStreetMap
 const PINS=[['mario',283,282,'Mario Kart','l'],['yoshi',322,303,'Yoshi','r'],['mine',322,222,'Donkey Kong','l'],['journey',432,228,'Forbidden Journey','t'],['hippo',482,256,'Hippogriff','r'],['olli',434,315,'Ollivanders','r'],['water',258,466,'WaterWorld','b'],['jaws',430,512,'JAWS','l'],['dino',368,650,'Flying Dinosaur','r'],['jurassic',290,742,'Jurassic Park','b'],['snoopy',527,451,'Flying Snoopy','r'],['ace',503,424,'Flying Ace','l'],['cupcake',563,421,'Cupcake Dream','r'],['ribbon',536,390,'Ribbon Collection','r'],['monster',576,522,'Monsters Live','r'],['dream',690,441,'Hollywood Dream','r'],['sailor',766,521,'Sailor Moon 4-D','r'],['george',703,568,'Curious George','b'],['space',807,625,'Space Fantasy','b'],['conanrest',872,594,'Conan Restaurant','t'],['conanesc',862,465,'Conan Escape','b'],['mayhem',508,882,'Minion Mayhem','r'],['villain',472,805,'Villain-Con','l'],['freeze',536,836,'Freeze Ray','r'],['mystrest',419,739,'ร้านหมอยา','t']];
 const KEY='usj-checklist-v1';
-let tab='list',sel='',fit=false,rsrc='',st={},pass='',view='all',db=null,ready=false;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){st=s.st||{};pass=s.pass||'';view=s.view||'all';tab=s.tab==='map'?'map':'list';rsrc=s.rsrc||''}}catch(e){}
+let tab='list',sel='',fit=false,rsrc='',fopt={src:'done',solo:false,busy:1},st={},pass='',view='all',db=null,ready=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){st=s.st||{};pass=s.pass||'';view=s.view||'all';tab=['map','free'].includes(s.tab)?s.tab:'list';rsrc=s.rsrc||'';fopt={...fopt,...s.fopt}}}catch(e){}
 if(!PASS[pass])pass='';
 const VIEWS=[['all','ทั้งหมด'],['todo','ยังไม่เล่น'],['want','อยากเล่น'],['solo','Single Rider'],['solox','Single Rider นอก Express'],['exp','ใช้ Express'],['done','เล่นแล้ว']];
 if(!VIEWS.some(v=>v[0]===view))view='all';
@@ -240,11 +253,47 @@ function order(ids){
   return dist('gate',best[0])>dist('gate',best.at(-1))?best.reverse():best;
 }
 const PLAN={dino:'ไปทันทีที่ประตูเปิด',jurassic:'Single Rider',jaws:'Express',journey:'Express ตามรอบ',hippo:'ต่อคิวปกติ',mario:'Express ตามรอบ',yoshi:'ต่อคิวปกติ ก่อนออกจากโซน',villain:'ต่อคิวช่วงเย็น'};
+// typical standby waits in minutes: published averages where known, estimates otherwise
+const WAIT={mario:97,mine:145,yoshi:64,journey:49,hippo:60,olli:25,mayhem:50,villain:35,freeze:25,dino:55,jurassic:40,jaws:45,water:20,dream:64,space:45,sailor:25,monster:15,snoopy:25,ace:25,cupcake:15,ribbon:20,george:15};
+const RIDE={mayhem:25,water:25,sailor:20,monster:25,george:25,space:10,olli:10};
+const NIN=new Set(['mario','mine','yoshi']),OPEN=480,CLOSE=1200;
+const busyAt=t=>{const k=[[480,.35],[540,.7],[600,1.05],[900,1.05],[1020,.85],[1080,.7],[1200,.45]];for(let j=1;j<k.length;j++)if(t<=k[j][0]){const [a,b]=k[j-1],[c,d]=k[j];return b+(d-b)*Math.max(0,t-a)/(c-a)}return .45};
+const planMemo={};
+function freePlan(){
+  const has=k=>IDS.filter(i=>st[i]?.[k]),pick=fopt.src==='eight'?Object.keys(PLAN):has(fopt.src);
+  const ids=pick.filter(i=>WAIT[i]&&SPOT[i]),off=pick.filter(i=>!ids.includes(i)),key=ids.join()+fopt.solo+fopt.busy;
+  if(planMemo[key])return {...planMemo[key],ids,off};
+  let beam=[{t:OPEN,at:'gate',set:0,o:[],eat:false,nin:0}],best=beam[0];
+  while(beam.length){
+    const next=new Map();
+    for(const b of beam)ids.forEach((i,n)=>{
+      if(b.set&(1<<n))return;
+      const inN=NIN.has(i);if(inN&&b.nin===2)return;               // one visit to the Nintendo area
+      let t=b.t,eat=b.eat,lunch=0;if(!eat&&t>=690){lunch=t;t+=45;eat=true}
+      t+=dist(b.at,i)/60;const solo=fopt.solo&&SOLO.has(i),q=Math.max(5,WAIT[i]*busyAt(t)*(solo?.5:1)*fopt.busy),end=t+q+(RIDE[i]||6);
+      if(end>CLOSE)return;
+      const nin=inN?1:b.nin?2:0,set=b.set|(1<<n),k=set+i+eat+nin,old=next.get(k);
+      if(!old||end<old.t)next.set(k,{t:end,at:i,set,eat,nin,o:[...b.o,{i,t,q,solo,lunch}]});
+    });
+    beam=[...next.values()].sort((a,b)=>a.t-b.t).slice(0,600);
+    if(beam.length)best=beam[0];
+  }
+  return {...(planMemo[key]={best}),ids,off};
+}
+const hm=t=>{t=Math.round(t/5)*5;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function drawFree(){
+  const {best,ids,off}=freePlan(),got=new Set(best.o.map(x=>x.i)),miss=ids.filter(i=>!got.has(i));
+  $('fsrc').value=fopt.src;$('fsolo').checked=fopt.solo;$('fbusy').value=fopt.busy;$('fmap').hidden=!best.o.length;
+  $('fsum').textContent=!ids.length?'ยังไม่มีเครื่องให้จัดแผน':miss.length?`เล่นได้มากสุด ${got.size} จาก ${ids.length} เครื่อง`:`เล่นได้ครบ ${ids.length} เครื่อง เสร็จราว ${hm(best.t)}`;
+  $('fnote').textContent=!ids.length?'ติ๊กเครื่องในแท็บรายการก่อน หรือเลือก "8 เครื่องในแผนเดิม" ด้านล่าง':miss.length?(fopt.solo?'ตัดเครื่องที่ทำให้เวลาไม่พอออกแล้ว':'ลองเปิด Single Rider ด้านล่าง อาจได้เพิ่ม'):best.t>CLOSE-60?'เวลาเหลือไม่ถึงชั่วโมง คิวยาวกว่าคาดนิดเดียวอาจหลุดเครื่องท้าย':`เหลือเวลาก่อนสวนปิดราว ${Math.round((CLOSE-best.t)/5)*5} นาที`;
+  $('flist').innerHTML=best.o.map((x,k)=>(x.lunch?`<li><time>${hm(x.lunch)}</time><span><b>พักกินข้าว</b><small>45 นาที</small></span></li>`:'')+`<li><time>${hm(x.t)}</time><span><b>${k+1}. ${INFO[x.i][0]}</b><small>รอราว ${Math.round(x.q/5)*5} นาที${x.solo?' แถว Single Rider':''}</small></span></li>`).join('');
+  $('fdrop').innerHTML=(miss.length?'<h2>เวลาไม่พอ</h2><p>'+miss.map(i=>INFO[i][0]).join(', ')+'</p>':'')+(off.length?'<h2>ไม่ได้จัดลงแผน</h2><p>'+off.map(i=>INFO[i][0]).join(', ')+' ต้องมีตั๋วแยกหรือยังไม่รู้จุดและรอบ</p>':'');
+}
 function drawRoute(vis){
   const has=k=>PINS.filter(p=>st[p[0]]?.[k]).map(p=>p[0]);
   const src=rsrc||'plan';
   const ids=src==='off'?[]:src==='view'?PINS.map(p=>p[0]).filter(i=>vis.has(i)):has(src);
-  const o=src==='plan'?Object.keys(PLAN):order(ids),lv=m=>m<=150?1:m<=350?2:3,nm=['','ใกล้','กลาง','ไกล'],mins=m=>Math.max(1,Math.round(m/60));
+  const o=src==='plan'?Object.keys(PLAN):src==='free'?freePlan().best.o.map(x=>x.i):order(ids),lv=m=>m<=150?1:m<=350?2:3,nm=['','ใกล้','กลาง','ไกล'],mins=m=>Math.max(1,Math.round(m/60));
   $('rsrc').value=src;
   for(const [i] of PINS){const p=$('p-'+i),k=o.indexOf(i);p.classList.toggle('stop',k>=0);p.querySelector('.o').textContent=k>=0?k+1:'';if(src!=='off'&&o.length)p.classList.toggle('dim',k<0)}
   let d='',tot=0,html='';const all=o.length?['gate',...o,'gate']:[];
@@ -258,7 +307,7 @@ function drawRoute(vis){
   $('rline').setAttribute('d',d);$('rlist').innerHTML=html;
   $('rsum').textContent=o.length?`${o.length} จุด เดินรวมราว ${(tot/1000).toFixed(1)} กม. หรือ ${mins(tot)} นาที รวมเดินกลับทางออก`:src==='off'?'ปิดเส้นทางอยู่':'ยังไม่มีเครื่องในกลุ่มนี้ ติ๊กหรือติดดาวก่อน แล้วแอปจะเรียงให้';
 }
-const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,pass,view,tab,rsrc}))}catch(e){}};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,pass,view,tab,rsrc,fopt}))}catch(e){}};
 function paint(){
   const vis_=new Set(),ex=PASS[pass],q=$('q').value.trim().toLowerCase();let done=0,seen=0;
   for(const [a,rs] of AREAS){
@@ -279,10 +328,10 @@ function paint(){
   $('none').hidden=!!seen;
   $('none').textContent=(view==='exp'||view==='solox')&&!pass?'เลือก Express Pass ที่ซื้อด้านบนก่อน':view==='want'&&!q?'แตะดาวที่เครื่องที่อยากเล่น แล้วจะมารวมกันที่นี่':'ไม่มีรายการที่ตรงกับตัวกรองนี้';
   $('num').innerHTML=done+'<small>/'+IDS.length+'</small>';
-  $('mapbox').hidden=tab!=='map';document.querySelector('main').hidden=tab==='map';
+  $('mapbox').hidden=tab!=='map';document.querySelector('main').hidden=tab!=='list';$('free').hidden=tab!=='free';$('chips').hidden=$('tools').hidden=tab==='free';
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
   $('view').classList.toggle('fit',fit);$('zoom').textContent=fit?'ขยายดูชื่อ':'ดูทั้งสวน';
-  if(tab==='map')drawRoute(vis_);
+  if(tab==='map')drawRoute(vis_);if(tab==='free')drawFree();
   const f=INFO[sel],v=st[sel]||{};
   $('card').innerHTML=f?`<div><b>${f[0]}</b><small>${f[2]} · ${f[1]}</small>${SOLO.has(sel)?'<small>มี Single Rider</small>':''}${ex[sel]?`<small>${ex[sel]}</small>`:''}</div><button id="cw" aria-pressed="${!!v.want}">อยากเล่น</button><button id="cd" aria-pressed="${!!v.done}">เล่นแล้ว</button>`:'<div>แตะหมุดเพื่อดูรายละเอียดหรือติ๊ก</div>';
   $('pass').value=pass;
@@ -311,6 +360,10 @@ $('chips').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v
 $('pass').onchange=e=>{pass=e.target.value;keep();paint();push('_pass')};
 $('q').oninput=paint;
 $('rsrc').onchange=e=>{rsrc=e.target.value;keep();paint()};
+$('fsrc').onchange=e=>{fopt.src=e.target.value;keep();paint()};
+$('fbusy').onchange=e=>{fopt.busy=+e.target.value;keep();paint()};
+$('fsolo').onchange=e=>{fopt.solo=e.target.checked;keep();paint()};
+$('fmap').onclick=()=>{rsrc='free';tab='map';fit=true;keep();paint();$('mapbox').scrollIntoView()};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;keep();paint();if(tab==='map'&&!fit)center()};
 const center=()=>{const v=$('view');v.scrollLeft=(v.scrollWidth-v.clientWidth)*.45;v.scrollTop=(v.scrollHeight-v.clientHeight)*.35};
 $('zoom').onclick=()=>{fit=!fit;paint();if(!fit)center()};
