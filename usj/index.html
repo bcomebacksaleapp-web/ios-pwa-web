@@ -29,6 +29,8 @@ button,select,input{font:inherit;color:inherit}
 #free h2{border:0;padding:20px 0 4px;display:block}#fsum{font-size:19px;font-weight:600;margin:4px 0}
 #free ol{list-style:none;margin:0;padding:0;max-width:640px}#free li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 #free time{flex:none;width:50px;font-weight:600;font-variant-numeric:tabular-nums}#free li>span{flex:1}#free li b,#free li small{display:block}#free li small{color:var(--soft);font-size:14px}
+#free li .nx{margin-top:8px;padding-left:10px;border-left:3px solid var(--line)}#free li .nx.s{border-color:var(--sun);color:var(--ink);font-weight:600}
+#ftip{padding:12px 16px;border-radius:14px;background:var(--on);max-width:640px}
 #free .first{flex:none;background:none;cursor:pointer;align-self:center;width:44px;height:44px;margin:0;padding:0;border:0;display:grid;place-items:center}
 .first path{fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linejoin:round}.first[aria-pressed=true] path{fill:var(--sun);stroke:var(--ink)}
 #free #fmap{min-height:44px;margin-top:16px;padding:0 18px;border:1.5px solid var(--ink);border-radius:10px;background:none;cursor:pointer}
@@ -172,6 +174,7 @@ footer button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);bord
 <label for="fbusy">คิวในวันจริง<select id="fbusy"><option value="1">ตามค่าเฉลี่ย</option><option value="1.3">ยาวกว่าเฉลี่ย 30%</option><option value="1.6">ยาวกว่าเฉลี่ย 60%</option></select></label>
 <label class="sw"><input type="checkbox" id="fsolo">ใช้ Single Rider เมื่อมี (นั่งแยกกัน)</label>
 <p>แตะดาวเครื่องที่อยากเล่นเป็นเครื่องแรก เลือกได้ 1 เครื่อง แตะซ้ำเพื่อยกเลิก</p>
+<p id="ftip">Single Rider ไม่มีปุ่มให้กดในแอป ไปถึงเครื่องแล้วบอกพนักงานหรือเดินเข้าช่อง Single Rider ได้เลย ถ้าป้ายคิวปกติไม่เกิน 30 นาที ต่อคิวปกติเพื่อนั่งด้วยกันคุ้มกว่า</p>
 <ol id="flist"></ol><div id="fdrop"></div><button id="fmap">ดูเส้นทางบนแผนที่</button>
 <p class="cap">เวลาเป็นการประมาณ ไม่ใช่คิวสด คิดจากคิวเฉลี่ยของแต่ละเครื่อง ปรับให้เช้าและค่ำสั้นลง และคิดว่า Single Rider รอราวครึ่งหนึ่ง เริ่มเข้าสวน 08:00 พักกิน 45 นาที ปิด 20:00 ถ้าคิวจริงยาวกว่านี้ ให้ข้ามเครื่องที่คิวยาวสุดก่อน</p>
 <p class="cap">โซน Nintendo อาจต้องขอสิทธิ์เข้าในแอป USJ หลังสแกนเข้าสวนแล้ว ถ้าได้รอบอื่นให้ยึดรอบนั้น</p></div>
@@ -276,7 +279,7 @@ function freePlan(){
       t+=dist(b.at,i)/60;const solo=fopt.solo&&SOLO.has(i),q=Math.max(5,WAIT[i]*busyAt(t)*(solo?.5:1)*fopt.busy),end=t+q+(RIDE[i]||6);
       if(end>CLOSE)return;
       const nin=inN?1:b.nin?2:0,set=b.set|(1<<n),k=set+i+eat+nin,old=next.get(k);
-      if(!old||end<old.t)next.set(k,{t:end,at:i,set,eat,nin,o:[...b.o,{i,t,q,solo,lunch}]});
+      if(!old||end<old.t)next.set(k,{t:end,at:i,set,eat,nin,o:[...b.o,{i,t,q,solo,lunch,end,walk:dist(b.at,i)/60}]});
     });
     beam=[...next.values()].sort((a,b)=>a.t-b.t).slice(0,600);
     if(beam.length)best=beam[0];
@@ -286,11 +289,13 @@ function freePlan(){
 const hm=t=>{t=Math.round(t/5)*5;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 function drawFree(){
   const {best,ids,off}=freePlan(),got=new Set(best.o.map(x=>x.i)),miss=ids.filter(i=>!got.has(i));
-  $('fsrc').value=fopt.src;$('fsolo').checked=fopt.solo;$('fbusy').value=fopt.busy;$('fmap').hidden=!best.o.length;
+  $('fsrc').value=fopt.src;$('fsolo').checked=fopt.solo;$('ftip').hidden=!fopt.solo||!best.o.length;$('fbusy').value=fopt.busy;$('fmap').hidden=!best.o.length;
   const star=i=>`<button class="first" data-f="${i}" aria-pressed="${fopt.first===i}" aria-label="เล่น ${INFO[i][0]} เป็นเครื่องแรก"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.9z"/></svg></button>`;
   $('fsum').textContent=!ids.length?'ยังไม่มีเครื่องให้จัดแผน':miss.length?`เล่นได้มากสุด ${got.size} จาก ${ids.length} เครื่อง`:`เล่นได้ครบ ${ids.length} เครื่อง เสร็จราว ${hm(best.t)}`;
   $('fnote').textContent=!ids.length?'ติ๊กเครื่องในแท็บรายการก่อน หรือเลือก "8 เครื่องในแผนเดิม" ด้านล่าง':miss.length?(fopt.solo?'ตัดเครื่องที่ทำให้เวลาไม่พอออกแล้ว':'ลองเปิด Single Rider ด้านล่าง อาจได้เพิ่ม'):best.t>CLOSE-60?'เวลาเหลือไม่ถึงชั่วโมง คิวยาวกว่าคาดนิดเดียวอาจหลุดเครื่องท้าย':`เหลือเวลาก่อนสวนปิดราว ${Math.round((CLOSE-best.t)/5)*5} นาที`;
-  $('flist').innerHTML=best.o.map((x,k)=>(x.lunch?`<li><time>${hm(x.lunch)}</time><span><b>พักกินข้าว</b><small>45 นาที</small></span></li>`:'')+`<li><time>${hm(x.t)}</time><span><b>${k+1}. ${INFO[x.i][0]}</b><small>รอราว ${Math.round(x.q/5)*5} นาที${x.solo?' แถว Single Rider':''}${fopt.first===x.i?' · เลือกเป็นเครื่องแรก':''}</small></span>${star(x.i)}</li>`).join('');
+  // with Single Rider on, each row says when to walk into the next line
+  const next=n=>!fopt.solo||!n?'':`<small class="nx${n.solo?' s':''}">${hm(n.t)} ${n.solo?'เข้าแถว Single Rider':'ต่อคิวปกติ'}<br>${INFO[n.i][0].split(':')[0]} เดินไปราว ${Math.max(1,Math.round(n.walk))} นาที</small>`;
+  $('flist').innerHTML=best.o.map((x,k)=>(x.lunch?`<li><time>${hm(x.lunch)}</time><span><b>พักกินข้าว</b><small>45 นาที</small>${next(x)}</span></li>`:'')+`<li><time>${hm(x.t)}</time><span><b>${k+1}. ${INFO[x.i][0]}</b><small>รอราว ${Math.round(x.q/5)*5} นาที${x.solo?' แถว Single Rider':''}${fopt.first===x.i?' · เลือกเป็นเครื่องแรก':''}</small>${best.o[k+1]?.lunch?'':next(best.o[k+1])}</span>${star(x.i)}</li>`).join('');
   $('fdrop').innerHTML=(miss.length?'<h2>เวลาไม่พอ</h2><ol>'+miss.map(i=>`<li><span><b>${INFO[i][0]}</b></span>${star(i)}</li>`).join('')+'</ol>':'')+(off.length?'<h2>ไม่ได้จัดลงแผน</h2><p>'+off.map(i=>INFO[i][0]).join(', ')+' ต้องมีตั๋วแยกหรือยังไม่รู้จุดและรอบ</p>':'');
 }
 function drawRoute(vis){
