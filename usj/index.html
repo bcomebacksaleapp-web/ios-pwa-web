@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เช็กลิสต์เครื่องเล่น USJ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffcb2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="USJ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Mitr:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1330);--ink:light-dark(#21163d,#f6f1ff);--soft:light-dark(#655c7d,#b9aed3);--line:light-dark(#e6e1ee,#3a2f58);--sun:#ffcb2e;--red:light-dark(#d92f3a,#ff7a7f);--on:light-dark(#fff3cd,#33284f);--deep:#21163d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",sans-serif;overflow-x:clip}
+h1,h2{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;line-height:1.2;margin:0}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{-webkit-text-size-adjust:100%}button,label,select{touch-action:manipulation}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sun);color:var(--deep);padding-top:22px;overflow:hidden}
+header .w{display:flex;justify-content:space-between;align-items:end;gap:16px}
+h1{font-size:clamp(28px,6vw,46px);font-weight:600}
+#num{font:600 clamp(38px,9vw,64px)/1 Mitr,sans-serif;white-space:nowrap}
+#num small{font-size:.45em}
+header p{margin:4px 0 0}
+#ride{display:block;width:100%;height:auto;margin-top:2px}
+</style>
+<header>
+<div class="w"><div><h1>เช็กลิสต์เครื่องเล่น USJ</h1><p>ศุกร์ 19 ก.พ. 2027</p></div><div id="num" aria-live="polite"></div></div>
+<svg id="ride" viewBox="0 0 800 170" aria-hidden="true">
+<path d="M0 170V128Q120 96 240 132T520 120T800 134V170Z" fill="#f7a81b"/>
+<g id="posts" stroke="#21163d" stroke-width="3" opacity=".55"></g>
+<path id="track" d="M-10 140C70 140 90 40 170 40S250 132 320 132S400 62 465 62S540 128 600 122S690 26 745 26S790 40 815 44" fill="none" stroke="#d92f3a" stroke-width="9"/>
+<path d="M-10 140C70 140 90 40 170 40S250 132 320 132S400 62 465 62S540 128 600 122S690 26 745 26S790 40 815 44" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 9"/>
+<g id="train"></g>
+</svg>
+</header>
+<style>
+#bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
+#chips button{flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;cursor:pointer}
+#chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#tabs{display:grid;grid-template-columns:1fr 1fr;max-width:420px;margin-bottom:8px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+#tabs button{min-height:44px;border:0;background:none;cursor:pointer;font-weight:600}
+#tabs [aria-pressed=true]{background:var(--sun);color:var(--deep)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;padding-top:18px}
+.tools label{display:block;font-weight:600}
+.tools select,.tools input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+</style>
+<nav id="bar"><div class="w"><div id="tabs" role="group" aria-label="มุมมอง"><button data-t="list">รายการ</button><button data-t="map">แผนที่</button></div><div id="chips" role="group" aria-label="กรองรายการ"></div></div></nav>
+<div class="w tools">
+<label for="pass">Express Pass ที่ซื้อ<select id="pass"><option value="">ยังไม่ซื้อ / ไม่มี</option><option value="p5">Pass 5 Minecart &amp; Mission</option><option value="p4">Pass 4 Race &amp; JAWS</option><option value="p8">Pass 8 Minion &amp; Minecart</option></select></label>
+<label for="q">ค้นหา<input id="q" type="search" placeholder="เช่น Mario, JAWS" autocomplete="off"></label>
+</div>
+<style>
+#how{margin-top:16px;border-radius:14px;background:var(--on);padding:0 16px}
+#how summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}
+#how summary::-webkit-details-marker{display:none}
+#how summary::after{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#how[open] summary::after{transform:rotate(-135deg)}
+#how ol,#how ul{margin:0 0 12px;padding-left:22px}#how li{margin-bottom:5px}#how p{margin:0 0 6px}
+</style>
+<div class="w"><details id="how"><summary>Single Rider ใช้ยังไง</summary>
+<p><b>ไม่ต้องกดจองในแอป</b> เดินไปต่อแถวที่หน้าเครื่องได้เลย</p>
+<ol>
+<li>Mario Kart กับ Donkey Kong ต้องเข้าโซน Nintendo ให้ได้ก่อน</li>
+<li>ไปหน้าเครื่อง มองหาป้าย Single Rider (シングルライダー)</li>
+<li>ถ้าไม่เห็น บอกพนักงานว่า “ชินกุรุ ไรดา โอเนไกชิมัส” (シングルライダー、お願いします)</li>
+<li>ต่อแถว Single Rider พนักงานจะเรียกไปนั่งที่ว่างทีละคน</li>
+</ol>
+<ul>
+<li>ใช้บัตรเข้าสวนสนุกปกติ ไม่ต้องมี Express</li>
+<li>ต่อแถวด้วยกันได้ แต่แยกกันนั่ง นัดเจอที่ทางออก</li>
+<li>ต้องสูงถึงเกณฑ์เล่นคนเดียวของเครื่องนั้น</li>
+<li>แถวอาจปิดบางวันหรือบางช่วง ถามพนักงานหน้าเครื่องได้</li>
+</ul></details></div>
+<style>
+#list{columns:2 330px;column-gap:36px;padding-block:8px 20px}
+section{break-inside:avoid;padding-top:22px}
+h2{display:flex;justify-content:space-between;font-size:21px;font-weight:500;padding-bottom:6px;border-bottom:3px solid var(--sun)}
+h2 span{color:var(--soft);font-size:16px}
+.r{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.r label{flex:1;display:flex;gap:12px;align-items:center;min-height:62px;padding:9px 4px;cursor:pointer}
+.r input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--soft);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.r input:checked{background:var(--red);border-color:var(--red)}
+.r input:checked::after{content:"";width:8px;height:14px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.r b{display:block;font-weight:600;line-height:1.35}
+.r small{display:block;font-size:14px;color:var(--soft)}
+.r.on{background:var(--on)}.r.on b{text-decoration:line-through;text-decoration-thickness:2px}
+.r .x{color:var(--red);font-weight:600}
+.r .solo{color:light-dark(#5b3fb0,#c3aeff);font-weight:600}
+.star{flex:none;width:46px;height:46px;border:0;background:none;cursor:pointer}
+.star svg{width:25px;fill:none;stroke:var(--soft);stroke-width:1.8;vertical-align:middle}
+.star[aria-pressed=true] svg{fill:var(--sun);stroke:light-dark(#9a6c00,#ffcb2e)}
+.shut b{color:var(--soft);font-weight:400}.shut{padding:10px 4px}
+#none{padding:36px 0;text-align:center}
+footer{border-top:1px solid var(--line);padding-block:18px 90px;color:var(--soft);font-size:14px}
+footer button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+#toast{position:fixed;z-index:3;left:16px;right:16px;bottom:18px;max-width:440px;margin:auto;padding:8px 8px 8px 18px;min-height:56px;border-radius:14px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px}
+#toast button{min-height:44px;padding:0 14px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+</style>
+<style>
+#mapbox{padding-top:16px}
+#view{overflow:auto;border-radius:16px;background:var(--land);max-height:74vh;overscroll-behavior:contain;--land:light-dark(#dfe9d3,#25323a);--park:light-dark(#fdf3dc,#2f2749);--path:light-dark(#fff,#4b4070);--water:light-dark(#8fd0e4,#275a75);--bld:light-dark(#ecdcc0,#3d3360)}
+#map{display:block;width:100%;min-width:1000px;height:auto}
+#view.fit{max-height:none}#view.fit #map{min-width:0}
+#view.fit .pin text.n{display:none}#view.fit .pin circle.d{r:19}
+.pin{cursor:pointer}.pin .d{fill:var(--bg);stroke:var(--ink);stroke-width:3}
+.pin text{font:600 14px "IBM Plex Sans Thai",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--park);stroke-width:4;stroke-linejoin:round}
+.pin.want .d{fill:var(--sun)}.pin.on .d{fill:var(--red)}
+.pin .k{fill:none;stroke:var(--bg);stroke-width:3;display:none}.pin.on .k{display:block}
+.pin .o{display:none;font-size:15px;stroke:none;fill:#fff}
+.pin.stop .o{display:block}.pin.stop .k{display:none}.pin.stop .d{fill:#5b3fb0;stroke:#fff;r:14}
+#view.fit .pin.stop .d{r:25}#view.fit .pin .o{font-size:32px}
+#route{padding-bottom:12px}#route h2{border:0;padding:20px 0 4px;display:block}
+#route label{display:block;font-weight:600;margin:10px 0}
+#route select{display:block;width:100%;max-width:420px;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+#route ol{list-style:none;margin:0;padding:0;max-width:640px}
+#route li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#route li>i{flex:none;width:34px;height:34px;border-radius:50%;background:#5b3fb0;color:#fff;font:600 16px/34px Mitr,sans-serif;text-align:center}
+#route li>span{flex:1}#route li b,#route li small{display:block}#route li small{color:var(--soft);font-size:14px}
+#route em{flex:none;font-style:normal;font-weight:600;font-size:14px;padding:4px 12px;border-radius:14px;background:var(--on)}
+#route .l2{background:var(--sun);color:var(--deep)}#route .l3{background:var(--red);color:var(--bg)}
+.pin.dim{opacity:.22}.pin.sel .d{stroke-width:6}
+.pin:focus{outline:none}.pin:focus-visible .d{stroke:var(--red);stroke-width:7}
+#card{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 0;min-height:76px}
+#card div{flex:1 1 300px}#card b,#card small{display:block}#card small{color:var(--soft);font-size:14px}
+#card button,#zoom{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:10px;background:none;cursor:pointer}
+#card [aria-pressed=true]{background:var(--sun);color:var(--deep)}
+.cap{font-size:14px;color:var(--soft)}.cap a{color:inherit}
+</style>
+<div class="w" id="mapbox" hidden>
+<div id="view"><svg id="map" viewBox="70 95 930 900" role="group" aria-label="แผนที่สวนสนุก ทิศเหนืออยู่ด้านบน">
+<path fill="var(--park)" stroke="var(--ink)" stroke-opacity=".35" stroke-width="3" d="M209 204L425 118 436 124 500 110 518 135 528 185 545 218 590 226 640 215 672 188 875 352 980 428 880 680 835 775 740 870 640 920 370 985 290 850 205 745 108 535 78 487 120 462 262 338Z"/>
+<g fill="var(--bld)"><path d="M215 212L300 180 345 262 300 290 262 325Z"/><path d="M388 165L500 125 515 190 455 215 405 200Z"/><path d="M752 565L836 580 822 672 746 660Z"/><path d="M826 432L892 445 885 492 822 482Z"/><path d="M445 800L500 785 495 850 540 870 535 905 470 905 460 870 440 860Z"/><path d="M590 768L700 776 690 850 660 880 580 875Z"/><path d="M700 425L745 430 740 475 695 470Z"/><path d="M668 535L728 548 722 590 666 580Z"/><path d="M490 405L520 395 530 430 500 470 470 440Z"/></g>
+<g fill="var(--water)"><path d="M372 612Q430 598 475 592L500 614 588 624 592 645 583 668 530 712 528 742 465 745 462 718 432 712 430 745 402 768 376 770 356 890 330 896 356 800 372 730Z"/><path d="M345 412Q400 398 435 425 445 470 425 520 395 548 350 540 318 512 325 470Z"/><path d="M250 640L276 620 288 652 292 692 312 742 320 790 290 808 268 780 265 742 238 725 235 690Z"/><path d="M398 231L435 277 435 291 373 327 379 284 389 239Z"/><path d="M253 373L302 380 292 400 285 430 270 435 253 432 232 408 250 395Z"/></g>
+<path fill="var(--park)" d="M372 470L400 452 414 480 396 510 370 505Z"/>
+<g id="walk" fill="none" stroke="var(--path)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M862 330L795 355 757 382 745 425 750 520 735 600 725 690 715 790M745 425L650 500 585 562 612 594 732 616M612 594L612 660 560 705 535 765 380 780M540 722L650 740 722 754M520 770L517 830 511 850M585 562L520 532 499 498 440 570 360 585 312 565M345 600L350 650 338 760 380 780M520 532L540 496 545 454 558 412 572 382 596 372M499 498L469 459 455 419 412 372 408 335 432 300 442 265M330 345L330 383 322 438 298 465 292 540 315 566M330 345L305 318 330 280 332 215"/></g>
+<g fill="none" stroke="#d92f3a" stroke-opacity=".75" stroke-width="4" stroke-linejoin="round"><path d="M645 433Q600 428 606 445L625 463 705 423 810 430 850 380Q868 365 878 385 875 402 850 405L812 430 715 423 570 545 560 580Q556 610 537 606 520 595 540 582L690 445Q695 468 668 463L615 463"/><path d="M255 600L380 705 342 852Q328 866 318 852L346 712Q336 690 358 690 384 700 366 722 342 730 338 700 350 675 390 660 414 620 370 598L315 572"/><path d="M462 270Q470 235 492 234 505 245 488 260 470 285 462 270L500 245Q490 280 472 278"/><path d="M300 192L370 165Q385 155 375 154M317 196L333 255Q325 268 320 258M347 190L355 225Q370 240 375 222L353 180"/></g>
+<text x="812" y="336" font-size="17" font-weight="600" fill="var(--red)" text-anchor="middle">ทางเข้า</text>
+<path id="rline" fill="none" stroke="light-dark(#5b3fb0,#c3aeff)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g id="pins"></g></svg></div>
+<div id="card" aria-live="polite"></div>
+<button id="zoom"></button>
+<div id="route"><h2>ลำดับเดิน</h2><p id="rsum"></p>
+<label for="rsrc">จัดเส้นทางจาก<select id="rsrc"><option value="plan">แผน 8 เครื่อง (Pass 4 Race &amp; JAWS)</option><option value="done">เครื่องที่ติ๊กไว้</option><option value="want">เครื่องที่ติดดาว</option><option value="view">ตามตัวกรองด้านบน</option><option value="off">ไม่แสดงเส้นทาง</option></select></label>
+<ol id="rlist"></ol></div>
+<p class="cap">เวลาเดินคิดที่ 60 เมตรต่อนาที เผื่อคนเยอะ ไม่รวมเวลาต่อคิว ถ้ามีรอบเวลา Express ให้ยึดรอบนั้นก่อน</p>
+<p class="cap">ทิศเหนืออยู่ด้านบน หมุดในโซน Nintendo และ Ollivanders เป็นตำแหน่งโดยประมาณ ไม่ได้ปักหมุด SING on Tour และ Conan × Story Ride เพราะยังยืนยันจุดไม่ได้ ข้อมูลแผนที่ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+</div>
+<main class="w"><div id="list"></div><p id="none" hidden>ไม่มีรายการที่ตรงกับตัวกรองนี้</p></main>
+<footer><div class="w">
+<button id="reset">ล้างเครื่องหมายทั้งหมด</button>
+<p id="sync">บันทึกในเครื่องนี้</p>
+<p>สถานะเปิด/ปิดอ้างอิงประกาศที่เช็กเมื่อ 23 ธ.ค. 2026 อาจเปลี่ยนได้ ดูแอป USJ ในวันจริงอีกครั้ง ส่วนสูงคือขั้นต่ำเมื่อเล่นคนเดียว แถว Single Rider อาจปิดบางช่วง หน้านี้ทำขึ้นใช้ส่วนตัว ไม่ใช่ของ USJ</p>
+</div></footer>
+<div id="toast" role="status" hidden><span></span><button hidden>เลิกทำ</button></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+// [id, name, note]
+const AREAS=[
+['Super Nintendo World',[['mario','Mario Kart: Koopa’s Challenge','122 ซม. ราว 5 นาที'],['mine','Donkey Kong Mine Cart Madness','122 ซม. ราว 2 นาที'],['yoshi','Yoshi’s Adventure','122 ซม. ราว 5 นาที']]],
+['Harry Potter',[['journey','Harry Potter and the Forbidden Journey','122 ซม. ราว 5 นาที'],['hippo','Flight of the Hippogriff','122–195 ซม. ราว 2 นาที'],['olli','Ollivanders','โชว์เลือกไม้กายสิทธิ์']]],
+['Minion Park',[['mayhem','Despicable Me Minion Mayhem','122 ซม. ราว 25 นาทีรวมพรีโชว์'],['villain','Villain-Con Minion Blast','เกมยิง ไม่กำหนดส่วนสูง'],['freeze','Freeze Ray Sliders','122 ซม. ราว 1.5 นาที']]],
+['Jurassic Park',[['dino','The Flying Dinosaur','132–198 ซม. อาจหยุดเมื่อลมแรงหรือฝน'],['jurassic','Jurassic Park – The Ride','122 ซม. เปียก']]],
+['Amity Village และ WaterWorld',[['jaws','JAWS','122 ซม. ราว 7 นาที'],['water','WaterWorld','โชว์ผาดโผน เช็กรอบในแอป']]],
+['Hollywood',[['dream','Hollywood Dream – The Ride','132 ซม. ราว 3 นาที'],['space','Space Fantasy – The Ride','122 ซม. ราว 10 นาที'],['sailor','Sailor Moon: The Miracle 4-D','โชว์ 4 มิติ'],['sing','SING on Tour','โชว์เพลง'],['monster','Universal Monsters Live Rock and Roll Show','โชว์เพลง']]],
+['Universal Wonderland',[['snoopy','The Flying Snoopy','122 ซม. ราว 2 นาที'],['ace','Snoopy’s Flying Ace Adventure','122 ซม. ราว 1 นาที'],['cupcake','Hello Kitty’s Cupcake Dream','122 ซม. ราว 2 นาที'],['ribbon','Hello Kitty’s Ribbon Collection','ถ่ายรูปกับคิตตี้'],['george','Playing with Curious George','โชว์ มีถึง 28 ก.พ.']]],
+['อีเวนต์ 10 ก.พ. – มิ.ย.',[['conanride','Detective Conan × Story Ride','เช็กสถานที่และรอบในแอป'],['conanesc','Detective Conan: The Escape','ตั๋วแยก เริ่ม ¥3,480'],['conanrest','Detective Conan Live Restaurant','ตั๋วแยก เริ่ม ¥7,000'],['mystride','สืบคดีปริศนาหมอยา × Story Ride','ที่ Hollywood Dream'],['mystrest','สืบคดีปริศนาหมอยา Mystery Restaurant','ตั๋วแยก ¥7,000 มีถึง 31 พ.ค.']]]
+];
+const SHUT=[['Hollywood Dream: Backdrop (ถอยหลัง)','ปิดซ่อมถึง 19 มี.ค.'],['Sesame Street 4-D Movie Magic','ยังไม่มีกำหนดเปิด'],['Shrek’s 4-D Adventure','ยังไม่มีกำหนดเปิด']];
+const D='Express: Flying Dinosaur หรือ Harry Potter เลือก 1',J='Express: JAWS หรือ Jurassic Park เลือก 1',M='Express: Flying Dinosaur หรือ Minion Mayhem เลือก 1',E='Express';
+const PASS={'':{},
+p5:{mario:E,mine:E,villain:E,dino:D,journey:D,jaws:J,jurassic:J},
+p4:{mario:E,journey:E,mayhem:E,jaws:J,jurassic:J},
+p8:{mario:E,yoshi:E,mine:E,journey:E,hippo:E,villain:E,dino:M,mayhem:M,jaws:J,jurassic:J}};
+const IDS=AREAS.flatMap(a=>a[1].map(r=>r[0]));
+const SOLO=new Set(['mario','mine','journey','mayhem','dino','jurassic','jaws','dream','space']);
+// [id, x, y, label, side] traced from OpenStreetMap
+const PINS=[['mario',283,282,'Mario Kart','l'],['yoshi',322,303,'Yoshi','r'],['mine',322,222,'Donkey Kong','l'],['journey',432,228,'Forbidden Journey','t'],['hippo',482,256,'Hippogriff','r'],['olli',434,315,'Ollivanders','r'],['water',258,466,'WaterWorld','b'],['jaws',430,512,'JAWS','l'],['dino',368,650,'Flying Dinosaur','r'],['jurassic',290,742,'Jurassic Park','b'],['snoopy',527,451,'Flying Snoopy','r'],['ace',503,424,'Flying Ace','l'],['cupcake',563,421,'Cupcake Dream','r'],['ribbon',536,390,'Ribbon Collection','r'],['monster',576,522,'Monsters Live','r'],['dream',690,441,'Hollywood Dream','r'],['sailor',766,521,'Sailor Moon 4-D','r'],['george',703,568,'Curious George','b'],['space',807,625,'Space Fantasy','b'],['conanrest',872,594,'Conan Restaurant','t'],['conanesc',862,465,'Conan Escape','b'],['mayhem',508,882,'Minion Mayhem','r'],['villain',472,805,'Villain-Con','l'],['freeze',536,836,'Freeze Ray','r'],['mystrest',419,739,'ร้านหมอยา','t']];
+const KEY='usj-checklist-v1';
+let tab='list',sel='',fit=false,rsrc='',st={},pass='',view='all',db=null,ready=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){st=s.st||{};pass=s.pass||'';view=s.view||'all';tab=s.tab==='map'?'map':'list';rsrc=s.rsrc||''}}catch(e){}
+if(!PASS[pass])pass='';
+const VIEWS=[['all','ทั้งหมด'],['todo','ยังไม่เล่น'],['want','อยากเล่น'],['solo','Single Rider'],['solox','Single Rider นอก Express'],['exp','ใช้ Express'],['done','เล่นแล้ว']];
+if(!VIEWS.some(v=>v[0]===view))view='all';
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+$('chips').innerHTML=VIEWS.map(v=>`<button data-v="${v[0]}">${v[1]}</button>`).join('');
+$('list').innerHTML=AREAS.map(([a,rs])=>`<section data-a="${a}"><h2>${a}<span></span></h2>${rs.map(([i,n,t])=>`<div class="r" id="r-${i}"><label><input type="checkbox" id="c-${i}" data-i="${i}"><span><b>${n}</b><small>${t}</small>${SOLO.has(i)?'<small class="solo">Single Rider</small>':''}<small class="x"></small></span></label><button class="star" data-s="${i}" aria-label="อยากเล่น ${n}">${star}</button></div>`).join('')}</section>`).join('')
++`<section id="shut"><h2>ปิดในวันที่ไป</h2>${SHUT.map(s=>`<div class="r shut"><span><b>${s[0]}</b><small>${s[1]}</small></span></div>`).join('')}</section>`;
+
+const track=$('track'),len=track.getTotalLength();
+let posts='';
+for(let l=20;l<len;l+=52){const p=track.getPointAtLength(l);posts+=`<path d="M${p.x} ${p.y}V170"/>`}
+$('posts').innerHTML=posts;
+$('train').innerHTML=[0,1,2].map(()=>'<g><rect x="-15" y="-23" width="30" height="17" rx="5" fill="#21163d"/><circle cx="-6" cy="-27" r="5" fill="#fff"/><circle cx="7" cy="-27" r="5" fill="#fff"/><path d="M-11 -13H11" stroke="#fff" stroke-width="3"/></g>').join('');
+const cars=[...$('train').children];
+
+const INFO=Object.fromEntries(AREAS.flatMap(a=>a[1].map(x=>[x[0],[x[1],x[2],a[0]]])));
+const OFF={l:[-17,5,'end'],r:[17,5,'start'],t:[0,-18,'middle'],b:[0,29,'middle']};
+$('pins').innerHTML=PINS.map(([i,x,y,n,s])=>`<g class="pin" id="p-${i}" data-i="${i}" tabindex="0" role="button" aria-label="${INFO[i][0]}" transform="translate(${x} ${y})"><circle r="21" fill="transparent"/><circle class="d" r="12"/><path class="k" d="M-5 0L-1 5 6 -5"/><text class="o" y="0" dominant-baseline="central" text-anchor="middle"></text><text class="n" x="${OFF[s][0]}" y="${OFF[s][1]}" text-anchor="${OFF[s][2]}">${n}</text></g>`).join('');
+// walking graph sampled from the drawn paths; one map unit is about 0.98 m
+const N=[],G=[];
+{const probe=document.createElementNS('http://www.w3.org/2000/svg','path');
+for(const p of $('walk').children)for(const part of p.getAttribute('d').split('M').filter(Boolean)){
+  probe.setAttribute('d','M'+part);const L=probe.getTotalLength(),n=Math.ceil(L/8);
+  for(let k=0;k<=n;k++){const q=probe.getPointAtLength(L*k/n);N.push([q.x,q.y]);G.push([]);if(k){const a=N.length-1;link(a,a-1)}}
+}
+function link(a,b){const d=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);G[a].push([b,d]);G[b].push([a,d])}
+for(let a=0;a<N.length;a++)for(let b=a+2;b<N.length;b++)if(Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1])<9)link(a,b)}
+const SPOT={gate:[812,348]};for(const p of PINS)SPOT[p[0]]=[p[1],p[2]];
+const snap={};for(const k in SPOT){let m=1e9;N.forEach((q,j)=>{const d=Math.hypot(q[0]-SPOT[k][0],q[1]-SPOT[k][1]);if(d<m){m=d;snap[k]=[j,d]}})}
+const memo={};
+function from(k){if(memo[k])return memo[k];const D=N.map(()=>1e9),P=[],done=new Set();D[snap[k][0]]=0;
+  for(;;){let u=-1,m=1e9;D.forEach((d,j)=>{if(d<m&&!done.has(j)){m=d;u=j}});if(u<0)break;done.add(u);for(const [v,w] of G[u])if(D[u]+w<D[v]){D[v]=D[u]+w;P[v]=u}}
+  return memo[k]={D,P}}
+const dist=(a,b)=>a===b?0:(from(a).D[snap[b][0]]+snap[a][1]+snap[b][1])*.98;
+function order(ids){
+  const len=o=>o.reduce((t,x,k)=>t+dist(k?o[k-1]:'gate',x),0)+dist(o.at(-1),'gate');let best=null,bl=1e9;
+  for(const first of ids){
+    let o=[first],left=ids.filter(x=>x!==first);
+    while(left.length){left.sort((a,b)=>dist(o.at(-1),a)-dist(o.at(-1),b));o.push(left.shift())}
+    let l=len(o),go=true;
+    while(go){go=false;for(let a=0;a<o.length;a++)for(let b=a+1;b<o.length;b++){const t=[...o.slice(0,a),...o.slice(a,b+1).reverse(),...o.slice(b+1)],tl=len(t);if(tl<l-.5){o=t;l=tl;go=true}}}
+    if(l<bl){bl=l;best=o}
+  }
+  if(!best)return [];
+  return dist('gate',best[0])>dist('gate',best.at(-1))?best.reverse():best;
+}
+const PLAN={dino:'ไปทันทีที่ประตูเปิด',jurassic:'Single Rider',jaws:'Express',journey:'Express ตามรอบ',hippo:'ต่อคิวปกติ',mario:'Express ตามรอบ',yoshi:'ต่อคิวปกติ ก่อนออกจากโซน',villain:'ต่อคิวช่วงเย็น'};
+function drawRoute(vis){
+  const has=k=>PINS.filter(p=>st[p[0]]?.[k]).map(p=>p[0]);
+  const src=rsrc||'plan';
+  const ids=src==='off'?[]:src==='view'?PINS.map(p=>p[0]).filter(i=>vis.has(i)):has(src);
+  const o=src==='plan'?Object.keys(PLAN):order(ids),lv=m=>m<=150?1:m<=350?2:3,nm=['','ใกล้','กลาง','ไกล'],mins=m=>Math.max(1,Math.round(m/60));
+  $('rsrc').value=src;
+  for(const [i] of PINS){const p=$('p-'+i),k=o.indexOf(i);p.classList.toggle('stop',k>=0);p.querySelector('.o').textContent=k>=0?k+1:'';if(src!=='off'&&o.length)p.classList.toggle('dim',k<0)}
+  let d='',tot=0,html='';const all=o.length?['gate',...o,'gate']:[];
+  for(let k=1;k<all.length;k++){
+    const a=all[k-1],b=all[k],m=dist(a,b);tot+=m;
+    const {P}=from(a),pts=[];for(let u=snap[b][0];u!==undefined;u=P[u])pts.unshift(N[u]);
+    d+='M'+[SPOT[a],...pts,SPOT[b]].map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');
+    const out=k===all.length-1,L=lv(m);
+    html+=`<li><i>${out?'↩':k}</i><span><b>${out?'กลับทางออก':INFO[b][0]}</b><small>เดิน ${Math.round(m/10)*10} ม. ราว ${mins(m)} นาที${src==='plan'&&!out?'<br>'+PLAN[b]:''}</small></span><em class="l${L}">${nm[L]}</em></li>`;
+  }
+  $('rline').setAttribute('d',d);$('rlist').innerHTML=html;
+  $('rsum').textContent=o.length?`${o.length} จุด เดินรวมราว ${(tot/1000).toFixed(1)} กม. หรือ ${mins(tot)} นาที รวมเดินกลับทางออก`:src==='off'?'ปิดเส้นทางอยู่':'ยังไม่มีเครื่องในกลุ่มนี้ ติ๊กหรือติดดาวก่อน แล้วแอปจะเรียงให้';
+}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,pass,view,tab,rsrc}))}catch(e){}};
+function paint(){
+  const vis_=new Set(),ex=PASS[pass],q=$('q').value.trim().toLowerCase();let done=0,seen=0;
+  for(const [a,rs] of AREAS){
+    const sec=document.querySelector(`section[data-a="${a}"]`);let d=0,vis=0;
+    for(const [i,n] of rs){
+      const s=st[i]||{},row=$('r-'+i),x=row.querySelector('.x');
+      if(s.done)d++;
+      const pin=$('p-'+i);if(pin){pin.classList.toggle('on',!!s.done);pin.classList.toggle('want',!!s.want);pin.classList.toggle('sel',i===sel)}
+      $('c-'+i).checked=!!s.done;row.classList.toggle('on',!!s.done);
+      row.querySelector('.star').setAttribute('aria-pressed',!!s.want);
+      x.textContent=ex[i]||'';x.hidden=!ex[i];
+      const ok=(view==='all'||view==='todo'&&!s.done||view==='want'&&s.want||view==='done'&&s.done||view==='exp'&&ex[i]||view==='solo'&&SOLO.has(i)||view==='solox'&&pass&&SOLO.has(i)&&!ex[i])&&(!q||(n+' '+a).toLowerCase().includes(q));
+      row.hidden=!ok;pin?.classList.toggle('dim',!ok);if(ok){vis++;vis_.add(i)}
+    }
+    sec.hidden=!vis;sec.querySelector('h2 span').textContent=d+'/'+rs.length;done+=d;seen+=vis;
+  }
+  $('shut').hidden=view!=='all'||!!q;
+  $('none').hidden=!!seen;
+  $('none').textContent=(view==='exp'||view==='solox')&&!pass?'เลือก Express Pass ที่ซื้อด้านบนก่อน':view==='want'&&!q?'แตะดาวที่เครื่องที่อยากเล่น แล้วจะมารวมกันที่นี่':'ไม่มีรายการที่ตรงกับตัวกรองนี้';
+  $('num').innerHTML=done+'<small>/'+IDS.length+'</small>';
+  $('mapbox').hidden=tab!=='map';document.querySelector('main').hidden=tab==='map';
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
+  $('view').classList.toggle('fit',fit);$('zoom').textContent=fit?'ขยายดูชื่อ':'ดูทั้งสวน';
+  if(tab==='map')drawRoute(vis_);
+  const f=INFO[sel],v=st[sel]||{};
+  $('card').innerHTML=f?`<div><b>${f[0]}</b><small>${f[2]} · ${f[1]}</small>${SOLO.has(sel)?'<small>มี Single Rider</small>':''}${ex[sel]?`<small>${ex[sel]}</small>`:''}</div><button id="cw" aria-pressed="${!!v.want}">อยากเล่น</button><button id="cd" aria-pressed="${!!v.done}">เล่นแล้ว</button>`:'<div>แตะหมุดเพื่อดูรายละเอียดหรือติ๊ก</div>';
+  $('pass').value=pass;
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.v===view);
+  const head=95+(len-150)*done/IDS.length;
+  cars.forEach((c,k)=>{const l=head-k*34,p=track.getPointAtLength(l),n=track.getPointAtLength(l+2);c.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(n.y-p.y,n.x-p.x)*180/Math.PI})`)});
+}
+let tt,undo=null;
+function toast(t,fn){$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!fn;undo=fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;undo&&undo()};
+
+// shared save: one document per ride, one write at a time each
+const dirty=new Set(),busy=new Set();
+const val=i=>i==='_pass'?{pass}:{done:!!st[i]?.done,want:!!st[i]?.want};
+async function push(i){
+  dirty.add(i);if(!db||!ready||busy.has(i))return;
+  busy.add(i);
+  try{while(dirty.has(i)){dirty.delete(i);await db.doc('ticks/'+i).set(val(i))}}
+  catch(e){dirty.add(i);$('sync').textContent='บันทึกในเครื่องนี้เท่านั้น ยังซิงก์ไม่ได้';toast('ซิงก์ไม่สำเร็จ แต่เก็บไว้ในเครื่องนี้แล้ว')}
+  busy.delete(i);
+}
+function change(i,p){st[i]={...(st[i]||{}),...p};keep();paint();push(i)}
+$('list').addEventListener('change',e=>{const i=e.target.dataset.i;if(i){const on=e.target.checked;change(i,{done:on});if(on&&view==='todo')toast('ติ๊กว่าเล่นแล้ว',()=>change(i,{done:false}))}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(b)change(b.dataset.s,{want:!st[b.dataset.s]?.want})});
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;$('how').open=view.startsWith('solo');keep();paint()}};
+$('pass').onchange=e=>{pass=e.target.value;keep();paint();push('_pass')};
+$('q').oninput=paint;
+$('rsrc').onchange=e=>{rsrc=e.target.value;keep();paint()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;keep();paint();if(tab==='map'&&!fit)center()};
+const center=()=>{const v=$('view');v.scrollLeft=(v.scrollWidth-v.clientWidth)*.45;v.scrollTop=(v.scrollHeight-v.clientHeight)*.35};
+$('zoom').onclick=()=>{fit=!fit;paint();if(!fit)center()};
+const pick=e=>{const g=e.target.closest('.pin');if(g){sel=g.dataset.i;paint()}};
+$('pins').addEventListener('click',pick);
+$('pins').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+$('card').addEventListener('click',e=>{const k={cw:'want',cd:'done'}[e.target.id];if(k){change(sel,{[k]:!st[sel]?.[k]});$(e.target.id)?.focus()}});
+$('reset').onclick=()=>{
+  const old=st,ids=IDS.filter(i=>st[i]?.done||st[i]?.want);
+  if(!ids.length)return toast('ยังไม่มีเครื่องหมายให้ล้าง');
+  st={};keep();paint();ids.forEach(push);
+  toast('ล้างแล้ว '+ids.length+' รายการ',()=>{for(const i of ids)st[i]=old[i];keep();paint();ids.forEach(push)});
+};
+$('how').open=view.startsWith('solo');
+paint();if(tab==='map')center();
+(async()=>{
+  try{db=window.claude?.use?await claude.use('db'):null}catch(e){db=null}
+  if(!db)return;
+  db.collection('ticks').onSnapshot(s=>{
+    const got=new Set();
+    for(const d of s.docs){const i=d.id,v=d.data();got.add(i);
+      if(dirty.has(i)||busy.has(i))continue;
+      if(i==='_pass'){if(Object.hasOwn(PASS,v.pass))pass=v.pass}
+      else if(IDS.includes(i))st[i]={done:!!v.done,want:!!v.want};
+    }
+    if(!s.metadata?.fromCache&&!ready){ready=true;$('sync').textContent='ซิงก์ทุกเครื่องที่เปิดลิงก์นี้และมีสิทธิ์แก้ไข';[...dirty].forEach(push)}
+    keep();paint();
+  },()=>{$('sync').textContent='บันทึกในเครื่องนี้เท่านั้น ยังซิงก์ไม่ได้'});
+})();
+}
+</script>
+<script>
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "เช็กลิสต์เครื่องเล่น USJ",
+  "short_name": "USJ",
+  "description": "ติ๊กเครื่องเล่น ดูแผนที่ และจัดลำดับเดินใน USJ",
+  "lang": "th",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffcb2e",
+  "theme_color": "#ffcb2e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
