@@ -1,6 +1,6 @@
 // Service worker: keeps the app's files on the device so it opens offline after the first visit.
 // BUMP `VERSION` every time any cached file changes, otherwise installed copies keep the old files.
-const VERSION = 'dwg-v6';
+const VERSION = 'dwg-v7';
 const FILES = [
   './', './index.html', './app.js', './draw.js', './scene.js', './parser-worker.js', './acad.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sample.dwg',
@@ -24,6 +24,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // network first (fresh files whenever online), cache when offline
-  e.respondWith(fetch(req).then(r => { if (r.ok && same) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; })
+  // no-cache: always ask GitHub for the newest file, so updates arrive at once and not after its 10-minute cache
+  e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { if (r.ok && same) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; })
     .catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
 });
