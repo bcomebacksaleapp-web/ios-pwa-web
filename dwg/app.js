@@ -1538,3 +1538,38 @@ $('fmList').addEventListener('change', e => {
   try { await document.fonts.load('20px "Sarabun DWG"', 'กขค ABC'); } catch (e) {}
   applyFontMap();
 })();
+
+
+/* ---------------- iPad only: a short guided tour of the tools ---------------- */
+const isIPad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('iTour').hidden = !isIPad;
+const TOUR = [
+  { t: 'แถบเครื่องมือด้านซ้าย', b: 'เลื่อนและเลือก วัดระยะ พื้นที่ โน้ต Markup และรายการที่วัดไว้ อยู่ที่แถบนี้\nแตะปุ่มเพื่อเปลี่ยนโหมด', el: '.bb' },
+  { t: 'แตะเส้นเพื่อดู Properties', b: 'ในโหมดเลื่อน แตะเส้นหรือข้อความในแบบ จะขึ้นชนิด เลเยอร์ ความยาว และพื้นที่ที่แผงด้านขวา\nปุ่ม Properties ด้านบนใช้เปิดค้างหรือปิดแผงนี้', el: '#bProps' },
+  { t: 'กดค้างเพื่อเปิดเมนู', b: 'กดค้างบนเส้นหรือที่ว่างในแบบ จะมีเมนูวัดเส้นนี้ ซ่อนเลเยอร์ คัดลอกค่า วง Cloud ปักโน้ต และส่งภาพตำแหน่ง', el: '#cv', box: () => ({ x: V.W * 0.3, y: V.H * 0.3, w: V.W * 0.4, h: V.H * 0.3 }) },
+  { t: 'Apple Pencil', b: 'ในโหมดวัดระยะ จุดวางตรงปลายปากกา\nในโหมด Markup ปากกาใช้เขียน วง Cloud ลูกศร และข้อความ เส้นหนาบางตามแรงกด\nพอใช้ปากกาแล้ว นิ้วจะใช้เลื่อนและซูมอย่างเดียว', el: '[data-tool=mk]' },
+  { t: 'ท่านิ้ว', b: 'บีบ 2 นิ้วเพื่อซูม ลาก 2 นิ้วเพื่อเลื่อน\nแตะ 2 นิ้ว 2 ครั้ง = ย้อน\nแตะ 3 นิ้ว = ทำซ้ำ\nแตะ 2 ครั้งที่ว่าง = ซูมเข้าตรงนั้น', el: '#ur' },
+  { t: 'เทียบ Revision', b: 'เลือกแบบเดิมกับแบบใหม่ แอปวงจุดที่เปลี่ยนให้ เขียวคือเพิ่ม แดงคือลบ แล้วทำ Revision Report ส่งต่อได้', el: '#bCmp' },
+  { t: 'พื้นที่แบบเต็มจอ', b: 'ปุ่มนี้ซ่อนแถบทั้งหมด เหลือแต่แบบ กด "แสดงแถบ" มุมขวาบนเพื่อเอากลับมา\nแถบวัดระยะด้านขวาลากย้ายได้ที่ขีดด้านบน', el: '#bChrome' },
+  { t: 'คีย์บอร์ดและตั้งค่า', b: 'ถ้าต่อคีย์บอร์ด: ⌘Z ย้อน  D วัดระยะ  A พื้นที่  M Markup  F ดูทั้งแบบ  Esc ยกเลิก\nปุ่ม (i) มีปุ่มลัดทั้งหมด ฟอนต์ ขนาดเมนู และเปิดแถบสอนนี้ใหม่ได้', el: '#bInfo' },
+];
+let tourI = 0;
+function tourShow(i) {
+  tourI = Math.max(0, Math.min(TOUR.length - 1, i)); const st = TOUR[tourI];
+  $('tourT').textContent = st.t; $('tourB').textContent = st.b; $('tourN').textContent = (tourI + 1) + '/' + TOUR.length;
+  $('tourPrev').disabled = tourI === 0; $('tourNext').textContent = tourI === TOUR.length - 1 ? 'เริ่มใช้งาน' : 'ถัดไป';
+  $('tour').hidden = false;
+  const el = document.querySelector(st.el), ring = $('tourRing'), vr = $('viewer').getBoundingClientRect();
+  let b = st.box ? st.box() : null;
+  if (!b && el) { const r = el.getBoundingClientRect(); if (r.width) b = { x: r.left - vr.left, y: r.top - vr.top, w: r.width, h: r.height }; }
+  if (b) { ring.hidden = false; Object.assign(ring.style, { left: b.x - 6 + 'px', top: b.y - 6 + 'px', width: b.w + 12 + 'px', height: b.h + 12 + 'px' }); } else ring.hidden = true;
+}
+function tourEnd() { $('tour').hidden = true; $('tourRing').hidden = true; lsSet('dwg.tourIpad', true); }
+function tourStart() { if (document.body.classList.contains('bare')) setBare(false); setTool('pan'); tourShow(0); }
+$('tourNext').onclick = () => tourI === TOUR.length - 1 ? tourEnd() : tourShow(tourI + 1);
+$('tourPrev').onclick = () => tourShow(tourI - 1);
+$('tourSkip').onclick = tourEnd;
+$('iTour').onclick = () => { $('dInfo').close(); tourStart(); };
+addEventListener('resize', () => { if (!$('tour').hidden) tourShow(tourI); });
+// first drawing opened on an iPad: show the tour once
+const tourWatch = setInterval(() => { if (!isIPad || lsGet('dwg.tourIpad', false)) { clearInterval(tourWatch); return; } if (V.R && !$('viewer').hidden && $('busy').hidden) { clearInterval(tourWatch); setTimeout(tourStart, 600); } }, 700);

@@ -254,6 +254,13 @@ body.bare #mkbar{display:none}
 .uf .pv2{font-size:20px;white-space:nowrap}
 .uf button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:0 12px;color:var(--bad)}
 .fm select{font-size:15px;min-height:40px;max-width:52%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:4px 8px}
+#tour{position:absolute;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(max(var(--sab), 8px) + 16px);width:min(520px,calc(100% - 200px));background:#0b1f33;border:1px solid #f5a524;border-radius:16px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.55);display:grid;gap:8px;zoom:var(--uz,1)}
+#tour .tt{display:flex;align-items:baseline;gap:10px}#tour .tt b{flex:1;font-size:17px;color:#f5a524}#tour .tt span{font-size:13px;color:#93a1b0}
+#tour p{margin:0;font-size:15px;line-height:1.55;color:#e8edf2;white-space:pre-line}
+#tour .ta{display:flex;gap:8px;align-items:center}#tour .sp{flex:1}
+#tour button{min-height:44px;border-radius:12px;border:1px solid #2b4a6b;background:transparent;padding:0 16px;font-size:15px;color:#e8edf2}
+#tour .p{background:#f5a524;border-color:#f5a524;color:#171000;font-weight:600}
+#tourRing{position:absolute;z-index:59;border:3px solid #f5a524;border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);pointer-events:none;transition:all .25s ease}
 </style>
 </head>
 <body>
@@ -315,6 +322,9 @@ body.bare #mkbar{display:none}
       <button class="wd" data-mw="1" aria-label="บาง"><i style="height:2px"></i></button><button class="wd" data-mw="2" aria-label="กลาง"><i style="height:4px"></i></button><button class="wd" data-mw="3" aria-label="หนา"><i style="height:7px"></i></button>
     </div>
   </div>
+  <div id="tourRing" hidden></div>
+  <div id="tour" hidden role="dialog" aria-label="แถบสอนใช้งาน iPad"><div class="tt"><b id="tourT"></b><span id="tourN"></span></div><p id="tourB"></p>
+    <div class="ta"><button id="tourSkip">ปิดแถบสอน</button><span class="sp"></span><button id="tourPrev">ย้อน</button><button id="tourNext" class="p">ถัดไป</button></div></div>
   <div id="hint" hidden></div>
   <div id="read" hidden></div>
   <aside id="props" hidden><div class="ph"><b id="pKind">Properties</b><button id="pClose" aria-label="ปิด Properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -416,7 +426,7 @@ body.bare #mkbar{display:none}
     <dl class="kv" id="iKv"></dl>
     <label class="fld">หน่วยของแบบ (ใช้คำนวณระยะและพื้นที่)
       <select id="iUnit"><option value="4">มิลลิเมตร (mm)</option><option value="5">เซนติเมตร (cm)</option><option value="6">เมตร (m)</option><option value="1">นิ้ว (in)</option><option value="2">ฟุต (ft)</option><option value="0">ไม่ระบุหน่วย</option></select></label>
-    <div class="btns"><button id="iScale">ปรับสเกลตัววัด</button><button id="iKeys">ปุ่มลัดและท่าทาง</button></div>
+    <div class="btns"><button id="iScale">ปรับสเกลตัววัด</button><button id="iKeys">ปุ่มลัดและท่าทาง</button><button id="iTour" hidden>แถบสอนใช้งาน iPad</button></div>
     <div class="fontrow"><span class="n">ฟอนต์<br><span class="note" id="fStat"></span></span><span class="btns"><button id="fOpen">ตั้งค่าฟอนต์</button></span></div>
     <div class="uiz"><span class="n">ขนาดเมนูและปุ่ม</span><button id="zMinus" aria-label="เล็กลง">−</button><b id="zVal">100%</b><button id="zPlus" aria-label="ใหญ่ขึ้น">+</button><button id="zReset">ค่าเริ่มต้น</button></div>
     <div class="sw2" id="iCloudRow" role="switch" tabindex="0"><span class="n">เก็บไฟล์นี้บน cloud ให้เครื่องอื่นเปิดได้<br><span class="note">ปิดไว้ = ซิงก์แค่ระยะและโน้ต ตัวไฟล์อยู่ในเครื่องนี้</span></span><span class="tg"></span></div>
