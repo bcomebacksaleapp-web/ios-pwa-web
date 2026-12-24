@@ -1249,7 +1249,7 @@ $('rpSave').onclick = () => {
 
 /* ---------------- select an entity, Properties, long-press menu ---------------- */
 const fmtF = { n: (v, d) => fmtN(v, d), dist: v => { const f = fDist(v, V.doc?.unit ?? 0); return f.main + (f.sub ? '  (' + f.sub.replace(/^= /, '') + ')' : ''); }, area: v => { const f = fArea(v, V.doc?.unit ?? 0); return f.main + (f.sub ? '  (' + f.sub.replace(/^= /, '') + ')' : ''); } };
-const wideUi = () => matchMedia('(min-width:740px) and (min-height:600px)').matches;
+const wideUi = () => document.body.classList.contains('wide');
 function selectEnt(ent, open) {
   V.ent = ent || null;
   if (ent) { V.sel = null; showProps(); $('props').hidden = false; }
@@ -1591,3 +1591,26 @@ $('fRedraw').onclick = async () => {
   for (const f of UF) { if (!faces.has(f.id)) { try { const b = await Store.getBlob('font:' + f.id); if (b) await loadFace(f, b); } catch (e) {} } }
   applyFontMap(); fontsUi(); $('dFonts').close(); toast('วาดแบบใหม่ด้วยฟอนต์ที่ตั้งไว้แล้ว');
 };
+
+
+/* ---------------- device: auto, iPhone, iPad mini 5, iPad Pro 12.9 ---------------- */
+// The iPad layout (tools on the left, Properties on the right) or the phone layout, plus sizes that suit each screen.
+const DEV = {
+  iphone: { wide: false, label: 'จอเล็ก แถบเครื่องมือด้านล่าง' },
+  mini: { wide: true, pw: 250, uz: 1, label: 'แถบเครื่องมือซ้าย Properties 250 px ขนาดเมนู 100%' },
+  gen11: { wide: true, pw: 270, uz: 1.1, label: 'แถบเครื่องมือซ้าย Properties 270 px ขนาดเมนู 110% ใช้ได้กับ Apple Pencil USB-C' },
+  pro: { wide: true, pw: 300, uz: 1.2, label: 'แถบเครื่องมือซ้าย Properties 300 px ขนาดเมนู 120%' },
+};
+function applyDevice(fromPick) {
+  const d = lsGet('dwg.device', 'auto'), pf = DEV[d];
+  const wide = pf ? pf.wide : innerWidth >= 740 && innerHeight >= 600;
+  document.body.classList.toggle('wide', wide);
+  document.documentElement.style.setProperty('--pw', (pf && pf.pw ? pf.pw : innerWidth >= 1200 ? 300 : innerWidth < 900 ? 250 : 270) + 'px');
+  if (fromPick && pf && pf.uz) { lsSet('dwg.uiz', pf.uz); applyZ(); }
+  $('devSel').value = d;
+  $('devNote').textContent = pf ? pf.label : 'ตอนนี้ใช้หน้าจอแบบ' + (wide ? ' iPad' : ' iPhone') + ' ตามขนาดจอ';
+  if (!$('viewer').hidden) { resize(); if (!$('tour').hidden) tourShow(tourI); }
+}
+$('devSel').addEventListener('change', e => { lsSet('dwg.device', e.target.value); applyDevice(true); });
+addEventListener('resize', () => applyDevice(false));
+applyDevice(false);

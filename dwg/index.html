@@ -211,24 +211,29 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
 #ur .grip i{width:26px;height:4px;border-radius:2px;background:#56606b}
 .light #props{background:rgba(255,255,255,.97);border-color:#d0d7de}.light #ctx{background:#fff;border-color:#d0d7de}.light #pRows .pv.hl{color:#0969da}
 #bProps .lb{display:none}
-@media (min-width:740px) and (min-height:600px){
-  .bb{top:calc(var(--sat) + 64px);bottom:auto;left:calc(var(--sal) + 8px);right:auto;padding:6px;border:1px solid #30363d;border-radius:14px;background:rgba(22,27,34,.95)}
-  .tools{flex-direction:column;width:auto;max-width:none}
-  .tools button{flex:none;width:72px;height:62px}
-  .tools button[aria-pressed=true]{box-shadow:inset 3px 0 0 var(--acc2)}
-  .light .tools button[aria-pressed=true]{box-shadow:inset 3px 0 0 #1a7f37}
-  #read{bottom:calc(max(var(--sab), 8px) + 12px)}
-  #props{left:auto;right:calc(var(--sar) + 8px);transform:none;top:calc(var(--sat) + 64px);bottom:auto;width:270px;max-height:calc(100% - var(--sat) - 84px);padding:6px 10px 10px}
-  #props .ph b{font-size:14px}#pRows{font-size:13px;gap:4px 10px}#pRows .pk{font-size:12px}#pRows .pv.hl{font-size:17px}
-  .pacts{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.pacts button{min-height:40px;font-size:13px}.pacts [data-p=copy]{grid-column:1/-1}
-  body.props #ur{right:calc(var(--sar) + 18px + 270px * var(--uz,1))}
-  body.props #read,body.props #cmp{margin-left:calc(-139px * var(--uz,1))}
-  #bProps .lb{display:inline}
-}
+body.wide .bb{top:calc(var(--sat) + 64px);bottom:auto;left:calc(var(--sal) + 8px);right:auto;padding:6px;border:1px solid #30363d;border-radius:14px;background:rgba(22,27,34,.95)}
+body.wide .tools{flex-direction:column;width:auto;max-width:none}
+body.wide .tools button{flex:none;width:72px;height:62px}
+body.wide .tools button[aria-pressed=true]{box-shadow:inset 3px 0 0 var(--acc2)}
+body.wide.light .tools button[aria-pressed=true]{box-shadow:inset 3px 0 0 #1a7f37}
+body.wide #read{bottom:calc(max(var(--sab), 8px) + 12px)}
+body.wide #props{left:auto;right:calc(var(--sar) + 8px);transform:none;top:calc(var(--sat) + 64px);bottom:auto;width:var(--pw,270px);max-height:calc(100% - var(--sat) - 84px);padding:6px 10px 10px}
+body.wide #props .ph b{font-size:14px}
+body.wide #pRows{font-size:13px;gap:4px 10px}
+body.wide #pRows .pk{font-size:12px}
+body.wide #pRows .pv.hl{font-size:17px}
+body.wide .pacts{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+body.wide .pacts button{min-height:40px;font-size:13px}
+body.wide .pacts [data-p=copy]{grid-column:1/-1}
+body.wide.props #ur{right:calc(var(--sar) + 18px + var(--pw,270px) * var(--uz,1))}
+body.wide.props #read,body.wide.props #cmp{margin-left:calc(var(--pw,270px) * -0.5 * var(--uz,1))}
+body.wide #bProps .lb{display:inline}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;align-items:center}
 .keys b{margin-top:8px}.keys span:nth-child(even){color:var(--mute)}
 .keys kbd,#ctx kbd{display:inline-block;min-width:22px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:12px var(--num);text-align:center}
-@media (max-width:739px), (max-height:599px){body.props #ur{display:none}#bProps{display:none}#bLayers,#bCmp{font-size:0;gap:0}}
+body:not(.wide).props #ur{display:none}
+body:not(.wide) #bProps{display:none}
+body:not(.wide) #bLayers,body:not(.wide) #bCmp{font-size:0;gap:0}
 
 #mkbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(var(--sab), 8px) + 14px + 60px * var(--uz,1));width:min(520px,calc(100% - 16px));background:rgba(18,23,30,.95);border:1px solid #2b3440;border-radius:16px;padding:6px;display:grid;gap:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);zoom:var(--uz,1)}
 #mkbar .r{display:flex;gap:4px;align-items:center}
@@ -245,7 +250,11 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
 .light #mkbar{background:rgba(255,255,255,.96);border-color:#d0d7de}.light #mkbar button{color:#424a53}
 body.bare #mkbar{display:none}
 #shImg{width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
-@media (min-width:740px) and (min-height:600px){#mkbar{bottom:auto;top:calc(var(--sat) + 64px);width:min(560px,calc(100% - 420px))}body.props #mkbar{margin-left:calc(-139px * var(--uz,1))}body.cmp #mkbar{top:calc(var(--sat) + 64px + 104px * var(--uz,1))}body.mk #hint{top:calc(var(--sat) + 72px + 112px * var(--uz,1))}body.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}}
+body.wide #mkbar{bottom:auto;top:calc(var(--sat) + 64px);width:min(560px,calc(100% - 420px))}
+body.wide.props #mkbar{margin-left:calc(var(--pw,270px) * -0.5 * var(--uz,1))}
+body.wide.cmp #mkbar{top:calc(var(--sat) + 64px + 104px * var(--uz,1))}
+body.wide.mk #hint{top:calc(var(--sat) + 72px + 112px * var(--uz,1))}
+body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 @font-face{font-family:"Sarabun DWG";src:url(fonts/sarabun-thai-400-normal.woff2) format("woff2");unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC;font-display:swap}
 @font-face{font-family:"Sarabun DWG";src:url(fonts/sarabun-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap}
 .fontrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
@@ -434,6 +443,7 @@ body.bare #mkbar{display:none}
       <select id="iUnit"><option value="4">มิลลิเมตร (mm)</option><option value="5">เซนติเมตร (cm)</option><option value="6">เมตร (m)</option><option value="1">นิ้ว (in)</option><option value="2">ฟุต (ft)</option><option value="0">ไม่ระบุหน่วย</option></select></label>
     <div class="btns"><button id="iScale">ปรับสเกลตัววัด</button><button id="iKeys">ปุ่มลัดและท่าทาง</button><button id="iTour" hidden>แถบสอนใช้งาน iPad</button></div>
     <div class="fontrow"><span class="n">ฟอนต์<br><span class="note" id="fStat"></span></span><span class="btns"><button id="fOpen">ตั้งค่าฟอนต์</button></span></div>
+    <label class="fm dev"><span class="nm"><b>อุปกรณ์</b><span id="devNote"></span></span><select id="devSel"><option value="auto">อัตโนมัติ</option><option value="iphone">iPhone</option><option value="mini">iPad mini 5 (7.9 นิ้ว)</option><option value="gen11">iPad Gen 11 (11 นิ้ว)</option><option value="pro">iPad Pro M1 (12.9 นิ้ว)</option></select></label>
     <div class="uiz"><span class="n">ขนาดเมนูและปุ่ม</span><button id="zMinus" aria-label="เล็กลง">−</button><b id="zVal">100%</b><button id="zPlus" aria-label="ใหญ่ขึ้น">+</button><button id="zReset">ค่าเริ่มต้น</button></div>
     <div class="sw2" id="iCloudRow" role="switch" tabindex="0"><span class="n">เก็บไฟล์นี้บน cloud ให้เครื่องอื่นเปิดได้<br><span class="note">ปิดไว้ = ซิงก์แค่ระยะและโน้ต ตัวไฟล์อยู่ในเครื่องนี้</span></span><span class="tg"></span></div>
     <p class="note" id="iSkip"></p>
