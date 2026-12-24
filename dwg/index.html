@@ -128,7 +128,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .mk button{flex:none;min-width:44px;min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:14px}
 .kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
 .fld{display:grid;gap:6px;font-size:14px}
-.fld select,.fld textarea{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;width:100%}
+.fld select,.fld textarea,.fld input{font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;width:100%}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 14px}
 .btns .p{background:var(--acc);border-color:var(--acc);color:#03140a;font-weight:600}
@@ -210,6 +210,7 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
     <dl class="kv" id="iKv"></dl>
     <label class="fld">หน่วยของแบบ (ใช้คำนวณระยะและพื้นที่)
       <select id="iUnit"><option value="4">มิลลิเมตร (mm)</option><option value="5">เซนติเมตร (cm)</option><option value="6">เมตร (m)</option><option value="1">นิ้ว (in)</option><option value="2">ฟุต (ft)</option><option value="0">ไม่ระบุหน่วย</option></select></label>
+    <div class="btns"><button id="iScale">ปรับสเกลตัววัด</button></div>
     <div class="sw2" id="iCloudRow" role="switch" tabindex="0"><span class="n">เก็บไฟล์นี้บน cloud ให้เครื่องอื่นเปิดได้<br><span class="note">ปิดไว้ = ซิงก์แค่ระยะและโน้ต ตัวไฟล์อยู่ในเครื่องนี้</span></span><span class="tg"></span></div>
     <p class="note" id="iSkip"></p>
   </div></dialog>
@@ -217,6 +218,12 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
 <dialog class="sheet" id="dNote"><div class="sh"><h3>โน้ตตรงจุดนี้</h3><button data-close>ยกเลิก</button></div>
   <div class="sb"><label class="fld">ข้อความ<textarea id="nText" rows="3" placeholder="เช่น ตรวจระดับพื้นตรงนี้"></textarea></label>
     <div class="btns"><button class="p" id="nSave">บันทึกโน้ต</button><button class="d" id="nDel" hidden>ลบโน้ต</button></div></div></dialog>
+
+<dialog class="sheet" id="dScale"><div class="sh"><h3>ปรับสเกลตัววัด</h3><button data-close>ยกเลิก</button></div>
+  <div class="sb"><p class="note" id="scNote"></p>
+    <label class="fld" id="scRealF">ความยาวจริงของเส้นนี้ (<span id="scRealU">mm</span>)<input id="scReal" type="text" inputmode="decimal" placeholder="เช่น 6000" autocomplete="off"></label>
+    <label class="fld">ตัวคูณสเกล (ใช้กับทุกระยะและพื้นที่ในไฟล์นี้)<input id="scK" type="text" inputmode="decimal" autocomplete="off"></label>
+    <div class="btns"><button class="p" id="scSave">บันทึกสเกล</button><button id="scReset">กลับเป็น 1 เท่า</button></div></div></dialog>
 
 <dialog class="sheet" id="dSync"><div class="sh"><h3>ซิงก์ระหว่าง iPhone กับคอม</h3><button data-close>ปิด</button></div>
   <div class="sb">

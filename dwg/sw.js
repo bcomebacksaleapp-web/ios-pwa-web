@@ -1,6 +1,6 @@
 // Service worker: keeps the app's files on the device so it opens offline after the first visit.
 // BUMP `VERSION` every time any cached file changes, otherwise installed copies keep the old files.
-const VERSION = 'dwg-v9';
+const VERSION = 'dwg-v10';
 const FILES = [
   './', './index.html', './app.js', './draw.js', './scene.js', './parser-worker.js', './acad.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sample.dwg',

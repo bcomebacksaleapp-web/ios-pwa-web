@@ -18,11 +18,15 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 /* ---------------- units ---------------- */
 const U = { 0: { l: 'หน่วย', f: 0 }, 1: { l: 'in', f: 0.0254 }, 2: { l: 'ft', f: 0.3048 }, 4: { l: 'mm', f: 0.001 }, 5: { l: 'cm', f: 0.01 }, 6: { l: 'm', f: 1 }, 7: { l: 'km', f: 1000 }, 10: { l: 'yd', f: 0.9144 }, 14: { l: 'dm', f: 0.1 } };
 const unitOf = u => U[u] || U[0];
+// measuring scale: a drawing drawn at 1:2 inside the file needs ×0.5 to read true lengths
+const MK = () => (V.doc && V.doc.mscale > 0 ? V.doc.mscale : 1);
 function fDist(d, u) {
+  d *= MK();
   const x = unitOf(u), dec = u === 4 ? (d < 10 ? 1 : 0) : u === 5 ? 1 : u === 6 || u === 2 || u === 7 ? 3 : 2;
   return { main: fmtN(d, dec) + ' ' + x.l, sub: x.f && u !== 6 ? '= ' + fmtN(d * x.f, 3) + ' m' : '' };
 }
 function fArea(a, u) {
+  a *= MK() * MK();
   const x = unitOf(u);
   if (!x.f) return { main: fmtN(a, 2) + ' หน่วย²', sub: '' };
   const m2 = a * x.f * x.f;
@@ -368,7 +372,8 @@ function readout() {
     if (sel.k === 'd') { const [a, b] = sel.pts, f = fDist(Math.hypot(b.x - a.x, b.y - a.y), u); main = f.main; sub = `${f.sub} · Δx ${fDist(Math.abs(b.x - a.x), u).main} · Δy ${fDist(Math.abs(b.y - a.y), u).main} · ${fmtN(angDeg(a, b), 1)}°`; }
     else if (sel.k === 'a') { const f = fArea(polyArea(sel.pts), u); main = f.main; sub = `${f.sub} · เส้นรอบรูป ${fDist(polyLen(sel.pts, true), u).main}`; }
     else { main = 'โน้ต'; sub = sel.text || ''; }
-    html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
+    if (MK() !== 1 && sel.k !== 'n') sub += ' · สเกล ×' + fmtN(MK(), 4);
+    html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}${sel.k === 'd' ? '<button data-r="scale">ตั้งสเกล</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
   }
   r.innerHTML = html; r.hidden = !html;
   if (V.cand) hint('ตรงแล้วกด ล็อคจุด · ยังไม่ตรงก็แตะใหม่ได้เลย');
@@ -388,6 +393,7 @@ $('read').addEventListener('click', e => {
   else if (a === 'del' && V.sel) { const m = V.doc.marks[V.sel]; delMark(V.sel); rec({ t: 'del', m }); V.sel = null; }
   else if (a === 'desel') V.sel = null;
   else if (a === 'edit') editNote(V.sel);
+  else if (a === 'scale') openScale(V.sel);
   redraw();
 });
 
@@ -556,6 +562,32 @@ function commitPoint() {
   redraw();
 }
 
+/* ---------------- measuring scale ---------------- */
+let scaleMark = null;
+function openScale(id) {
+  scaleMark = id ? V.doc.marks[id] : null;
+  const u = unitOf(V.doc.unit ?? 0).l, k = MK();
+  if (scaleMark && scaleMark.k === 'd') {
+    const [a, b] = scaleMark.pts, raw = Math.hypot(b.x - a.x, b.y - a.y);
+    $('scNote').textContent = 'เส้นที่เลือกวัดได้ ' + fDist(raw, V.doc.unit ?? 0).main + ' ใส่ค่าที่ควรเป็น เช่น ตามเลขบอกระยะในแบบ แล้วแอปจะคิดสเกลให้';
+    $('scRealF').hidden = false; $('scReal').value = '';
+  } else { $('scNote').textContent = 'ใส่ตัวคูณที่จะใช้กับทุกระยะในไฟล์นี้ เช่น 0.5 ถ้าแบบถูกขยาย 2 เท่า'; $('scRealF').hidden = true; }
+  $('scRealU').textContent = u; $('scK').value = String(+k.toPrecision(6));
+  openSheet('dScale'); setTimeout(() => (scaleMark ? $('scReal') : $('scK')).focus(), 60);
+}
+function setScale(k) {
+  if (!(k > 0) || !isFinite(k)) { toast('ใส่ตัวเลขที่มากกว่า 0'); return false; }
+  V.doc.mscale = k === 1 ? null : +k.toPrecision(10); touchDoc(V.doc); $('dScale').close(); redraw();
+  toast(k === 1 ? 'สเกลตัววัดกลับเป็น 1 เท่า' : 'ตั้งสเกลตัววัด ×' + fmtN(k, 4) + ' ให้ไฟล์นี้แล้ว'); return true;
+}
+$('scSave').onclick = () => {
+  const real = parseFloat(String($('scReal').value).replace(/,/g, ''));
+  if (scaleMark && !$('scRealF').hidden && real > 0) { const [a, b] = scaleMark.pts; const raw = Math.hypot(b.x - a.x, b.y - a.y); if (raw > 0) { setScale(real / raw); return; } }
+  setScale(parseFloat(String($('scK').value).replace(/,/g, '')));
+};
+$('scReset').onclick = () => setScale(1);
+$('iScale').onclick = () => { $('dInfo').close(); openScale(null); };
+
 /* ---------------- notes ---------------- */
 let noteAt = null, noteId = null;
 function editNote(id) {
@@ -696,7 +728,7 @@ $('mCopy').onclick = async () => {
 $('bInfo').onclick = () => {
   const s = V.scene, d = V.doc;
   const cnt = Object.entries(s.counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(', ');
-  const kv = [['ไฟล์', d.name], ['ขนาด', fmtSize(d.size)], ['รุ่นไฟล์', verName(s.version)], ['หน่วยในไฟล์', unitOf(s.units).l + (s.units ? '' : ' (ไฟล์ไม่ได้ระบุ)')], ['ตัวอ่านไฟล์', s.engine || '—'], ['อ่านไฟล์', (s.ms?.parse ?? '?') + ' ms + เตรียมภาพ ' + (s.ms?.scene ?? '?') + ' ms'], ['วัตถุ', cnt]];
+  const kv = [['ไฟล์', d.name], ['ขนาด', fmtSize(d.size)], ['รุ่นไฟล์', verName(s.version)], ['หน่วยในไฟล์', unitOf(s.units).l + (s.units ? '' : ' (ไฟล์ไม่ได้ระบุ)')], ['สเกลตัววัด', MK() === 1 ? '1 เท่า (ตามไฟล์)' : '×' + fmtN(MK(), 4)], ['ตัวอ่านไฟล์', s.engine || '—'], ['อ่านไฟล์', (s.ms?.parse ?? '?') + ' ms + เตรียมภาพ ' + (s.ms?.scene ?? '?') + ' ms'], ['วัตถุ', cnt]];
   $('iKv').innerHTML = kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
   $('iUnit').value = String(d.unit ?? 0); if ($('iUnit').value === '' ) $('iUnit').value = '0';
   const sk = Object.entries(s.skipped).map(([k, v]) => `${k} ${v}`).join(', ');
@@ -725,7 +757,7 @@ const Sync = (() => {
   const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej({ code: 'load', message: src }); document.head.appendChild(e); });
   const col = n => S.fs.collection('users').doc(S.user.uid).collection(n);
   const clean = o => JSON.parse(JSON.stringify(o));
-  const cloudOf = d => clean({ id: d.id, name: d.name, size: d.size, addedAt: d.addedAt, updatedAt: d.updatedAt, unit: d.unit ?? null, marks: d.marks || {}, cloudFile: !!d.cloudFile });
+  const cloudOf = d => clean({ id: d.id, name: d.name, size: d.size, addedAt: d.addedAt, updatedAt: d.updatedAt, unit: d.unit ?? null, mscale: d.mscale ?? null, marks: d.marks || {}, cloudFile: !!d.cloudFile });
   const wantsFile = d => d.cloudFile || lsGet('dwg.autoFile', false);
 
   async function init() {
@@ -757,7 +789,7 @@ const Sync = (() => {
       for (const [k, m] of Object.entries(r.marks || {})) { const x = d.marks[k]; if (!x || (m.at || 0) > (x.at || 0)) { d.marks[k] = m; mine = true; } }
       let push = false;
       for (const [k, x] of Object.entries(d.marks)) { const m = (r.marks || {})[k]; if (!m || (x.at || 0) > (m.at || 0)) push = true; }
-      if ((r.updatedAt || 0) > (d.updatedAt || 0)) { if (r.unit != null) d.unit = r.unit; d.cloudFile = !!r.cloudFile; d.name = r.name || d.name; }
+      if ((r.updatedAt || 0) > (d.updatedAt || 0)) { if (r.unit != null) d.unit = r.unit; d.mscale = r.mscale ?? null; d.cloudFile = !!r.cloudFile; d.name = r.name || d.name; }
       d.hasFile = !!r.hasFile; d.fileSig = r.fileSig; d.parts = r.parts; d.enc = r.enc;
       d.updatedAt = Math.max(d.updatedAt || 0, r.updatedAt || 0);
       if (wantsFile(d) && blobIds.has(d.id) && r.fileSig !== d.id) push = true;
