@@ -676,7 +676,7 @@ let noteAt = null, noteId = null;
 function editNote(id) {
   noteId = id; const m = id && V.doc.marks[id];
   $('nText').value = m ? m.text || '' : ''; $('nDel').hidden = !m;
-  openSheet('dNote'); setTimeout(() => $('nText').focus(), 50);
+  openSheet('dNote'); focusBox('nText'); setTimeout(() => { if (document.activeElement !== $('nText')) focusBox('nText'); }, 250);
 }
 $('nSave').onclick = () => {
   const t = $('nText').value.trim();
@@ -695,8 +695,8 @@ function gestureEnd() {
   // 2 fingers tapped twice = undo, 3 fingers tapped = redo
   if (!G || ptrs.size) return; const g = G; G = null;
   if (g.moved || now() - g.t0 > 380) return;
-  if (g.max === 2) { if (now() - lastTwo < 500) { lastTwo = 0; undo(); toast('ย้อน', 900); } else lastTwo = now(); }
-  else if (g.max === 3) { redoIt(); toast('ทำซ้ำ', 900); }
+  if (g.max === 3) { lastTwo = 0; undo(); toast('ย้อน', 900); }
+  else if (g.max === 2) { if (now() - lastTwo < 500) { lastTwo = 0; redoIt(); toast('ทำซ้ำ', 900); } else lastTwo = now(); }
 }
 cv.addEventListener('pointerdown', e => {
   // Apple Pencil: the pen places points, fingers only move and zoom; a palm resting while the pen is down is ignored
@@ -1379,7 +1379,7 @@ let mkTextAt = null, mkTextId = null;
 function editText(id) {
   mkTextId = id; const m = id && V.doc.marks[id];
   $('tText').value = m ? m.text || '' : ''; $('tDel').hidden = !m; $('tSave').textContent = m ? 'บันทึก' : 'วางข้อความ';
-  openSheet('dTxt'); setTimeout(() => $('tText').focus(), 250);
+  openSheet('dTxt'); focusBox('tText'); setTimeout(() => { if (document.activeElement !== $('tText')) focusBox('tText'); }, 250);
 }
 $('tSave').onclick = () => {
   const t = $('tText').value.trim();
@@ -1560,7 +1560,7 @@ const TOUR = [
   { t: 'แตะเส้นเพื่อดู Properties', b: 'ในโหมดเลื่อน แตะเส้นหรือข้อความในแบบ จะขึ้นชนิด เลเยอร์ ความยาว และพื้นที่ที่แผงด้านขวา\nปุ่ม Properties ด้านบนใช้เปิดค้างหรือปิดแผงนี้', el: '#bProps' },
   { t: 'กดค้างเพื่อเปิดเมนู', b: 'กดค้างบนเส้นหรือที่ว่างในแบบ จะมีเมนูวัดเส้นนี้ ซ่อนเลเยอร์ คัดลอกค่า วง Cloud ปักโน้ต และส่งภาพตำแหน่ง', el: '#cv', box: () => ({ x: V.W * 0.3, y: V.H * 0.3, w: V.W * 0.4, h: V.H * 0.3 }) },
   { t: 'Apple Pencil', b: 'ในโหมดวัดระยะ จุดวางตรงปลายปากกา\nในโหมด Markup ปากกาใช้เขียน วง Cloud ลูกศร และข้อความ เส้นหนาบางตามแรงกด\nพอใช้ปากกาแล้ว นิ้วจะใช้เลื่อนและซูมอย่างเดียว', el: '[data-tool=mk]' },
-  { t: 'ท่านิ้ว', b: 'บีบ 2 นิ้วเพื่อซูม ลาก 2 นิ้วเพื่อเลื่อน\nแตะ 2 นิ้ว 2 ครั้ง = ย้อน\nแตะ 3 นิ้ว = ทำซ้ำ\nแตะ 2 ครั้งที่ว่าง = ซูมเข้าตรงนั้น', el: '#ur' },
+  { t: 'ท่านิ้ว', b: 'บีบ 2 นิ้วเพื่อซูม ลาก 2 นิ้วเพื่อเลื่อน\nแตะ 3 นิ้ว 1 ครั้ง = ย้อน 1 คำสั่ง\nแตะ 2 นิ้ว 2 ครั้ง = ทำซ้ำ\nแตะ 2 ครั้งที่ว่าง = ซูมเข้าตรงนั้น', el: '#ur' },
   { t: 'เทียบ Revision', b: 'เลือกแบบเดิมกับแบบใหม่ แอปวงจุดที่เปลี่ยนให้ เขียวคือเพิ่ม แดงคือลบ แล้วทำ Revision Report ส่งต่อได้', el: '#bCmp' },
   { t: 'พื้นที่แบบเต็มจอ', b: 'ปุ่มนี้ซ่อนแถบทั้งหมด เหลือแต่แบบ กด "แสดงแถบ" มุมขวาบนเพื่อเอากลับมา\nแถบวัดระยะด้านขวาลากย้ายได้ที่ขีดด้านบน', el: '#bChrome' },
   { t: 'คีย์บอร์ดและตั้งค่า', b: 'ถ้าต่อคีย์บอร์ด: ⌘Z ย้อน  D วัดระยะ  A พื้นที่  M Markup  F ดูทั้งแบบ  Esc ยกเลิก\nปุ่ม (i) มีปุ่มลัดทั้งหมด ฟอนต์ ขนาดเมนู และเปิดแถบสอนนี้ใหม่ได้', el: '#bInfo' },
@@ -1625,3 +1625,78 @@ document.addEventListener('selectionchange', () => {
   const sel = getSelection(); if (!sel || sel.isCollapsed) return;
   if (!editable(sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement))) sel.removeAllRanges();
 });
+
+
+/* ---------------- in-app mini keyboard (Thai / ABC / 123 / site words) ---------------- */
+// iPadOS does not always raise its keyboard for a box opened by a Pencil tap, and its keyboard covers half the drawing.
+// This small keyboard types straight into the box. "ใช้คีย์บอร์ดระบบ" switches back to the iPad keyboard.
+const KB = {
+  th: [['ๅ/-ภถุึคตจขช', '+๑๒๓๔ู฿๕๖๗๘๙'], ['ๆไำพะัีรนยบลฃ', '๐"ฎฑธํ๊ณฯญฐ,ฅ'], ['ฟหกดเ้่าสวง', 'ฤฆฏโฌ็๋ษศซ.'], ['ผปแอิืทมใฝ', '()ฉฮฺ์?ฒฬฦ']],
+  en: [['qwertyuiop', 'QWERTYUIOP'], ['asdfghjkl', 'ASDFGHJKL'], ['zxcvbnm,.', 'ZXCVBNM?!']],
+  num: [['1234567890'], ['.,-/+×()=%'], ['°@#:;"\'_~*']],
+};
+const KB_UNITS = ['mm', 'cm', 'm', 'm²', 'ม.', 'ซม.'];
+const KB_WORDS = ['แก้ไขตามที่วง', 'ตรวจสอบหน้างาน', 'ยืนยันระยะ', 'ตามแบบ', 'ย้ายตำแหน่ง', 'เพิ่ม', 'ตัดออก', 'ระดับ', 'ท่อ', 'ผนัง', 'พื้น', 'คาน', 'เสา', 'ประตู', 'หน้าต่าง', 'สปริงเกอร์', 'ด่วน'];
+const kbMode = () => lsGet('dwg.kb', 'app');
+function kbInsert(ta, str) {
+  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  ta.setRangeText(str, a, b, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function kbBack(ta) {
+  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  if (a !== b) ta.setRangeText('', a, b, 'end');
+  else if (a > 0) { const cut = Array.from(ta.value.slice(0, a)).pop().length; ta.setRangeText('', a - cut, a, 'end'); }
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function kbBuild(box) {
+  const ta = $(box.dataset.for), st = box._st || (box._st = { lay: 'th', sh: 0 });
+  const btn = (t, cls, act, label) => `<button type="button" class="${cls || ''}" data-k="${act}"${label ? ` aria-label="${label}"` : ''}>${esc(t)}</button>`;
+  let html = '';
+  if (st.lay === 'wd') {
+    html += '<div class="ws">' + KB_WORDS.map(w => btn(w, 'wd', 'w:' + w)).join('') + '</div>';
+    html += '<div class="kr">' + KB_UNITS.map(u => btn(u, '', 'w:' + u)).join('') + '</div>';
+  } else {
+    for (const row of KB[st.lay]) {
+      const chars = Array.from(row[Math.min(st.sh, row.length - 1)]);
+      html += '<div class="kr">' + chars.map(c => btn(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(c) ? '\u25CC' + c : c, '', 'c:' + c)).join('') + '</div>';
+    }
+  }
+  const tab = (id, t) => `<button type="button" class="fn" data-k="lay:${id}" aria-pressed="${st.lay === id}">${t}</button>`;
+  html += '<div class="kr">' + tab('th', 'ไทย') + tab('en', 'ABC') + tab('num', '123') + tab('wd', 'คำ') +
+    (st.lay === 'th' || st.lay === 'en' ? `<button type="button" class="fn" data-k="sh" aria-pressed="${!!st.sh}" aria-label="Shift">⇧</button>` : '') +
+    btn('เว้นวรรค', 'sp', 'c: ') + btn('⌫', 'fn', 'bk', 'ลบ') + btn('↵', 'fn', 'c:\n', 'ขึ้นบรรทัดใหม่') + '</div>';
+  box.innerHTML = html;
+  ta.setAttribute('inputmode', 'none');
+}
+function kbSetup(box) {
+  const ta = $(box.dataset.for);
+  const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'kbsw'; box.after(sw);
+  const sync = () => {
+    const app = kbMode() === 'app';
+    box.hidden = !app; sw.textContent = app ? 'ใช้คีย์บอร์ดระบบแทน' : 'ใช้คีย์บอร์ดเล็กของแอป';
+    if (app) kbBuild(box); else ta.removeAttribute('inputmode');
+  };
+  box._sync = sync; sync();
+  sw.addEventListener('click', () => {
+    lsSet('dwg.kb', kbMode() === 'app' ? 'sys' : 'app');
+    document.querySelectorAll('.kb').forEach(b => b._sync && b._sync());
+    ta.blur(); ta.focus();
+  });
+  let rep = null;
+  const stop = () => { clearTimeout(rep); clearInterval(rep); rep = null; box.querySelectorAll('.dn').forEach(b => b.classList.remove('dn')); };
+  box.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    e.preventDefault(); // keep the caret in the box
+    const k = b.dataset.k, st = box._st; b.classList.add('dn');
+    if (document.activeElement !== ta) ta.focus({ preventScroll: true });
+    if (k === 'bk') { kbBack(ta); rep = setTimeout(() => { rep = setInterval(() => kbBack(ta), 70); }, 400); return; }
+    if (k.startsWith('c:')) { kbInsert(ta, k.slice(2)); if (st.sh === 1 && st.lay === 'en') { st.sh = 0; kbBuild(box); } return; }
+    if (k.startsWith('w:')) { const w = k.slice(2), a = ta.selectionStart || 0, prev = ta.value[a - 1]; kbInsert(ta, (prev && !/\s/.test(prev) && !KB_UNITS.includes(w) ? ' ' : '') + w); return; }
+    if (k.startsWith('lay:')) { st.lay = k.slice(4); st.sh = 0; kbBuild(box); return; }
+    if (k === 'sh') { st.sh = st.sh ? 0 : 1; kbBuild(box); }
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, stop));
+}
+document.querySelectorAll('.kb').forEach(kbSetup);
+// Open the box with its caret ready. The app keyboard needs no system focus trick; the system one gets focus inside the tap itself.
+function focusBox(id) { const ta = $(id); try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); } const n = ta.value.length; ta.setSelectionRange(n, n); }

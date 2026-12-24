@@ -279,6 +279,20 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 #viewer,#viewer *,#ctx,#ctx *,#tour,#tour *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #viewer input,#viewer textarea,#viewer select,#viewer [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #cv{-webkit-tap-highlight-color:transparent}
+
+/* in-app mini keyboard */
+.kb{display:grid;gap:3px;max-width:560px;width:100%;justify-self:center;background:#0b0f14;border:1px solid var(--line);border-radius:12px;padding:5px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.kb[hidden]{display:none}
+.kb .kr{display:flex;gap:3px;justify-content:center}
+.kb button{flex:1 1 0;min-width:0;min-height:0!important;height:30px;padding:0;border-radius:6px;border:1px solid #2b3440;background:#1b222c;color:#e6edf3;font-size:15px;line-height:1}
+.kb button:active,.kb button.dn{background:#2f3a48}
+.kb .fn{flex:1.4 1 0;font-size:12.5px;color:#c9d1d9;background:#141a22}
+.kb .fn[aria-pressed=true]{border-color:#2ea043;color:#3fb950}
+.kb .sp{flex:4 1 0;font-size:12.5px;color:#8b949e}
+.kb .wd{flex:0 0 auto;padding:0 9px;font-size:13.5px}
+.kb .ws{display:flex;flex-wrap:wrap;gap:4px}
+.kbsw{justify-self:start;font-size:12.5px;color:#8b949e;background:none;border:0;padding:2px 0;text-decoration:underline}
+.light .kb{background:#eef1f4}.light .kb button{background:#fff;color:#1f2328;border-color:#d0d7de}.light .kb .fn{background:#f6f8fa;color:#1f2328}
 </style>
 </head>
 <body>
@@ -402,8 +416,8 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
     <span>แตะ 2 ครั้งที่ว่าง</span><span>ซูมเข้าตรงนั้น</span>
     <span>กดค้าง</span><span>เปิดเมนู</span>
     <span>บีบ 2 นิ้ว / ลาก 2 นิ้ว</span><span>ซูม / เลื่อน</span>
-    <span>แตะ 2 นิ้ว 2 ครั้ง</span><span>ย้อน</span>
-    <span>แตะ 3 นิ้ว</span><span>ทำซ้ำ</span>
+    <span>แตะ 3 นิ้ว 1 ครั้ง</span><span>ย้อน 1 คำสั่ง</span>
+    <span>แตะ 2 นิ้ว 2 ครั้ง</span><span>ทำซ้ำ</span>
     <span>Pencil ในโหมดวัด</span><span>วางจุดตรงปลายปากกา นิ้วใช้เลื่อน</span>
     <span>Pencil ใน Markup</span><span>เขียน วง Cloud ลูกศร ข้อความ เส้นหนาบางตามแรงกด นิ้วใช้เลื่อน</span>
     <b>คีย์บอร์ด</b><span></span>
@@ -418,7 +432,7 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
   </div></div></dialog>
 
 <dialog class="sheet" id="dTxt"><div class="sh"><h3>ข้อความบนแบบ</h3><button data-close>ยกเลิก</button></div>
-  <div class="sb"><label class="fld">ข้อความ<textarea id="tText" rows="3" placeholder="เช่น แก้ระดับท่อตรงนี้"></textarea></label>
+  <div class="sb"><label class="fld">ข้อความ<textarea id="tText" rows="3" placeholder="เช่น แก้ระดับท่อตรงนี้"></textarea></label><div class="kb" data-for="tText"></div>
     <div class="btns"><button class="p" id="tSave">วางข้อความ</button><button class="d" id="tDel" hidden>ลบข้อความ</button></div></div></dialog>
 
 <dialog class="sheet" id="dShot"><div class="sh"><h3>ส่งภาพตำแหน่ง</h3><button data-close>ปิด</button></div>
@@ -455,7 +469,7 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
   </div></dialog>
 
 <dialog class="sheet" id="dNote"><div class="sh"><h3>โน้ตตรงจุดนี้</h3><button data-close>ยกเลิก</button></div>
-  <div class="sb"><label class="fld">ข้อความ<textarea id="nText" rows="3" placeholder="เช่น ตรวจระดับพื้นตรงนี้"></textarea></label>
+  <div class="sb"><label class="fld">ข้อความ<textarea id="nText" rows="3" placeholder="เช่น ตรวจระดับพื้นตรงนี้"></textarea></label><div class="kb" data-for="nText"></div>
     <div class="btns"><button class="p" id="nSave">บันทึกโน้ต</button><button class="d" id="nDel" hidden>ลบโน้ต</button></div></div></dialog>
 
 <dialog class="sheet" id="dScale"><div class="sh"><h3>ปรับสเกลตัววัด</h3><button data-close>ยกเลิก</button></div>
