@@ -1563,6 +1563,7 @@ const TOUR = [
   { t: 'ท่านิ้ว', b: 'บีบ 2 นิ้วเพื่อซูม ลาก 2 นิ้วเพื่อเลื่อน\nแตะ 3 นิ้ว 1 ครั้ง = ย้อน 1 คำสั่ง\nแตะ 2 นิ้ว 2 ครั้ง = ทำซ้ำ\nแตะ 2 ครั้งที่ว่าง = ซูมเข้าตรงนั้น', el: '#ur' },
   { t: 'เทียบ Revision', b: 'เลือกแบบเดิมกับแบบใหม่ แอปวงจุดที่เปลี่ยนให้ เขียวคือเพิ่ม แดงคือลบ แล้วทำ Revision Report ส่งต่อได้', el: '#bCmp' },
   { t: 'พื้นที่แบบเต็มจอ', b: 'ปุ่มนี้ซ่อนแถบทั้งหมด เหลือแต่แบบ กด "แสดงแถบ" มุมขวาบนเพื่อเอากลับมา\nแถบวัดระยะด้านขวาลากย้ายได้ที่ขีดด้านบน', el: '#bChrome' },
+  { id: 'split', t: 'แบ่งจอกับแอปอื่น', b: '1. แตะ ••• ตรงกลางขอบบนของจอ\n2. เลือก Split View แล้วเลือกแอปที่จะเปิดคู่ เช่น LINE หรือไฟล์\n3. ลากเส้นกลางจอเพื่อปรับขนาด\nเลือก Slide Over ถ้าอยากให้อีกแอปลอยอยู่ด้านข้าง\nถ้าแอปนี้เหลือแคบกว่าครึ่งจอ จะสลับเป็นหน้าจอแบบ iPhone ให้เอง' },
   { t: 'คีย์บอร์ดและตั้งค่า', b: 'ถ้าต่อคีย์บอร์ด: ⌘Z ย้อน  D วัดระยะ  A พื้นที่  M Markup  F ดูทั้งแบบ  Esc ยกเลิก\nปุ่ม (i) มีปุ่มลัดทั้งหมด ฟอนต์ ขนาดเมนู และเปิดแถบสอนนี้ใหม่ได้', el: '#bInfo' },
 ];
 let tourI = 0;
@@ -1582,6 +1583,8 @@ $('tourNext').onclick = () => tourI === TOUR.length - 1 ? tourEnd() : tourShow(t
 $('tourPrev').onclick = () => tourShow(tourI - 1);
 $('tourSkip').onclick = tourEnd;
 $('iTour').onclick = () => { $('dInfo').close(); tourStart(); };
+$('iSplit').hidden = !isIPad;
+$('iSplit').onclick = () => { $('dInfo').close(); if (document.body.classList.contains('bare')) setBare(false); setTool('pan'); tourShow(TOUR.findIndex(x => x.id === 'split')); };
 addEventListener('resize', () => { if (!$('tour').hidden) tourShow(tourI); });
 // first drawing opened on an iPad: show the tour once
 const tourWatch = setInterval(() => { if (!isIPad || lsGet('dwg.tourIpad', false)) { clearInterval(tourWatch); return; } if (V.R && !$('viewer').hidden && $('busy').hidden) { clearInterval(tourWatch); setTimeout(tourStart, 600); } }, 700);
@@ -1603,7 +1606,8 @@ const DEV = {
 };
 function applyDevice(fromPick) {
   const d = lsGet('dwg.device', 'auto'), pf = DEV[d];
-  const wide = pf ? pf.wide : innerWidth >= 740 && innerHeight >= 600;
+  // A chosen iPad keeps the iPad layout, unless Split View leaves the app narrower than 600 px.
+  const wide = pf ? pf.wide && innerWidth >= 600 && innerHeight >= 500 : innerWidth >= 740 && innerHeight >= 600;
   document.body.classList.toggle('wide', wide);
   document.documentElement.style.setProperty('--pw', (pf && pf.pw ? pf.pw : innerWidth >= 1200 ? 300 : innerWidth < 900 ? 250 : 270) + 'px');
   if (fromPick && pf && pf.uz) { lsSet('dwg.uiz', pf.uz); applyZ(); }
