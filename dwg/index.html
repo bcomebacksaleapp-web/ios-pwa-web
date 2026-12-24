@@ -160,6 +160,32 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
 .sw2{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}
 .sw2 .n{flex:1}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 150px);background:#e8edf2;color:#0d1117;border-radius:12px;padding:10px 16px;font-size:14px;z-index:50;max-width:92vw;box-shadow:0 6px 24px #0008}
+
+#cmp{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 60px);width:min(620px,calc(100% - 16px));background:rgba(14,18,24,.95);border:1px solid #2b3440;border-radius:14px;padding:6px;display:grid;gap:4px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);zoom:var(--uz,1)}
+#cmp .r1{display:flex;gap:4px;align-items:center}
+#cmp button{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #2b3440;background:rgba(255,255,255,.03);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:14px}
+#cmp button svg{width:20px;height:20px}
+#cmp .t.p{background:var(--warnc,#f5a524);border-color:#f5a524;color:#171000;font-weight:600}
+#cmp .cur{flex:1;min-width:0;font-size:14px;line-height:1.25;padding:0 4px;overflow:hidden}
+#cmp .cur b{font:700 16px var(--num);color:#f5a524}
+#cmp .cur span{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cmp .r2{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);padding:0 2px}
+#cmp .r2 button{min-height:34px;font-size:13px;padding:0 10px}
+#cmp .r2 button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#cmp .r2 .nm{flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cmp i,.dot{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+i.add{background:#2fbf71}i.rem{background:#ff4d4f}
+body.cmp #ur{top:calc(var(--sat) + 104px + 104px * var(--uz,1))}
+body.cmp #hint{top:calc(var(--sat) + 68px + 100px * var(--uz,1))}
+.light #cmp{background:rgba(255,255,255,.95);border-color:#d0d7de}.light #cmp button{border-color:#d0d7de;color:#1f2328}
+.cmpbtn{display:inline-flex;align-items:center;gap:8px;border-color:#f5a524 !important;color:#f5a524}
+.ca{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px}
+.ca .no{flex:none;width:30px;height:30px;border-radius:50%;background:#f5a524;color:#111;font:700 14px var(--num);display:grid;place-items:center}
+.ca .tx{display:grid;gap:2px;min-width:0}.ca .tx b{font-weight:600;font-size:14px}.ca .tx span{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clList{display:grid;gap:8px}
+#rpPages{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#rpPages img{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+.err2{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -179,7 +205,7 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
         <input id="file" type="file" hidden>
       </div>
     </label>
-    <div class="row"><button class="ghost" id="sample">ลองเปิดไฟล์ตัวอย่าง</button></div>
+    <div class="row"><button class="ghost cmpbtn" id="hCmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="4" width="11" height="14" rx="1.5"/><path d="M10 8h9.5a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H10"/><path d="M6.5 9h4M6.5 12h4"/></svg>เทียบ Revision</button><button class="ghost" id="sample">ลองเปิดไฟล์ตัวอย่าง</button></div>
   </div>
   <div class="sec">
     <h2>ไฟล์ที่เปิดล่าสุด</h2>
@@ -194,8 +220,16 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
     <button class="ib" id="back" aria-label="กลับ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="ttl" id="ttl"></div>
     <button class="ib" id="bLayers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg>เลเยอร์</button>
+    <button class="ib" id="bCmp" aria-label="เทียบ Revision"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="11" height="14" rx="1.5"/><path d="M10 8h9.5a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H10"/></svg>เทียบ</button>
     <button class="ib" id="bFit" aria-label="ดูทั้งแบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="ib" id="bInfo" aria-label="ข้อมูลไฟล์"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+  </div>
+  <div id="cmp" hidden>
+    <div class="r1"><button id="cPrev" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="cur" id="cCur"></div>
+      <button id="cNext" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="cList" class="t">รายการ</button><button id="cRep" class="t p">รายงาน</button><button id="cClose" aria-label="ปิดการเทียบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="r2"><button id="cAdd" aria-pressed="true"><i class="add"></i>เพิ่ม <b id="cnA">0</b></button><button id="cRem" aria-pressed="true"><i class="rem"></i>ลบ <b id="cnR">0</b></button><span id="cTxt"></span><span class="nm" id="cNm"></span></div>
   </div>
   <div id="hint" hidden></div>
   <div id="read" hidden></div>
@@ -223,6 +257,23 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
   </div>
   <div id="busy" hidden><div class="bx"><b id="busyT">กำลังเปิดไฟล์…</b><div class="prog"><i></i></div><span class="note" id="busyS"></span></div></div>
 </section>
+
+<dialog class="sheet" id="dCmpPick"><div class="sh"><h3>เทียบ Revision</h3><button data-close>ยกเลิก</button></div>
+  <div class="sb"><p class="note">เลือกแบบฉบับเดิมกับฉบับใหม่ แอปจะหาเส้นที่เพิ่ม เส้นที่ลบ และข้อความที่แก้ แล้ววงจุดที่เปลี่ยนให้</p>
+    <label class="fld"><span><i class="dot rem"></i>แบบเดิม (เช่น Rev A)</span><select id="cpA"></select></label>
+    <div class="btns"><button id="cpAddA">แนบไฟล์แบบเดิม</button></div>
+    <label class="fld"><span><i class="dot add"></i>แบบใหม่ (เช่น Rev B)</span><select id="cpB"></select></label>
+    <div class="btns"><button id="cpAddB">แนบไฟล์แบบใหม่</button></div>
+    <input id="cpFile" type="file" hidden>
+    <p class="note err2" id="cpErr" hidden></p>
+    <div class="btns"><button class="p" id="cpGo">เริ่มเทียบ</button><button id="cpSample">ลองกับไฟล์ตัวอย่าง</button></div></div></dialog>
+
+<dialog class="sheet" id="dCmpList"><div class="sh"><h3>จุดที่เปลี่ยน</h3><button data-close>ปิด</button></div>
+  <div class="sb"><div id="clSum" class="note"></div><div id="clList"></div></div></dialog>
+
+<dialog class="sheet" id="dRep"><div class="sh"><h3>Revision Report</h3><button data-close>ปิด</button></div>
+  <div class="sb"><p class="note" id="rpNote"></p><div id="rpPages"></div>
+    <div class="btns"><button class="p" id="rpShare">แชร์รูปรายงาน</button><button id="rpSave">บันทึกรูป</button></div></div></dialog>
 
 <dialog class="sheet" id="dLayers"><div class="sh"><h3>เลเยอร์</h3><button id="lAll">เปิดทั้งหมด</button><button id="lNone">ปิดทั้งหมด</button><button data-close>ปิด</button></div>
   <div class="sb"><input class="srch" id="lq" placeholder="ค้นหาเลเยอร์" autocomplete="off"><div id="lList"></div></div></dialog>

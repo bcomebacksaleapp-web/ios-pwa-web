@@ -1,5 +1,6 @@
 // app.js — DWG Viewer: library, viewer, measuring tools and Firestore sync.
 import { Renderer, SnapIndex, FONT } from './draw.js';
+import { diffScenes, drawChanges, buildReport, areaText } from './compare.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -207,7 +208,7 @@ async function openDoc(id) {
 }
 function closeViewer() {
   saveView();
-  $('viewer').hidden = true; $('home').hidden = false;
+  $('viewer').hidden = true; $('home').hidden = false; endCompare(true);
   V.scene = null; V.R = null; V.snap = null; V.doc = null;
   renderLibrary();
 }
@@ -260,6 +261,7 @@ function frame() {
       if (V.gesturing) { clearTimeout(V.idleT); V.idleT = setTimeout(() => { V.gesturing = false; redraw(true); }, 160); }
     }
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); }
+  if (V.cmp) V.cmp.hits = drawChanges(ctx, view, V.cmp.res, { light: V.light, sel: V.cmp.sel, show: V.cmp.show, font: FONT });
   drawOverlay();
   readout();
 }
@@ -723,6 +725,10 @@ function endPtr(e, cancelled) {
   }
   if (d.moved) { saveSoon(); return; }
   // a tap in pan mode
+  if (V.cmp && !hitBoxes.some(b => e.offsetX >= b.x - 6 && e.offsetX <= b.x + b.w + 6 && e.offsetY >= b.y - 6 && e.offsetY <= b.y + b.h + 6)) {
+    const a = (V.cmp.hits || []).filter(b => e.offsetX >= b.x && e.offsetX <= b.x + b.w && e.offsetY >= b.y && e.offsetY <= b.y + b.h).sort((p, q) => p.w * p.h - q.w * q.h)[0];
+    if (a && now() - lastTap >= 320) { V.cmp.sel = a.no; cmpUi(); redraw(); lastTap = now(); return; }
+  }
   const hit = hitBoxes.find(b => e.offsetX >= b.x - 6 && e.offsetX <= b.x + b.w + 6 && e.offsetY >= b.y - 6 && e.offsetY <= b.y + b.h + 6);
   if (hit) { const m = V.doc.marks[hit.id]; if (m && m.k === 'n' && V.sel === hit.id) editNote(hit.id); V.sel = hit.id; redraw(); return; }
   if (V.sel) { V.sel = null; redraw(); }
@@ -995,3 +1001,138 @@ if (!IN_ARTIFACT && 'serviceWorker' in navigator) {
     t.hidden = false; clearTimeout(toastT); $('tReload').onclick = () => { reloading = true; location.reload(); };
   });
 }
+
+
+/* ---------------- Drawing Compare ---------------- */
+async function getBuf(d) {
+  let buf = await Store.getBlob(d.id);
+  if (!buf) {
+    if (!d.hasFile) throw new Error('ไฟล์ ' + d.name + ' อยู่ในอีกเครื่อง แนบไฟล์นี้จากเครื่องนี้ก่อน');
+    buf = await Sync.download(d); await Store.putBlob(d.id, buf); blobIds.add(d.id);
+  }
+  return buf;
+}
+const pickable = () => [...docs.values()].filter(d => !d.deleted && (blobIds.has(d.id) || d.hasFile)).sort((a, b) => (b.openedAt || b.addedAt || 0) - (a.openedAt || a.addedAt || 0));
+let cpWhich = 'B';
+function fillPick(aId, bId) {
+  const list = pickable();
+  const opts = sel => '<option value="">เลือกไฟล์</option>' + list.map(d => `<option value="${esc(d.id)}"${d.id === sel ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
+  $('cpA').innerHTML = opts(aId); $('cpB').innerHTML = opts(bId);
+  $('cpErr').hidden = true;
+}
+function openPick(bId) {
+  const list = pickable();
+  const b = bId || list[0]?.id || '', a = list.find(d => d.id !== b)?.id || '';
+  fillPick(a, b); openSheet('dCmpPick');
+}
+$('hCmp').onclick = () => openPick();
+$('bCmp').onclick = () => { if (V.cmp) { $('cList').click(); return; } openPick(V.doc?.id); };
+$('cpAddA').onclick = () => { cpWhich = 'A'; $('cpFile').click(); };
+$('cpAddB').onclick = () => { cpWhich = 'B'; $('cpFile').click(); };
+$('cpFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const id = await addFile(f.name, await f.arrayBuffer());
+  const a = cpWhich === 'A' ? id : $('cpA').value, b = cpWhich === 'B' ? id : $('cpB').value;
+  fillPick(a, b);
+});
+$('cpGo').onclick = () => {
+  const a = $('cpA').value, b = $('cpB').value, err = t => { $('cpErr').textContent = t; $('cpErr').hidden = false; };
+  if (!a || !b) return err('เลือกให้ครบทั้งแบบเดิมและแบบใหม่');
+  if (a === b) return err('แบบเดิมกับแบบใหม่เป็นไฟล์เดียวกัน เลือกอีกไฟล์หนึ่ง');
+  $('dCmpPick').close(); startCompare(a, b);
+};
+$('cpSample').onclick = async () => {
+  try {
+    const [ra, rb] = await Promise.all([fetch('sample.dwg'), fetch('sample-rev-b.dxf')]);
+    if (!ra.ok || !rb.ok) throw 0;
+    const a = await addFile('ตัวอย่าง-ผังพื้น Rev A.dwg', await ra.arrayBuffer()), b = await addFile('ตัวอย่าง-ผังพื้น Rev B.dxf', await rb.arrayBuffer());
+    $('dCmpPick').close(); startCompare(a, b);
+  } catch (e) { toast('โหลดไฟล์ตัวอย่างไม่ได้'); }
+};
+async function startCompare(aId, bId) {
+  const dA = docs.get(aId), dB = docs.get(bId); if (!dA || !dB) return;
+  endCompare(true);
+  showBusy('กำลังเทียบแบบ', 'อ่านแบบเดิม ' + dA.name);
+  let sceneA;
+  try { sceneA = await parse(dA.name, (await getBuf(dA)).slice(0), st => $('busyS').textContent = 'แบบเดิม: ' + (STAGE[st] || '')); }
+  catch (err) { hideBusy(); if (!V.doc) { $('viewer').hidden = true; $('home').hidden = false; } toast('เปิดแบบเดิมไม่ได้: ' + errText(err.message || String(err)), 6000); return; }
+  if (V.doc?.id !== bId) { await openDoc(bId); if (V.doc?.id !== bId) return; }
+  showBusy('กำลังเทียบแบบ', 'หาเส้นที่เพิ่ม เส้นที่ลบ และข้อความที่แก้');
+  await new Promise(r => setTimeout(r, 40));
+  let res;
+  try { res = diffScenes(sceneA, V.scene); } catch (err) { hideBusy(); toast('เทียบไม่สำเร็จ: ' + (err.message || err), 6000); return; }
+  hideBusy();
+  V.cmp = { res, oldName: dA.name, newName: dB.name, sel: res.areas.length ? 1 : 0, show: { '+': true, '-': true }, hits: [] };
+  document.body.classList.add('cmp'); $('cmp').hidden = false;
+  setTool('pan'); V.sel = null;
+  const e = res.extents; V.cx = (e[0] + e[2]) / 2; V.cy = (e[1] + e[3]) / 2; V.s = clampS(Math.min(V.W / (e[2] - e[0] || 1), (V.H - 300) / (e[3] - e[1] || 1)) * 0.9);
+  cmpUi(); redraw(true);
+  const k = res.counts;
+  if (!res.areas.length) toast('ไม่พบจุดที่เปลี่ยน แบบสองฉบับนี้เหมือนกัน', 5000);
+  else if (res.common < 0.3 && k.same + k.added + k.removed > 50) toast('เส้นตรงกันแค่ ' + Math.round(res.common * 100) + '% อาจเป็นคนละแบบ หรือวางคนละพิกัด', 7000);
+}
+function endCompare(quiet) {
+  if (!V.cmp) return;
+  V.cmp = null; document.body.classList.remove('cmp'); $('cmp').hidden = true;
+  if (!quiet) redraw(true);
+}
+function cmpUi() {
+  const c = V.cmp; if (!c) return;
+  const k = c.res.counts, n = c.res.areas.length, a = c.res.areas[c.sel - 1];
+  $('cCur').innerHTML = n ? `จุด <b>${c.sel || '-'}</b>/${n}<span>${a ? esc(areaText(a)) : 'แตะวงสีส้มเพื่อดูแต่ละจุด'}</span>` : 'ไม่พบจุดที่เปลี่ยน<span>แบบสองฉบับเหมือนกัน</span>';
+  $('cnA').textContent = k.added.toLocaleString('en-US'); $('cnR').textContent = k.removed.toLocaleString('en-US');
+  const t = k.textChanged + k.textAdded + k.textRemoved; $('cTxt').textContent = t ? 'ข้อความ ' + t : '';
+  $('cNm').textContent = c.oldName + ' → ' + c.newName;
+  $('cAdd').setAttribute('aria-pressed', c.show['+']); $('cRem').setAttribute('aria-pressed', c.show['-']);
+  $('cPrev').disabled = $('cNext').disabled = !n;
+}
+function goArea(no) {
+  const c = V.cmp; if (!c || !c.res.areas.length) return;
+  const n = c.res.areas.length; no = ((no - 1 + n) % n) + 1; c.sel = no;
+  const a = c.res.areas[no - 1], bw = Math.max(a.b[2] - a.b[0], 1e-6), bh = Math.max(a.b[3] - a.b[1], 1e-6);
+  V.cx = (a.b[0] + a.b[2]) / 2; V.cy = (a.b[1] + a.b[3]) / 2;
+  V.s = clampS(Math.min(V.W / bw, (V.H - 320) / bh) / 1.5);
+  cmpUi(); redraw(true); saveSoon();
+}
+$('cPrev').onclick = () => goArea((V.cmp?.sel || 1) - 1);
+$('cNext').onclick = () => goArea((V.cmp?.sel || 0) + 1);
+$('cClose').onclick = () => endCompare();
+$('cAdd').onclick = () => { V.cmp.show['+'] = !V.cmp.show['+']; cmpUi(); redraw(); };
+$('cRem').onclick = () => { V.cmp.show['-'] = !V.cmp.show['-']; cmpUi(); redraw(); };
+$('cList').onclick = () => {
+  const c = V.cmp; if (!c) return; const k = c.res.counts;
+  $('clSum').textContent = `${c.oldName} → ${c.newName} · ${c.res.areas.length} จุด · เพิ่ม ${k.added} เส้น · ลบ ${k.removed} เส้น · ข้อความแก้ ${k.textChanged} ใหม่ ${k.textAdded} หาย ${k.textRemoved}`;
+  $('clList').innerHTML = c.res.areas.map(a => {
+    const w = a.words.map(x => x.from && x.to ? `"${x.from}" เป็น "${x.to}"` : x.to ? `ใหม่ "${x.to}"` : `หาย "${x.from}"`).join(', ').replace(/\n/g, ' ');
+    return `<button class="ca" data-no="${a.no}"><span class="no">${a.no}</span><span class="tx"><b>${esc(areaText(a) || 'มีการเปลี่ยน')}</b><span>${esc(w || 'เลเยอร์ ' + a.layers.join(', '))}</span></span></button>`;
+  }).join('') || '<p class="note">ไม่พบจุดที่เปลี่ยน</p>';
+  openSheet('dCmpList');
+};
+$('clList').addEventListener('click', e => { const b = e.target.closest('.ca'); if (!b) return; $('dCmpList').close(); goArea(+b.dataset.no); });
+
+let report = null;
+$('cRep').onclick = async () => {
+  const c = V.cmp; if (!c) return;
+  showBusy('กำลังทำ Revision Report', c.res.areas.length + ' จุดที่เปลี่ยน'); await new Promise(r => setTimeout(r, 40));
+  try {
+    const date = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const warn = c.res.common < 0.3 ? 'เส้นของสองฉบับตรงกันแค่ ' + Math.round(c.res.common * 100) + '% อาจเป็นคนละแบบ หรือวางคนละพิกัด' : '';
+    const blobs = await buildReport(V.R, c.res, { oldName: c.oldName, newName: c.newName, date, hidden: V.hidden, font: FONT, warn });
+    const base = 'Revision-Report-' + c.newName.replace(/\.[^.]+$/, '').replace(/[^\w\u0E00-\u0E7F-]+/g, '_').slice(0, 40);
+    report = blobs.map((b, i) => new File([b], base + '-' + (i + 1) + '.png', { type: 'image/png' }));
+    hideBusy();
+    $('rpNote').textContent = report.length + ' หน้า หน้าแรกเป็นสรุปและภาพทั้งแบบ หน้าต่อไปเป็นภาพขยายแต่ละจุด กดแชร์เพื่อส่งทาง LINE หรืออีเมล';
+    $('rpPages').innerHTML = report.map((f, i) => `<a href="${URL.createObjectURL(f)}" target="_blank" rel="noopener"><img alt="หน้า ${i + 1}" src="${URL.createObjectURL(f)}"></a>`).join('');
+    $('rpShare').hidden = !(navigator.canShare && navigator.canShare({ files: report }));
+    openSheet('dRep');
+  } catch (err) { hideBusy(); toast('ทำรายงานไม่สำเร็จ: ' + (err.message || err), 6000); }
+};
+$('rpShare').onclick = async () => {
+  if (!report) return;
+  try { await navigator.share({ files: report, title: 'Revision Report', text: 'Revision Report: ' + (V.cmp ? V.cmp.oldName + ' → ' + V.cmp.newName : '') }); }
+  catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ ลองกดบันทึกรูปแทน'); }
+};
+$('rpSave').onclick = () => {
+  if (!report) return;
+  report.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 400));
+};
