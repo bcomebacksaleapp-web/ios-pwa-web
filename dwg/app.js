@@ -1598,7 +1598,7 @@ $('fRedraw').onclick = async () => {
 const DEV = {
   iphone: { wide: false, label: 'จอเล็ก แถบเครื่องมือด้านล่าง' },
   mini: { wide: true, pw: 250, uz: 1, label: 'แถบเครื่องมือซ้าย Properties 250 px ขนาดเมนู 100%' },
-  gen11: { wide: true, pw: 270, uz: 1.1, label: 'แถบเครื่องมือซ้าย Properties 270 px ขนาดเมนู 110% ใช้ได้กับ Apple Pencil USB-C' },
+  gen10: { wide: true, pw: 270, uz: 1.1, label: 'แถบเครื่องมือซ้าย Properties 270 px ขนาดเมนู 110% ใช้ได้กับ Apple Pencil USB-C' },
   pro: { wide: true, pw: 300, uz: 1.2, label: 'แถบเครื่องมือซ้าย Properties 300 px ขนาดเมนู 120%' },
 };
 function applyDevice(fromPick) {
