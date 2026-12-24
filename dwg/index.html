@@ -90,6 +90,11 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 #read .acts button{min-height:40px;border-radius:10px;border:1px solid #2b3440;background:transparent;padding:0 12px;font-size:14px}
 .light #read .acts button{border-color:#d0d7de}
 #read .acts .p{background:var(--acc);border-color:var(--acc);color:#03140a;font-weight:600}
+#ur{position:absolute;right:8px;top:calc(var(--sat) + 100px);display:flex;flex-direction:column;gap:6px}
+#ur button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;min-height:52px;border-radius:14px;border:1px solid #2b3440;background:rgba(18,23,30,.9);font-size:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ur button svg{width:20px;height:20px}
+#ur button:disabled{opacity:.35}
+.light #ur button{background:rgba(255,255,255,.92);border-color:#d0d7de;color:#1f2328}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 62px);background:rgba(0,0,0,.72);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 #busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,17,23,.78);z-index:5}
 #busy .bx{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px;min-width:260px;display:grid;gap:10px;text-align:center}
@@ -171,6 +176,11 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
   </div>
   <div id="hint" hidden></div>
   <div id="read" hidden></div>
+  <div id="ur" role="toolbar" aria-label="ย้อนและล้าง">
+    <button id="bUndo" aria-label="ย้อน" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>ย้อน</button>
+    <button id="bRedo" aria-label="ทำซ้ำ" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>ทำซ้ำ</button>
+    <button id="bClear" aria-label="ล้างเส้นวัดทั้งหมด" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>ล้างที่วัด</button>
+  </div>
   <div class="bar bb">
     <div class="tools" role="toolbar">
       <button data-tool="pan" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>เลื่อน</button>
