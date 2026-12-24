@@ -1,0 +1,732 @@
+// app.js — DWG Viewer: library, viewer, measuring tools and Firestore sync.
+import { Renderer, SnapIndex, FONT } from './draw.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IN_FRAME = (() => { try { return self !== top; } catch (e) { return true; } })();
+const IN_ARTIFACT = IN_FRAME || /claude|anthropic/.test(location.hostname);
+let toastT;
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms); }
+const now = () => Date.now();
+const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtN = (v, d) => (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const fmtDate = t => t ? new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '—';
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------------- units ---------------- */
+const U = { 0: { l: 'หน่วย', f: 0 }, 1: { l: 'in', f: 0.0254 }, 2: { l: 'ft', f: 0.3048 }, 4: { l: 'mm', f: 0.001 }, 5: { l: 'cm', f: 0.01 }, 6: { l: 'm', f: 1 }, 7: { l: 'km', f: 1000 }, 10: { l: 'yd', f: 0.9144 }, 14: { l: 'dm', f: 0.1 } };
+const unitOf = u => U[u] || U[0];
+function fDist(d, u) {
+  const x = unitOf(u), dec = u === 4 ? (d < 10 ? 1 : 0) : u === 5 ? 1 : u === 6 || u === 2 || u === 7 ? 3 : 2;
+  return { main: fmtN(d, dec) + ' ' + x.l, sub: x.f && u !== 6 ? '= ' + fmtN(d * x.f, 3) + ' m' : '' };
+}
+function fArea(a, u) {
+  const x = unitOf(u);
+  if (!x.f) return { main: fmtN(a, 2) + ' หน่วย²', sub: '' };
+  const m2 = a * x.f * x.f;
+  return { main: fmtN(m2, m2 < 10 ? 3 : 2) + ' m²', sub: u === 6 ? '' : '= ' + fmtN(a, u === 4 ? 0 : 2) + ' ' + x.l + '²' };
+}
+const angDeg = (a, b) => { let g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; if (g < 0) g += 360; return g; };
+function polyArea(p) { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s) / 2; }
+function polyLen(p, closed) { let s = 0; for (let i = 1; i < p.length + (closed ? 1 : 0); i++) { const a = p[i - 1], b = p[i % p.length]; s += Math.hypot(b.x - a.x, b.y - a.y); } return s; }
+
+/* ---------------- storage (IndexedDB, memory fallback) ---------------- */
+const Store = (() => {
+  const mem = { docs: new Map(), blobs: new Map() };
+  let dbp = null;
+  const open = () => dbp ||= new Promise(res => {
+    try {
+      const r = indexedDB.open('dwgviewer', 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('docs', { keyPath: 'id' }); d.createObjectStore('blobs'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+    } catch (e) { res(null); }
+  });
+  const tx = async (st, mode, fn) => {
+    const d = await open();
+    if (!d) return fn(null);
+    return new Promise((res, rej) => { try { const t = d.transaction(st, mode); const o = t.objectStore(st); let out; Promise.resolve(fn(o)).then(v => out = v); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); } catch (e) { res(fn(null)); } });
+  };
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return {
+    async allDocs() { const d = await open(); if (!d) return [...mem.docs.values()]; return new Promise(res => { const out = []; const c = d.transaction('docs').objectStore('docs').openCursor(); c.onsuccess = () => { const x = c.result; if (x) { out.push(x.value); x.continue(); } else res(out); }; c.onerror = () => res(out); }); },
+    async putDoc(doc) { mem.docs.set(doc.id, doc); const d = await open(); if (!d) return; await req(d.transaction('docs', 'readwrite').objectStore('docs').put(JSON.parse(JSON.stringify(doc)))); },
+    async delDoc(id) { mem.docs.delete(id); mem.blobs.delete(id); const d = await open(); if (!d) return; const t = d.transaction(['docs', 'blobs'], 'readwrite'); t.objectStore('docs').delete(id); t.objectStore('blobs').delete(id); await new Promise(r => { t.oncomplete = r; t.onerror = r; }); },
+    async getBlob(id) { if (mem.blobs.has(id)) return mem.blobs.get(id); const d = await open(); if (!d) return null; return req(d.transaction('blobs').objectStore('blobs').get(id)).catch(() => null); },
+    async putBlob(id, buf) { mem.blobs.set(id, buf); const d = await open(); if (!d) return; await req(d.transaction('blobs', 'readwrite').objectStore('blobs').put(buf, id)).catch(() => {}); },
+    async hasBlob(id) { if (mem.blobs.has(id)) return true; const d = await open(); if (!d) return false; return req(d.transaction('blobs').objectStore('blobs').count(id)).then(n => n > 0).catch(() => false); },
+  };
+})();
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ---------------- library ---------------- */
+const docs = new Map(); // id -> doc
+const blobIds = new Set();
+async function loadLibrary() {
+  for (const d of await Store.allDocs()) { docs.set(d.id, d); if (await Store.hasBlob(d.id)) blobIds.add(d.id); }
+  renderLibrary();
+}
+function renderLibrary() {
+  const list = [...docs.values()].filter(d => !d.deleted).sort((a, b) => (b.openedAt || b.addedAt || 0) - (a.openedAt || a.addedAt || 0));
+  const html = list.map(d => {
+    const here = blobIds.has(d.id), marks = Object.values(d.marks || {}).filter(m => !m.del).length;
+    const where = here ? '' : d.hasFile ? '<span class="tag c">บน cloud</span>' : '<span class="tag c">ไฟล์อยู่อีกเครื่อง</span>';
+    const cloud = here && d.hasFile ? '<span class="tag">☁︎ ซิงก์ไฟล์</span>' : '';
+    return `<div class="item" data-id="${esc(d.id)}"><div class="ic">${esc((d.name.split('.').pop() || 'dwg').toUpperCase().slice(0, 4))}</div>
+      <div class="tx"><span class="nm">${esc(d.name)}${where}${cloud}</span><span class="mt">${fmtSize(d.size || 0)} · ${fmtDate(d.openedAt || d.addedAt)}${marks ? ' · วัดไว้ ' + marks + ' จุด' : ''}</span></div>
+      ${here || d.hasFile ? `<button class="open" data-act="open">${here ? 'เปิด' : 'โหลด'}</button>` : ''}<button data-act="del" aria-label="ลบ ${esc(d.name)}">✕</button></div>`;
+  }).join('');
+  $('recent').innerHTML = html || '<div class="empty">ยังไม่มีไฟล์ เปิดไฟล์แรกจากปุ่มด้านบน</div>';
+  Sync.ui();
+}
+$('recent').addEventListener('click', async e => {
+  const it = e.target.closest('.item'); if (!it) return;
+  const id = it.dataset.id, d = docs.get(id), act = e.target.closest('button')?.dataset.act;
+  if (act === 'del') {
+    if (pendingDel === id) { pendingDel = null; await removeDoc(id); toast('ลบ ' + d.name + ' แล้ว'); return; }
+    pendingDel = id; toast('แตะ ✕ อีกครั้งเพื่อลบ ' + d.name + (Sync.user ? ' (ลบจาก cloud ด้วย)' : '')); setTimeout(() => { if (pendingDel === id) pendingDel = null; }, 3500); return;
+  }
+  openDoc(id);
+});
+let pendingDel = null;
+async function removeDoc(id) {
+  const d = docs.get(id); if (!d) return;
+  d.deleted = true; d.updatedAt = now(); blobIds.delete(id);
+  await Store.delDoc(id); docs.delete(id);
+  Sync.pushDelete(d);
+  renderLibrary();
+}
+
+/* ---------------- opening files ---------------- */
+async function sha(buf) {
+  try { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 2166136261; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += Math.max(1, u.length >> 16)) { h ^= u[i]; h = Math.imul(h, 16777619); } return 'x' + (h >>> 0).toString(16) + u.length.toString(16); }
+}
+async function addFile(name, buf) {
+  const id = await sha(buf);
+  let d = docs.get(id);
+  if (!d) { d = { id, name, size: buf.byteLength, addedAt: now(), updatedAt: now(), marks: {}, unit: null }; }
+  d.name = d.name || name; d.deleted = false;
+  docs.set(id, d);
+  await Store.putBlob(id, buf); blobIds.add(id);
+  await Store.putDoc(d);
+  renderLibrary();
+  return id;
+}
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  await openFile(f.name, await f.arrayBuffer());
+});
+async function openFile(name, buf) {
+  showBusy('กำลังเปิด ' + name, fmtSize(buf.byteLength));
+  try { const id = await addFile(name, buf); await openDoc(id); }
+  catch (err) { hideBusy(); toast('เปิดไม่ได้: ' + (err.message || err), 5000); }
+}
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f) openFile(f.name, await f.arrayBuffer()); });
+$('sample').onclick = async () => {
+  try { const r = await fetch('sample.dwg'); if (!r.ok) throw new Error(r.status); openFile('ตัวอย่าง-ผังพื้น.dwg', await r.arrayBuffer()); }
+  catch (e) { toast('โหลดไฟล์ตัวอย่างไม่ได้'); }
+};
+
+/* ---------------- parser worker ---------------- */
+let worker = null, jobN = 0;
+const jobs = new Map();
+function getWorker() {
+  if (worker) return worker;
+  const u = new URL('parser-worker.js', import.meta.url), q = new URLSearchParams(location.search);
+  for (const k of ['lib', 'acad', 'engine']) if (q.get(k)) u.searchParams.set(k, q.get(k)); // local test copies of the engines
+  if (IN_ARTIFACT) u.searchParams.set('engine', 'acad'); // the Claude page blocks .wasm downloads, use the JavaScript reader
+  worker = new Worker(u, { type: 'module' });
+  worker.onmessage = ev => { const m = ev.data, j = jobs.get(m.id); if (!j) return; if (m.stage) { j.stage(m.stage); return; } jobs.delete(m.id); m.ok ? j.ok(m.scene) : j.no(new Error(m.error)); };
+  worker.onerror = ev => { for (const j of jobs.values()) j.no(new Error('worker: ' + (ev.message || 'load failed'))); jobs.clear(); worker = null; };
+  return worker;
+}
+function parse(name, buf, stage) {
+  return new Promise((ok, no) => { const id = ++jobN; jobs.set(id, { ok, no, stage }); getWorker().postMessage({ id, name, buf }, [buf]); });
+}
+const STAGE = { engine: 'กำลังเตรียมตัวอ่าน DWG (ครั้งแรกต้องโหลดราว 3 MB)', parse: 'กำลังอ่านไฟล์', retry: 'ลองอ่านอีกครั้งด้วยตัวอ่านสำรอง', scene: 'กำลังเตรียมภาพ' };
+function showBusy(t, s) { $('busyT').textContent = t; $('busyS').textContent = s || ''; $('busy').hidden = false; $('viewer').hidden = false; $('home').hidden = true; }
+function hideBusy() { $('busy').hidden = true; }
+function errText(m) {
+  if (/not-cad/.test(m)) return 'ไฟล์นี้ไม่ใช่ DWG หรือ DXF';
+  if (/read-failed/.test(m)) return 'อ่านไฟล์นี้ไม่ได้ อาจเป็น DWG รุ่นเก่ากว่า R13, ไฟล์เสีย หรือมีรหัสผ่าน';
+  if (/fetch|import|NetworkError|Load failed|Aborted|wasm|CompileError/i.test(m)) return 'โหลดตัวอ่าน DWG ไม่ได้ ต้องต่ออินเทอร์เน็ตตอนเปิดครั้งแรก (' + m.slice(0, 80) + ')';
+  return m;
+}
+
+/* ---------------- viewer state ---------------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+const base = document.createElement('canvas'), bctx = base.getContext('2d');
+const V = { doc: null, scene: null, R: null, snap: null, hidden: new Set(), cx: 0, cy: 0, s: 1, W: 0, H: 0, dpr: 1, light: lsGet('dwg.light', false), tool: 'pan',
+  pending: [], cursor: null, cursorSnap: null, sel: null, baseView: null, needBase: true, gesturing: false, idleT: 0 };
+
+async function openDoc(id) {
+  let d = docs.get(id); if (!d) return;
+  showBusy('กำลังเปิด ' + d.name, '');
+  try {
+    let buf = await Store.getBlob(id);
+    if (!buf) {
+      if (!d.hasFile) throw new Error('ไฟล์นี้อยู่ในอีกเครื่อง เปิดไฟล์เดียวกันจากเครื่องนี้แล้วระยะที่วัดไว้จะขึ้นเอง');
+      $('busyS').textContent = 'กำลังโหลดไฟล์จาก cloud';
+      buf = await Sync.download(d);
+      await Store.putBlob(id, buf); blobIds.add(id);
+    }
+    const scene = await parse(d.name, buf.slice(0), st => $('busyS').textContent = STAGE[st] || '');
+    d = docs.get(id) || d;
+    d.openedAt = now(); if (d.unit == null) d.unit = scene.units || 0;
+    await Store.putDoc(d);
+    V.doc = d; V.scene = scene; V.R = new Renderer(scene); V.snap = new SnapIndex(scene.snaps, scene.extents);
+    V.hidden = new Set(d.hidden || scene.layers.filter(l => l.off || l.frozen).map(l => l.name));
+    V.pending = []; V.sel = null; V.cursor = null; setTool('pan');
+    $('ttl').textContent = d.name;
+    hideBusy(); resize();
+    if (d.view && d.view.s > 0) { V.cx = d.view.cx; V.cy = d.view.cy; V.s = d.view.s; } else fit();
+    redraw(true);
+    try { history.pushState({ v: 1 }, ''); } catch (e) {}
+    const shown = scene.chunks.length + scene.texts.length;
+    if (!shown) toast('ไม่พบเส้นใน Model space แบบนี้อาจวาดไว้ใน Layout', 5000);
+    else if (Object.keys(scene.skipped).length) toast('บางอย่างแสดงไม่ได้ ดูในปุ่ม ⓘ', 3000);
+    renderLibrary();
+  } catch (err) {
+    hideBusy(); closeViewer(); toast(errText(err.message || String(err)), 6000);
+  }
+}
+function closeViewer() {
+  saveView();
+  $('viewer').hidden = true; $('home').hidden = false;
+  V.scene = null; V.R = null; V.snap = null; V.doc = null;
+  renderLibrary();
+}
+$('back').onclick = () => { if (history.state && history.state.v) history.back(); else closeViewer(); };
+addEventListener('popstate', () => { if (!$('viewer').hidden) closeViewer(); });
+let saveT;
+function saveView() { const d = V.doc; if (!d) return; d.view = { cx: V.cx, cy: V.cy, s: V.s }; d.hidden = [...V.hidden]; Store.putDoc(d); }
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveView, 800); }
+
+function resize() {
+  const r = cv.getBoundingClientRect(); const W = Math.max(1, r.width), H = Math.max(1, r.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (W !== V.W || H !== V.H || dpr !== V.dpr) {
+    // keep the centre when rotating the phone
+    V.W = W; V.H = H; V.dpr = dpr;
+    cv.width = base.width = Math.round(W * dpr); cv.height = base.height = Math.round(H * dpr);
+    V.needBase = true; redraw();
+  }
+}
+addEventListener('resize', () => { if (!$('viewer').hidden) resize(); });
+function fit() {
+  const e = V.scene.extents, pad = 0.9;
+  const ew = Math.max(e[2] - e[0], 1e-9), eh = Math.max(e[3] - e[1], 1e-9);
+  V.s = Math.min(V.W / ew, (V.H - 140) / eh) * pad; V.cx = (e[0] + e[2]) / 2; V.cy = (e[1] + e[3]) / 2;
+  V.needBase = true;
+}
+$('bFit').onclick = () => { fit(); redraw(true); saveSoon(); };
+$('bBg').onclick = () => { V.light = !V.light; lsSet('dwg.light', V.light); redraw(true); };
+
+const w2s = (x, y) => ({ x: V.W / 2 + (x - V.cx) * V.s, y: V.H / 2 - (y - V.cy) * V.s });
+const s2w = (x, y) => ({ x: V.cx + (x - V.W / 2) / V.s, y: V.cy - (y - V.H / 2) / V.s });
+
+/* ---------------- drawing loop ---------------- */
+let raf = 0;
+function redraw(full) { if (full) V.needBase = true; if (!raf) raf = requestAnimationFrame(frame); }
+function frame() {
+  raf = 0; if (!V.R) return;
+  document.body.classList.toggle('light', V.light);
+  const view = { cx: V.cx, cy: V.cy, s: V.s, W: V.W, H: V.H, dpr: V.dpr };
+  const opt = { light: V.light, hidden: V.hidden };
+  if (V.needBase) {
+    const slow = V.R.lastMs > 28;
+    if (V.gesturing && slow && V.baseView) {
+      blitTransformed();
+      clearTimeout(V.idleT); V.idleT = setTimeout(() => { V.gesturing = false; redraw(true); }, 160);
+    } else {
+      V.R.draw(bctx, view, { ...opt, fast: V.gesturing && slow });
+      V.baseView = { ...view }; V.needBase = false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0);
+      if (V.gesturing) { clearTimeout(V.idleT); V.idleT = setTimeout(() => { V.gesturing = false; redraw(true); }, 160); }
+    }
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); }
+  drawOverlay();
+  readout();
+}
+function blitTransformed() {
+  const b = V.baseView, k = V.s / b.s;
+  const dx = (V.W / 2) * (1 - k) + (b.cx - V.cx) * V.s, dy = (V.H / 2) * (1 - k) - (b.cy - V.cy) * V.s;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = V.light ? '#ffffff' : '#0d1117'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(base, 0, 0, base.width, base.height, dx * V.dpr, dy * V.dpr, base.width * k, base.height * k);
+}
+
+/* ---------------- marks overlay ---------------- */
+const MARK = '#ff2d78';
+const liveMarks = () => Object.values(V.doc?.marks || {}).filter(m => !m.del).sort((a, b) => a.c - b.c);
+function pill(x, y, text, opt = {}) {
+  ctx.font = (opt.size || 13) + 'px ' + FONT;
+  const w = ctx.measureText(text).width + 14, h = (opt.size || 13) + 10;
+  ctx.fillStyle = opt.bg || MARK; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, 7) : ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
+  return { x: x - w / 2, y: y - h / 2, w, h };
+}
+let hitBoxes = [];
+function drawOverlay() {
+  const u = V.doc?.unit ?? 0;
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  hitBoxes = [];
+  let ni = 0;
+  for (const m of liveMarks()) {
+    const sel = V.sel === m.id;
+    const pts = m.pts.map(p => w2s(p.x, p.y));
+    if (m.k === 'n') {
+      ni++; const p = pts[0];
+      ctx.fillStyle = MARK; ctx.beginPath(); ctx.arc(p.x, p.y - 14, 11, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 6, p.y - 8); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + 6, p.y - 8); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(ni), p.x, p.y - 14);
+      if (m.text) { const t = m.text.length > 26 ? m.text.slice(0, 25) + '…' : m.text; ctx.font = '13px ' + FONT; const w = ctx.measureText(t).width; const b = pill(p.x + 16 + w / 2 + 7, p.y - 14, t, { bg: sel ? MARK : 'rgba(20,24,30,.85)' }); hitBoxes.push({ id: m.id, ...b }); }
+      hitBoxes.push({ id: m.id, x: p.x - 14, y: p.y - 30, w: 28, h: 32 });
+      continue;
+    }
+    ctx.strokeStyle = MARK; ctx.lineWidth = sel ? 3.5 : 2.2;
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (m.k === 'a') ctx.closePath();
+    if (m.k === 'a') { ctx.fillStyle = 'rgba(255,45,120,.16)'; ctx.fill(); }
+    ctx.stroke();
+    ctx.fillStyle = MARK; for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    let lx, ly, label;
+    if (m.k === 'd') { lx = (pts[0].x + pts[1].x) / 2; ly = (pts[0].y + pts[1].y) / 2 - 14; label = fDist(Math.hypot(m.pts[1].x - m.pts[0].x, m.pts[1].y - m.pts[0].y), u).main; }
+    else { lx = pts.reduce((a, p) => a + p.x, 0) / pts.length; ly = pts.reduce((a, p) => a + p.y, 0) / pts.length; label = fArea(polyArea(m.pts), u).main; }
+    hitBoxes.push({ id: m.id, ...pill(lx, ly, label, { bg: sel ? '#b3004a' : MARK }) });
+  }
+  // in-progress measuring
+  const P = V.pending.map(p => w2s(p.x, p.y)), C = V.cursor ? w2s(V.cursor.x, V.cursor.y) : null;
+  if (P.length) {
+    ctx.strokeStyle = MARK; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (C) ctx.lineTo(C.x, C.y);
+    if (V.tool === 'area' && P.length > 1 && C) ctx.lineTo(P[0].x, P[0].y);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = MARK; for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (C && V.tool !== 'pan') {
+    const sn = V.cursorSnap;
+    ctx.strokeStyle = V.light ? '#000' : '#fff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(C.x - 22, C.y); ctx.lineTo(C.x - 5, C.y); ctx.moveTo(C.x + 5, C.y); ctx.lineTo(C.x + 22, C.y); ctx.moveTo(C.x, C.y - 22); ctx.lineTo(C.x, C.y - 5); ctx.moveTo(C.x, C.y + 5); ctx.lineTo(C.x, C.y + 22); ctx.stroke();
+    if (sn) {
+      ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2;
+      if (sn.t === 3) { ctx.beginPath(); ctx.arc(C.x, C.y, 8, 0, Math.PI * 2); ctx.stroke(); }
+      else if (sn.t === 2) { ctx.beginPath(); ctx.moveTo(C.x, C.y - 9); ctx.lineTo(C.x + 9, C.y + 7); ctx.lineTo(C.x - 9, C.y + 7); ctx.closePath(); ctx.stroke(); }
+      else ctx.strokeRect(C.x - 7, C.y - 7, 14, 14);
+      pill(C.x, C.y + 30, ({ 1: 'ปลายเส้น', 2: 'กึ่งกลาง', 3: 'จุดศูนย์กลาง', 4: 'จุด' })[sn.t] || 'จุด', { bg: 'rgba(0,0,0,.7)', size: 11 });
+    }
+    if (V.aimTouch && V.finger) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(V.finger.x, V.finger.y); ctx.lineTo(C.x, C.y + 6); ctx.stroke(); ctx.setLineDash([]); }
+  }
+}
+
+/* ---------------- readout & hints ---------------- */
+function hint(t) { const h = $('hint'); h.textContent = t || ''; h.hidden = !t; }
+function readout() {
+  const r = $('read'), u = V.doc?.unit ?? 0;
+  let html = '';
+  const sel = V.sel && V.doc?.marks?.[V.sel];
+  if (V.tool === 'dist' && V.pending.length === 1 && V.cursor) {
+    const a = V.pending[0], b = V.cursor, d = Math.hypot(b.x - a.x, b.y - a.y), f = fDist(d, u);
+    html = `<div class="val">${esc(f.main)}</div><div class="sub">${esc(f.sub)} · Δx ${esc(fDist(Math.abs(b.x - a.x), u).main)} · Δy ${esc(fDist(Math.abs(b.y - a.y), u).main)} · ${fmtN(angDeg(a, b), 1)}°</div><div class="acts"><button data-r="cancel">ยกเลิก</button></div>`;
+  } else if (V.tool === 'area' && V.pending.length) {
+    const pts = V.cursor ? [...V.pending, V.cursor] : V.pending;
+    const a = fArea(polyArea(pts), u), L = fDist(polyLen(pts, true), u);
+    html = `<div class="val">${esc(a.main)}</div><div class="sub">${esc(a.sub)} · เส้นรอบรูป ${esc(L.main)} · ${V.pending.length} จุด</div><div class="acts"><button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button>${V.pending.length >= 3 ? '<button class="p" data-r="close">ปิดรูปและบันทึก</button>' : ''}</div>`;
+  } else if (sel) {
+    let main = '', sub = '';
+    if (sel.k === 'd') { const [a, b] = sel.pts, f = fDist(Math.hypot(b.x - a.x, b.y - a.y), u); main = f.main; sub = `${f.sub} · Δx ${fDist(Math.abs(b.x - a.x), u).main} · Δy ${fDist(Math.abs(b.y - a.y), u).main} · ${fmtN(angDeg(a, b), 1)}°`; }
+    else if (sel.k === 'a') { const f = fArea(polyArea(sel.pts), u); main = f.main; sub = `${f.sub} · เส้นรอบรูป ${fDist(polyLen(sel.pts, true), u).main}`; }
+    else { main = 'โน้ต'; sub = sel.text || ''; }
+    html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
+  }
+  r.innerHTML = html; r.hidden = !html;
+  if (V.tool === 'dist' && !V.pending.length) hint(V.aimTouch === false ? 'คลิกจุดแรก ระบบจะดูดเข้าปลายเส้นให้' : 'แตะค้างแล้วลากเล็ง จุดเล็งอยู่เหนือนิ้ว ยกนิ้วเพื่อวาง');
+  else if (V.tool === 'dist') hint('วางจุดที่สอง');
+  else if (V.tool === 'area') hint(V.pending.length < 3 ? 'วางมุมของพื้นที่ทีละจุด' : 'วางจุดต่อ หรือกดปิดรูป');
+  else if (V.tool === 'note') hint('แตะตรงที่จะปักโน้ต');
+  else hint('');
+}
+$('read').addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.r; if (!a) return;
+  if (a === 'cancel') V.pending = [];
+  else if (a === 'undo') V.pending.pop();
+  else if (a === 'close') { addMark('a', V.pending.slice()); V.pending = []; }
+  else if (a === 'del' && V.sel) { delMark(V.sel); V.sel = null; }
+  else if (a === 'desel') V.sel = null;
+  else if (a === 'edit') editNote(V.sel);
+  redraw();
+});
+
+/* ---------------- marks data ---------------- */
+function addMark(k, pts, text) {
+  const m = { id: uid(), k, pts: pts.map(p => ({ x: +p.x, y: +p.y })), at: now(), c: now() };
+  if (text != null) m.text = text;
+  V.doc.marks ||= {}; V.doc.marks[m.id] = m; touchDoc(V.doc);
+  V.sel = m.id; return m;
+}
+function delMark(id) { const m = V.doc.marks[id]; if (!m) return; V.doc.marks[id] = { id, del: true, at: now(), c: m.c }; touchDoc(V.doc); }
+function touchDoc(d) { d.updatedAt = now(); Store.putDoc(d); Sync.dirty(d.id); renderLibraryLater(); }
+let libT; function renderLibraryLater() { clearTimeout(libT); libT = setTimeout(renderLibrary, 400); }
+
+/* ---------------- tools ---------------- */
+function setTool(t) {
+  V.tool = t; V.pending = []; V.cursor = null; V.cursorSnap = null;
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  redraw();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+function snapAt(sx, sy) {
+  const w = s2w(sx, sy);
+  const sn = V.snap ? V.snap.near(w.x, w.y, 18 / V.s) : null;
+  // also snap to own measure points
+  let best = sn, bd = sn ? Math.hypot(sn.x - w.x, sn.y - w.y) : Infinity;
+  for (const p of V.pending) { const d = Math.hypot(p.x - w.x, p.y - w.y); if (d < 18 / V.s && d < bd) { bd = d; best = { x: p.x, y: p.y, t: 1 }; } }
+  return best ? { p: { x: best.x, y: best.y }, sn: best } : { p: w, sn: null };
+}
+function aimAt(sx, sy, touch) {
+  V.aimTouch = touch;
+  const ax = sx, ay = touch ? Math.max(8, sy - 78) : sy;
+  V.finger = touch ? { x: sx, y: sy } : null;
+  const r = snapAt(ax, ay); V.cursor = r.p; V.cursorSnap = r.sn; redraw();
+}
+function commitPoint() {
+  const p = V.cursor; if (!p) return;
+  if (V.tool === 'dist') {
+    V.pending.push(p);
+    if (V.pending.length === 2) { addMark('d', V.pending); V.pending = []; if (navigator.vibrate) navigator.vibrate(10); }
+  } else if (V.tool === 'area') {
+    if (V.pending.length >= 3) { const f = w2s(V.pending[0].x, V.pending[0].y), c = w2s(p.x, p.y); if (Math.hypot(f.x - c.x, f.y - c.y) < 16) { addMark('a', V.pending); V.pending = []; V.cursor = null; redraw(); return; } }
+    V.pending.push(p);
+  } else if (V.tool === 'note') { noteAt = p; editNote(null); }
+  V.cursor = V.aimTouch ? null : V.cursor; V.finger = null;
+  redraw();
+}
+
+/* ---------------- notes ---------------- */
+let noteAt = null, noteId = null;
+function editNote(id) {
+  noteId = id; const m = id && V.doc.marks[id];
+  $('nText').value = m ? m.text || '' : ''; $('nDel').hidden = !m;
+  openSheet('dNote'); setTimeout(() => $('nText').focus(), 50);
+}
+$('nSave').onclick = () => {
+  const t = $('nText').value.trim();
+  if (noteId) { const m = V.doc.marks[noteId]; if (m) { m.text = t; m.at = now(); touchDoc(V.doc); } }
+  else if (noteAt) { addMark('n', [noteAt], t); setTool('pan'); }
+  noteAt = null; $('dNote').close(); redraw();
+};
+$('nDel').onclick = () => { if (noteId) delMark(noteId); V.sel = null; $('dNote').close(); redraw(); };
+
+/* ---------------- gestures ---------------- */
+const ptrs = new Map();
+let pinch = null, drag = null, lastTap = 0;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t0: now(), type: e.pointerType });
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, s0: V.s, w0: s2w((a.x + b.x) / 2, (a.y + b.y) / 2) };
+    drag = null; V.cursor = null; V.finger = null; V.gesturing = true; redraw();
+    return;
+  }
+  if (ptrs.size > 2) return;
+  const measuring = V.tool !== 'pan';
+  drag = { x: e.offsetX, y: e.offsetY, moved: false, aim: measuring, touch: e.pointerType !== 'mouse', cx: V.cx, cy: V.cy };
+  if (measuring && e.pointerType !== 'mouse') aimAt(e.offsetX, e.offsetY, true);
+});
+cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { if (e.pointerType === 'mouse' && V.tool !== 'pan' && V.R) aimAt(e.offsetX, e.offsetY, false); return; }
+  p.x = e.offsetX; p.y = e.offsetY;
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    V.s = clampS(pinch.s0 * d / pinch.d0);
+    V.cx = pinch.w0.x - (m.x - V.W / 2) / V.s; V.cy = pinch.w0.y + (m.y - V.H / 2) / V.s;
+    V.gesturing = true; redraw(true); return;
+  }
+  if (!drag) return;
+  if (Math.hypot(e.offsetX - p.x0, e.offsetY - p.y0) > 6) drag.moved = true;
+  if (drag.aim && drag.touch) { aimAt(e.offsetX, e.offsetY, true); return; }
+  if (drag.aim && !drag.touch) { if (drag.moved) { V.cx = drag.cx - (e.offsetX - p.x0) / V.s; V.cy = drag.cy + (e.offsetY - p.y0) / V.s; V.gesturing = true; redraw(true); } else aimAt(e.offsetX, e.offsetY, false); return; }
+  V.cx = drag.cx - (e.offsetX - p.x0) / V.s; V.cy = drag.cy + (e.offsetY - p.y0) / V.s;
+  V.gesturing = true; redraw(true);
+});
+function endPtr(e, cancelled) {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) { pinch = null; drag = null; ptrs.forEach(q => { q.x0 = q.x; q.y0 = q.y; }); saveSoon(); } return; }
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (cancelled) { V.cursor = null; V.finger = null; redraw(); return; }
+  if (d.aim) {
+    if (d.touch || !d.moved) { if (!d.touch) aimAt(e.offsetX, e.offsetY, false); commitPoint(); }
+    else saveSoon();
+    return;
+  }
+  if (d.moved) { saveSoon(); return; }
+  // a tap in pan mode
+  const hit = hitBoxes.find(b => e.offsetX >= b.x - 6 && e.offsetX <= b.x + b.w + 6 && e.offsetY >= b.y - 6 && e.offsetY <= b.y + b.h + 6);
+  if (hit) { const m = V.doc.marks[hit.id]; if (m && m.k === 'n' && V.sel === hit.id) editNote(hit.id); V.sel = hit.id; redraw(); return; }
+  if (V.sel) { V.sel = null; redraw(); }
+  if (now() - lastTap < 320) { zoomAt(e.offsetX, e.offsetY, 2.2); lastTap = 0; } else lastTap = now();
+}
+cv.addEventListener('pointerup', e => endPtr(e, false));
+cv.addEventListener('pointercancel', e => endPtr(e, true));
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size && V.tool !== 'pan') { V.cursor = null; redraw(); } });
+cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)); zoomAt(e.offsetX, e.offsetY, k); }, { passive: false });
+function clampS(s) { const e = V.scene.extents, span = Math.max(e[2] - e[0], e[3] - e[1], 1e-9); return Math.min(Math.max(s, 0.02 * V.W / span), 1e5 * V.W / span); }
+function zoomAt(sx, sy, k) { const w = s2w(sx, sy); V.s = clampS(V.s * k); V.cx = w.x - (sx - V.W / 2) / V.s; V.cy = w.y + (sy - V.H / 2) / V.s; V.gesturing = true; redraw(true); saveSoon(); }
+document.addEventListener('gesturestart', e => e.preventDefault()); // stop iOS page zoom
+addEventListener('keydown', e => {
+  if ($('viewer').hidden || e.target.closest('input,textarea,select')) return;
+  if (e.key === 'Escape') { V.pending = []; V.sel = null; setTool('pan'); }
+  else if (e.key === 'f') { fit(); redraw(true); }
+  else if (e.key === '+' || e.key === '=') zoomAt(V.W / 2, V.H / 2, 1.5);
+  else if (e.key === '-') zoomAt(V.W / 2, V.H / 2, 1 / 1.5);
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && V.sel) { delMark(V.sel); V.sel = null; redraw(); }
+});
+
+/* ---------------- sheets ---------------- */
+document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(); });
+// the tap that opens a sheet is followed by a click on the same spot: ignore backdrop taps for a moment
+function openSheet(id) { const d = $(id); d._at = now(); d.showModal(); }
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && now() - (d._at || 0) > 450) d.close(); }));
+$('bLayers').onclick = () => { $('lq').value = ''; layerList(); openSheet('dLayers'); };
+$('lq').oninput = layerList;
+function layerList() {
+  const q = $('lq').value.trim().toLowerCase();
+  const ls = V.scene.layers.filter(l => l.count > 0 || !q).filter(l => !q || l.name.toLowerCase().includes(q));
+  $('lList').innerHTML = ls.map(l => `<div class="lay ${V.hidden.has(l.name) ? '' : 'on'}" data-l="${esc(l.name)}" role="switch" aria-checked="${!V.hidden.has(l.name)}" tabindex="0"><span class="sw" style="background:${esc(l.color)}"></span><span class="n">${esc(l.name)}</span><span class="c">${l.count ? l.count.toLocaleString() : 'ว่าง'}${l.frozen ? ' · frozen' : ''}</span><span class="tg"></span></div>`).join('') || '<p class="note">ไม่พบเลเยอร์</p>';
+}
+$('lList').addEventListener('click', e => { const r = e.target.closest('.lay'); if (!r) return; const n = r.dataset.l; V.hidden.has(n) ? V.hidden.delete(n) : V.hidden.add(n); layerList(); redraw(true); saveSoon(); });
+$('lList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+$('lAll').onclick = () => { V.hidden.clear(); layerList(); redraw(true); saveSoon(); };
+$('lNone').onclick = () => { V.scene.layers.forEach(l => V.hidden.add(l.name)); layerList(); redraw(true); saveSoon(); };
+
+$('bMarks').onclick = () => { marksList(); openSheet('dMarks'); };
+function markText(m, i, u) {
+  if (m.k === 'd') { const [a, b] = m.pts, f = fDist(Math.hypot(b.x - a.x, b.y - a.y), u); return { k: 'ระยะ', main: f.main, sub: f.sub }; }
+  if (m.k === 'a') { const f = fArea(polyArea(m.pts), u); return { k: 'พื้นที่', main: f.main, sub: 'เส้นรอบรูป ' + fDist(polyLen(m.pts, true), u).main }; }
+  return { k: 'โน้ต', main: 'โน้ต ' + i, sub: m.text || '' };
+}
+function marksList() {
+  const u = V.doc.unit ?? 0; let ni = 0;
+  const ms = liveMarks();
+  $('mList').innerHTML = ms.map(m => { const t = markText(m, m.k === 'n' ? ++ni : 0, u); return `<div class="mk" data-id="${m.id}"><span class="k">${m.k === 'd' ? '↔' : m.k === 'a' ? '▱' : '•'}</span><span class="t"><b>${esc(t.main)}</b><span>${esc(t.sub)}</span></span><button data-a="go">ดู</button><button data-a="del">ลบ</button></div>`; }).join('') || '<p class="note">ยังไม่มีระยะหรือโน้ต ใช้ปุ่มวัดระยะด้านล่าง</p>';
+  $('mNote').textContent = Sync.user ? 'รายการนี้ซิงก์กับเครื่องอื่นที่ล็อกอินบัญชีเดียวกัน' : '';
+}
+$('mList').addEventListener('click', e => {
+  const r = e.target.closest('.mk'); const a = e.target.closest('button')?.dataset.a; if (!r || !a) return;
+  const m = V.doc.marks[r.dataset.id];
+  if (a === 'del') { delMark(m.id); marksList(); redraw(); return; }
+  const xs = m.pts.map(p => p.x), ys = m.pts.map(p => p.y);
+  const w = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  V.cx = (Math.max(...xs) + Math.min(...xs)) / 2; V.cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  if (w > 0) V.s = clampS(Math.min(V.W, V.H) * 0.55 / w); V.sel = m.id; $('dMarks').close(); redraw(true); saveSoon();
+});
+$('mCopy').onclick = async () => {
+  const u = V.doc.unit ?? 0; let ni = 0;
+  const lines = [V.doc.name, ...liveMarks().map(m => { const t = markText(m, m.k === 'n' ? ++ni : 0, u); return `${t.k}: ${t.main}${t.sub ? ' (' + t.sub + ')' : ''}`; })];
+  try { await navigator.clipboard.writeText(lines.join('\n')); toast('คัดลอกรายการแล้ว วางในไลน์หรือ Excel ได้'); } catch (e) { toast('คัดลอกไม่ได้ในหน้านี้'); }
+};
+
+$('bInfo').onclick = () => {
+  const s = V.scene, d = V.doc;
+  const cnt = Object.entries(s.counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(', ');
+  const kv = [['ไฟล์', d.name], ['ขนาด', fmtSize(d.size)], ['รุ่นไฟล์', verName(s.version)], ['หน่วยในไฟล์', unitOf(s.units).l + (s.units ? '' : ' (ไฟล์ไม่ได้ระบุ)')], ['ตัวอ่านไฟล์', s.engine || '—'], ['อ่านไฟล์', (s.ms?.parse ?? '?') + ' ms + เตรียมภาพ ' + (s.ms?.scene ?? '?') + ' ms'], ['วัตถุ', cnt]];
+  $('iKv').innerHTML = kv.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  $('iUnit').value = String(d.unit ?? 0); if ($('iUnit').value === '' ) $('iUnit').value = '0';
+  const sk = Object.entries(s.skipped).map(([k, v]) => `${k} ${v}`).join(', ');
+  $('iSkip').textContent = (sk ? 'ยังแสดงไม่ได้: ' + sk + '. ' : '') + 'แสดงเฉพาะ Model space ฟอนต์ SHX ใช้ฟอนต์เครื่องแทน ความกว้างตัวอักษรจึงต่างจาก AutoCAD เล็กน้อย' + (s.capped ? ' ไฟล์ใหญ่มาก แสดงไม่ครบทุกเส้น' : '');
+  $('iCloudRow').classList.toggle('on', !!d.cloudFile); $('iCloudRow').setAttribute('aria-checked', String(!!d.cloudFile));
+  $('iCloudRow').hidden = !Sync.available;
+  openSheet('dInfo');
+};
+const VERS = { AC1012: 'R13', AC1014: 'R14', AC1015: '2000', AC1018: '2004', AC1021: '2007', AC1024: '2010', AC1027: '2013', AC1032: '2018' };
+const verName = v => v === 'DXF' ? 'DXF' : (VERS[v] ? 'AutoCAD ' + VERS[v] + ' (' + v + ')' : v || '—');
+$('iUnit').onchange = () => { V.doc.unit = +$('iUnit').value; touchDoc(V.doc); redraw(); };
+const toggleCloud = () => { const d = V.doc; d.cloudFile = !d.cloudFile; touchDoc(d); $('iCloudRow').classList.toggle('on', d.cloudFile); $('iCloudRow').setAttribute('aria-checked', String(d.cloudFile)); if (d.cloudFile && !Sync.user) toast('ล็อกอินในหน้าซิงก์ก่อน ไฟล์จะขึ้น cloud ให้เอง'); };
+$('iCloudRow').onclick = toggleCloud; $('iCloudRow').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCloud(); } };
+
+/* ---------------- Firestore sync (PC ↔ iPhone) ---------------- */
+const Sync = (() => {
+  const PRESET = { apiKey: 'AIzaSyD6XWBGz-Ad9YLR9TZzimo-L1K63s02XN8', authDomain: 'area-lab.firebaseapp.com', projectId: 'area-lab', storageBucket: 'area-lab.firebasestorage.app', messagingSenderId: '799760215383', appId: '1:799760215383:web:ec5bd47efd7272b3aaa212' };
+  const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const PART = 700000; // base64 characters per Firestore document (limit is 1 MiB)
+  const S = { state: IN_ARTIFACT ? 'na' : 'off', user: null, err: '', last: lsGet('dwg.last', 0), fs: null, auth: null, unsub: null, busy: 0, first: true, dirty: new Set(lsGet('dwg.dirty', [])), timer: 0 };
+  const cfg = () => lsGet('dwg.fb', null) || PRESET;
+  const HINT = { 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', unavailable: 'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', load: 'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
+  const fail = e => { S.state = 'sick'; S.err = (HINT[e && e.code] || 'ซิงก์ไม่สำเร็จ') + '\n[' + ((e && e.code) || 'error') + '] ' + ((e && e.message) || e); ui(); };
+  const ok = () => { S.last = now(); lsSet('dwg.last', S.last); if (!S.busy) { S.state = 'ok'; S.err = ''; } ui(); };
+  const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
+  const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej({ code: 'load', message: src }); document.head.appendChild(e); });
+  const col = n => S.fs.collection('users').doc(S.user.uid).collection(n);
+  const clean = o => JSON.parse(JSON.stringify(o));
+  const cloudOf = d => clean({ id: d.id, name: d.name, size: d.size, addedAt: d.addedAt, updatedAt: d.updatedAt, unit: d.unit ?? null, marks: d.marks || {}, cloudFile: !!d.cloudFile });
+  const wantsFile = d => d.cloudFile || lsGet('dwg.autoFile', false);
+
+  async function init() {
+    if (IN_ARTIFACT) { ui(); return; }
+    try {
+      if (!window.firebase) { await loadJs(FB + 'firebase-app-compat.js'); await loadJs(FB + 'firebase-auth-compat.js'); await loadJs(FB + 'firebase-firestore-compat.js'); }
+      if (!firebase.apps.length) firebase.initializeApp(cfg());
+      S.auth = firebase.auth(); S.fs = firebase.firestore();
+      S.auth.getRedirectResult().catch(fail);
+      S.auth.onAuthStateChanged(u => {
+        if (S.unsub) { S.unsub(); S.unsub = null; }
+        S.user = u; S.first = true;
+        if (!u) { S.state = 'signedout'; ui(); return; }
+        S.state = 'sending'; ui();
+        S.unsub = col('dwgDocs').onSnapshot(snap => { merge(snap.docs.map(x => x.data())); ok(); }, fail);
+      });
+    } catch (e) { fail(e); }
+  }
+  async function merge(remote) {
+    const seen = new Set();
+    let changed = false;
+    for (const r of remote) {
+      if (!r || !r.id) continue; seen.add(r.id);
+      const l = docs.get(r.id);
+      if (r.deleted) { if (l && (l.updatedAt || 0) <= (r.updatedAt || 0)) { docs.delete(r.id); blobIds.delete(r.id); await Store.delDoc(r.id); changed = true; } continue; }
+      const d = l || { id: r.id, name: r.name, size: r.size, addedAt: r.addedAt, marks: {}, unit: r.unit };
+      d.marks ||= {};
+      let mine = !l;
+      for (const [k, m] of Object.entries(r.marks || {})) { const x = d.marks[k]; if (!x || (m.at || 0) > (x.at || 0)) { d.marks[k] = m; mine = true; } }
+      let push = false;
+      for (const [k, x] of Object.entries(d.marks)) { const m = (r.marks || {})[k]; if (!m || (x.at || 0) > (m.at || 0)) push = true; }
+      if ((r.updatedAt || 0) > (d.updatedAt || 0)) { if (r.unit != null) d.unit = r.unit; d.cloudFile = !!r.cloudFile; d.name = r.name || d.name; }
+      d.hasFile = !!r.hasFile; d.fileSig = r.fileSig; d.parts = r.parts; d.enc = r.enc;
+      d.updatedAt = Math.max(d.updatedAt || 0, r.updatedAt || 0);
+      if (wantsFile(d) && blobIds.has(d.id) && r.fileSig !== d.id) push = true;
+      if (mine || !l) { docs.set(d.id, d); await Store.putDoc(d); changed = true; }
+      if (push) S.dirty.add(d.id);
+      if (V.doc && V.doc.id === d.id) { V.doc = d; redraw(); }
+    }
+    if (S.first) { for (const d of docs.values()) if (!seen.has(d.id) && !d.deleted) S.dirty.add(d.id); S.first = false; }
+    lsSet('dwg.dirty', [...S.dirty]);
+    if (changed) renderLibrary();
+    if (S.dirty.size) kick(800);
+  }
+  function kick(ms = 2500) { clearTimeout(S.timer); S.timer = setTimeout(flush, ms); }
+  async function flush() {
+    if (!S.user || !S.fs) return;
+    const bad = [];
+    for (const id of [...S.dirty]) { const d = docs.get(id); if (!d) { S.dirty.delete(id); continue; } const r = await push(d); if (r === true) S.dirty.delete(id); else bad.push(d.name + ': ' + r); }
+    lsSet('dwg.dirty', [...S.dirty]);
+    if (bad.length) { S.state = 'sick'; S.err = 'ส่งไม่สำเร็จ ' + bad.length + ' ไฟล์\n' + bad.join('\n'); ui(); }
+    return bad;
+  }
+  async function push(d, force) {
+    S.busy++; S.state = 'sending'; ui();
+    try {
+      const out = cloudOf(d);
+      if (wantsFile(d) && blobIds.has(d.id) && (force || d.fileSig !== d.id)) {
+        const up = await uploadFile(d); Object.assign(out, up); Object.assign(d, up); await Store.putDoc(d);
+      }
+      await TO(col('dwgDocs').doc(d.id).set(out, { merge: true }));
+      S.busy--; ok(); return true;
+    } catch (e) { S.busy--; fail(e); return '[' + (e.code || 'error') + '] ' + (e.message || e); }
+  }
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  async function gz(u8, dir) {
+    const S2 = dir ? self.CompressionStream : self.DecompressionStream; if (!S2) return null;
+    const st = new Blob([u8]).stream().pipeThrough(new S2('gzip')); return new Uint8Array(await new Response(st).arrayBuffer());
+  }
+  async function uploadFile(d) {
+    const buf = new Uint8Array(await Store.getBlob(d.id));
+    const z = await gz(buf, true).catch(() => null);
+    const enc = z && z.length < buf.length ? 'gzip' : 'raw';
+    const s = b64(enc === 'gzip' ? z : buf);
+    const n = Math.ceil(s.length / PART);
+    if (n > 40) throw { code: 'too-big', message: 'ไฟล์ใหญ่เกิน ~20 MB หลังบีบอัด ไม่ส่งขึ้น cloud' };
+    for (let i = 0; i < n; i++) await TO(col('dwgParts').doc(d.id + '__' + i).set({ id: d.id, i, n, d: s.slice(i * PART, (i + 1) * PART), at: now() }));
+    return { hasFile: true, fileSig: d.id, parts: n, enc };
+  }
+  async function download(d) {
+    if (!S.user) throw new Error('ล็อกอินในหน้าซิงก์ก่อน แล้วค่อยโหลดไฟล์จาก cloud');
+    const parts = [];
+    for (let i = 0; i < d.parts; i++) { const x = await TO(col('dwgParts').doc(d.id + '__' + i).get()); if (!x.exists) throw new Error('ไฟล์บน cloud ไม่ครบ (ส่วนที่ ' + (i + 1) + ')'); parts.push(x.data().d); }
+    let u8 = unb64(parts.join(''));
+    if (d.enc === 'gzip') { const z = await gz(u8, false); if (!z) throw new Error('เครื่องนี้แตกไฟล์ gzip ไม่ได้ (ต้อง iOS 16.4 ขึ้นไป)'); u8 = z; }
+    ok();
+    return u8.buffer;
+  }
+  async function pushDelete(d) {
+    if (!S.user) { S.dirty.delete(d.id); return; }
+    try {
+      await TO(col('dwgDocs').doc(d.id).set({ id: d.id, deleted: true, updatedAt: d.updatedAt, marks: {} }));
+      for (let i = 0; i < (d.parts || 0); i++) await TO(col('dwgParts').doc(d.id + '__' + i).delete());
+      ok();
+    } catch (e) { fail(e); }
+  }
+  async function cloudList() {
+    const box = $('sCl'); box.textContent = 'กำลังอ่านจาก cloud…';
+    try {
+      const snap = await TO(col('dwgDocs').get()); ok();
+      const cl = {}; snap.docs.forEach(x => { const r = x.data(); if (r && r.id && !r.deleted) cl[r.id] = r; });
+      const ids = [...new Set([...[...docs.values()].filter(d => !d.deleted).map(d => d.id), ...Object.keys(cl)])];
+      const miss = [];
+      const rows = ids.map(id => {
+        const l = docs.get(id), c = cl[id]; const here = blobIds.has(id);
+        let st = 'ครบ';
+        if (!c) { st = 'ยังไม่ขึ้น'; miss.push(l); }
+        else if (l && (l.updatedAt || 0) > (c.updatedAt || 0)) { st = 'มีแก้ใหม่'; miss.push(l); }
+        else if (l && wantsFile(l) && here && c.fileSig !== id) { st = 'ไฟล์ยังไม่ขึ้น'; miss.push(l); }
+        const nm = Object.values((c || l).marks || {}).filter(m => !m.del).length;
+        return `<tr><td>${esc((l || c).name)}</td><td>${c ? (c.hasFile ? 'ไฟล์ + ' : '') + nm + ' จุด' : '—'}</td><td>${here ? 'มีไฟล์' : 'ไม่มีไฟล์'}</td><td>${st}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<div class="scroll"><table class="ct"><tr><th>ไฟล์</th><th>cloud</th><th>เครื่องนี้</th><th>สถานะ</th></tr>${rows || '<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'}</table></div>` + (miss.length ? `<div class="btns"><button class="p" id="sMiss">ส่งเฉพาะที่ขาด (${miss.length})</button></div>` : '');
+      if (miss.length) $('sMiss').onclick = async () => { for (const d of miss) await push(d); cloudList(); };
+    } catch (e) { fail(e); box.textContent = ''; }
+  }
+  function ui() {
+    const chip = $('syncChip'), m = { na: 'ซิงก์: ใช้ในแอปที่ติดตั้ง', off: 'ซิงก์: ปิด', signedout: 'ซิงก์: ยังไม่ล็อกอิน', ok: 'ซิงก์: Working', sending: 'ซิงก์: กำลังส่ง…', sick: 'ซิงก์: Sick' };
+    chip.dataset.s = S.state; chip.querySelector('span').textContent = m[S.state] || m.off;
+    if (!$('dSync').open) return;
+    $('sS').textContent = { na: 'หน้านี้เปิดอยู่ใน Claude จึงซิงก์ไม่ได้ เปิดจากลิงก์ GitHub Pages แล้วเพิ่มไปยังหน้าจอโฮมเพื่อซิงก์', off: 'ยังไม่ได้เชื่อม Firebase ข้อมูลอยู่ในเครื่องนี้เท่านั้น', signedout: 'ยังไม่ได้ล็อกอิน', ok: '🟢 Working', sending: 'กำลังติดต่อ cloud…', sick: '🔴 Sick' }[S.state];
+    $('sU').textContent = S.user ? (S.user.email || S.user.uid) : '—';
+    $('sL').textContent = S.last ? fmtDate(S.last) : 'ยังไม่เคยสำเร็จ';
+    $('sN').textContent = blobIds.size + ' ไฟล์, รอส่ง ' + S.dirty.size;
+    $('sE').textContent = S.state === 'sick' ? S.err : ''; $('sE').hidden = S.state !== 'sick';
+    $('sIn').hidden = IN_ARTIFACT || !!S.user; $('sOut').hidden = $('sAll').hidden = $('sList').hidden = !S.user;
+    $('sAuto').hidden = $('cfgBox').hidden = IN_ARTIFACT;
+    $('sAuto').classList.toggle('on', lsGet('dwg.autoFile', false));
+  }
+  $('syncChip').onclick = () => { $('sCl').innerHTML = ''; $('cfgT').value = JSON.stringify(cfg()); openSheet('dSync'); ui(); };
+  $('sIn').onclick = async () => {
+    if (!S.auth) { await init(); if (!S.auth) return; }
+    const p = new firebase.auth.GoogleAuthProvider();
+    try { await S.auth.signInWithPopup(p); } catch (e) { if (/popup|operation-not-supported/.test(e.code || '')) S.auth.signInWithRedirect(p); else fail(e); }
+  };
+  $('sOut').onclick = () => S.auth && S.auth.signOut();
+  $('sAll').onclick = async () => { const b = $('sAll'); b.disabled = true; let bad = []; for (const d of docs.values()) { if (d.deleted) continue; const r = await push(d, true); if (r !== true) bad.push(d.name + ': ' + r); } b.disabled = false; toast(bad.length ? 'ส่งไม่สำเร็จ ' + bad.length + ' ไฟล์ ดูรายละเอียดในหน้านี้' : 'ส่งขึ้น cloud ครบ ' + docs.size + ' ไฟล์'); if (bad.length) { S.state = 'sick'; S.err = bad.join('\n'); ui(); } };
+  $('sList').onclick = cloudList;
+  const autoT = () => { lsSet('dwg.autoFile', !lsGet('dwg.autoFile', false)); ui(); if (S.user) { docs.forEach(d => S.dirty.add(d.id)); kick(500); } };
+  $('sAuto').onclick = autoT; $('sAuto').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoT(); } };
+  $('cfgSave').onclick = () => {
+    const raw = $('cfgT').value;
+    if (/private_key|service_account/.test(raw)) { toast('นี่คือ service account key ห้ามใช้ในเว็บ ให้ไปลบ key นี้ใน Google Cloud IAM', 6000); return; }
+    try { const m = raw.match(/\{[\s\S]*\}/); const js = m[0].replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*\}/g, '}'); const c = JSON.parse(js); if (!c.apiKey || !c.projectId || !c.appId) throw 0; lsSet('dwg.fb', c); toast('บันทึกแล้ว กำลังโหลดใหม่'); setTimeout(() => location.reload(), 600); }
+    catch (e) { toast('อ่าน config ไม่ได้ ต้องมี apiKey, projectId, appId'); }
+  };
+  $('cfgReset').onclick = () => { try { localStorage.removeItem('dwg.fb'); } catch (e) {} location.reload(); };
+  addEventListener('online', () => { if (S.user) kick(500); });
+  return {
+    get user() { return S.user; }, get available() { return !IN_ARTIFACT; },
+    init, ui, download, pushDelete,
+    dirty(id) { S.dirty.add(id); lsSet('dwg.dirty', [...S.dirty]); if (S.user) kick(); },
+  };
+})();
+
+/* ---------------- start ---------------- */
+if (new URLSearchParams(location.search).has('test')) window.__V = V;
+loadLibrary().then(() => Sync.init());
+if (IN_ARTIFACT) $('foot').textContent += ' · หน้านี้เป็นตัวทดลอง ไฟล์ที่เปิดอาจไม่ถูกเก็บไว้หลังปิดหน้า';
+if (!IN_ARTIFACT && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
