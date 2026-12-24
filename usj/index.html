@@ -114,6 +114,21 @@ h2 span{color:var(--soft);font-size:16px}
 .star{flex:none;width:46px;height:46px;border:0;background:none;cursor:pointer}
 .star svg{width:25px;fill:none;stroke:var(--soft);stroke-width:1.8;vertical-align:middle}
 .star[aria-pressed=true] svg{fill:var(--sun);stroke:light-dark(#9a6c00,#ffcb2e)}
+.r{flex-wrap:wrap}
+.clip,.add{flex:none;width:44px;height:46px;display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--soft)}
+.clip svg,.add svg{width:26px;height:26px}
+.add svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.clip{color:var(--red)}.clip svg{fill:currentColor}
+.cl{flex-basis:100%;display:flex;align-items:center;gap:4px;margin-top:-8px;padding:0 0 6px 44px;font-size:14px;color:var(--soft)}
+.cl button{min-height:40px;padding:0 8px;border:0;background:none;color:light-dark(#5b3fb0,#c3aeff);font-weight:600;text-decoration:underline;cursor:pointer}
+#ed{padding:12px 4px 14px;border-bottom:1px solid var(--line)}
+#ed label{display:block;font-weight:600}
+#ed input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+#ed p{margin:6px 0 0;color:var(--red);font-size:14px}#ed p:empty{display:none}
+#ed div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#ed button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:10px;background:none;cursor:pointer}
+#ed button[type=submit]{background:var(--sun);color:var(--deep);border-color:var(--sun);font-weight:600}
+#ed #eddel{margin-left:auto;border-color:var(--red);color:var(--red)}
 .shut b{color:var(--soft);font-weight:400}.shut{padding:10px 4px}
 #none{padding:36px 0;text-align:center}
 footer{border-top:1px solid var(--line);padding-block:18px 90px;color:var(--soft);font-size:14px}
@@ -149,6 +164,7 @@ footer button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);bord
 #card div{flex:1 1 300px}#card b,#card small{display:block}#card small{color:var(--soft);font-size:14px}
 #card button,#zoom{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:10px;background:none;cursor:pointer}
 #card [aria-pressed=true]{background:var(--sun);color:var(--deep)}
+#card a{min-height:44px;padding:0 16px;border:1.5px solid var(--red);border-radius:10px;color:var(--red);display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
 .cap{font-size:14px;color:var(--soft)}.cap a{color:inherit}
 </style>
 <div class="w" id="mapbox" hidden>
@@ -214,11 +230,25 @@ const KEY='usj-checklist-v1';
 let tab='list',sel='',fit=false,rsrc='',fopt={src:'done',solo:false,busy:1,first:'',buf:10},st={},pass='',view='all',db=null,ready=false;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){st=s.st||{};pass=s.pass||'';view=s.view||'all';tab=['map','free'].includes(s.tab)?s.tab:'list';rsrc=s.rsrc||'';fopt={...fopt,...s.fopt}}}catch(e){}
 if(!PASS[pass])pass='';
+for(const k in st)if(st[k]?.link&&!clipUrl(st[k].link))st[k].link='';
 const VIEWS=[['all','ทั้งหมด'],['todo','ยังไม่เล่น'],['want','อยากเล่น'],['solo','Single Rider'],['solox','Single Rider นอก Express'],['exp','ใช้ Express'],['done','เล่นแล้ว']];
 if(!VIEWS.some(v=>v[0]===view))view='all';
 const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+const play='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10A3.5 3.5 0 0 1 20.5 7v10a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 17V7A3.5 3.5 0 0 1 7 3.5zm3 4.8v7.4l6-3.7z" fill-rule="evenodd"/></svg>';
+const clipIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10.5l4.5-2.5v8L16 13.5"/><path d="M9.5 9v6M6.5 12h6"/></svg>';
+// a pasted YouTube or TikTok link (share text with words around it is fine) -> clean https URL, else ''
+function clipUrl(t){
+  t=String(t||'').trim();const m=t.match(/https?:\/\/[^\s<>"'`]+/i)||t.match(/(?:^|\s)((?:www\.|m\.|vm\.|vt\.)?(?:youtube\.com|youtu\.be|tiktok\.com)\/[^\s<>"'`]*)/i);
+  if(!m)return '';
+  try{const u=new URL(/^https?:/i.test(m[m.length-1])?m[m.length-1]:'https://'+m[m.length-1]);
+    const h=u.hostname.toLowerCase();
+    if(!(h==='youtu.be'||h==='youtube.com'||h.endsWith('.youtube.com')||h==='tiktok.com'||h.endsWith('.tiktok.com')))return '';
+    u.protocol='https:';u.username=u.password='';return u.href}catch(e){return ''}
+}
+const clipKind=u=>/tiktok\.com$/.test(new URL(u).hostname)?'TikTok':'YouTube';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').innerHTML=VIEWS.map(v=>`<button data-v="${v[0]}">${v[1]}</button>`).join('');
-$('list').innerHTML=AREAS.map(([a,rs])=>`<section data-a="${a}"><h2>${a}<span></span></h2>${rs.map(([i,n,t])=>`<div class="r" id="r-${i}"><label><input type="checkbox" id="c-${i}" data-i="${i}"><span><b>${n}</b><small>${t}</small>${SOLO.has(i)?'<small class="solo">Single Rider</small>':''}<small class="x"></small></span></label><button class="star" data-s="${i}" aria-label="อยากเล่น ${n}">${star}</button></div>`).join('')}</section>`).join('')
+$('list').innerHTML=AREAS.map(([a,rs])=>`<section data-a="${a}"><h2>${a}<span></span></h2>${rs.map(([i,n,t])=>`<div class="r" id="r-${i}"><label><input type="checkbox" id="c-${i}" data-i="${i}"><span><b>${n}</b><small>${t}</small>${SOLO.has(i)?'<small class="solo">Single Rider</small>':''}<small class="x"></small></span></label><a class="clip" target="_blank" rel="noopener noreferrer" aria-label="ดูคลิป ${n}" hidden>${play}</a><button class="add" data-l="${i}" aria-label="ใส่ลิงก์คลิป ${n}">${clipIcon}</button><button class="star" data-s="${i}" aria-label="อยากเล่น ${n}">${star}</button><div class="cl" hidden><span></span><button data-e="${i}" aria-label="แก้ไขลิงก์คลิป ${n}">แก้ไขลิงก์</button></div></div>`).join('')}</section>`).join('')
 +`<section id="shut"><h2>ปิดในวันที่ไป</h2>${SHUT.map(s=>`<div class="r shut"><span><b>${s[0]}</b><small>${s[1]}</small></span></div>`).join('')}</section>`;
 
 const track=$('track'),len=track.getTotalLength();
@@ -328,9 +358,12 @@ function paint(){
       const pin=$('p-'+i);if(pin){pin.classList.toggle('on',!!s.done);pin.classList.toggle('want',!!s.want);pin.classList.toggle('sel',i===sel)}
       $('c-'+i).checked=!!s.done;row.classList.toggle('on',!!s.done);
       row.querySelector('.star').setAttribute('aria-pressed',!!s.want);
+      const L=s.link||'',a_=row.querySelector('.clip'),cl=row.querySelector('.cl');
+      a_.hidden=cl.hidden=!L;row.querySelector('.add').hidden=!!L;
+      if(L){a_.href=L;cl.firstElementChild.textContent='มีคลิป '+clipKind(L)}else a_.removeAttribute('href');
       x.textContent=ex[i]||'';x.hidden=!ex[i];
       const ok=(view==='all'||view==='todo'&&!s.done||view==='want'&&s.want||view==='done'&&s.done||view==='exp'&&ex[i]||view==='solo'&&SOLO.has(i)||view==='solox'&&pass&&SOLO.has(i)&&!ex[i])&&(!q||(n+' '+a).toLowerCase().includes(q));
-      row.hidden=!ok;pin?.classList.toggle('dim',!ok);if(ok){vis++;vis_.add(i)}
+      row.hidden=!ok;if(!ok&&ed===i)closeEd();pin?.classList.toggle('dim',!ok);if(ok){vis++;vis_.add(i)}
     }
     sec.hidden=!vis;sec.querySelector('h2 span').textContent=d+'/'+rs.length;done+=d;seen+=vis;
   }
@@ -343,7 +376,7 @@ function paint(){
   $('view').classList.toggle('fit',fit);$('zoom').textContent=fit?'ขยายดูชื่อ':'ดูทั้งสวน';
   if(tab==='map')drawRoute(vis_);if(tab==='free')drawFree();
   const f=INFO[sel],v=st[sel]||{};
-  $('card').innerHTML=f?`<div><b>${f[0]}</b><small>${f[2]} · ${f[1]}</small>${SOLO.has(sel)?'<small>มี Single Rider</small>':''}${ex[sel]?`<small>${ex[sel]}</small>`:''}</div><button id="cw" aria-pressed="${!!v.want}">อยากเล่น</button><button id="cd" aria-pressed="${!!v.done}">เล่นแล้ว</button>`:'<div>แตะหมุดเพื่อดูรายละเอียดหรือติ๊ก</div>';
+  $('card').innerHTML=f?`<div><b>${f[0]}</b><small>${f[2]} · ${f[1]}</small>${SOLO.has(sel)?'<small>มี Single Rider</small>':''}${ex[sel]?`<small>${ex[sel]}</small>`:''}</div>${v.link?`<a href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">ดูคลิป ${clipKind(v.link)}</a>`:''}<button id="cw" aria-pressed="${!!v.want}">อยากเล่น</button><button id="cd" aria-pressed="${!!v.done}">เล่นแล้ว</button>`:'<div>แตะหมุดเพื่อดูรายละเอียดหรือติ๊ก</div>';
   $('pass').value=pass;
   for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.v===view);
   const head=95+(len-150)*done/IDS.length;
@@ -355,7 +388,7 @@ $('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;undo&&undo()};
 
 // shared save: one document per ride, one write at a time each
 const dirty=new Set(),busy=new Set();
-const val=i=>i==='_pass'?{pass}:{done:!!st[i]?.done,want:!!st[i]?.want};
+const val=i=>i==='_pass'?{pass}:{done:!!st[i]?.done,want:!!st[i]?.want,link:st[i]?.link||''};
 async function push(i){
   dirty.add(i);if(!db||!ready||busy.has(i))return;
   busy.add(i);
@@ -365,7 +398,26 @@ async function push(i){
 }
 function change(i,p){st[i]={...(st[i]||{}),...p};keep();paint();push(i)}
 $('list').addEventListener('change',e=>{const i=e.target.dataset.i;if(i){const on=e.target.checked;change(i,{done:on});if(on&&view==='todo')toast('ติ๊กว่าเล่นแล้ว',()=>change(i,{done:false}))}});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(b)change(b.dataset.s,{want:!st[b.dataset.s]?.want})});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(b)change(b.dataset.s,{want:!st[b.dataset.s]?.want});
+  const l=e.target.closest('[data-l],[data-e]');if(l){const i=l.dataset.l||l.dataset.e;ed===i?closeEd():openEd(i)}});
+// one link editor, opened under the ride it belongs to
+let ed='';
+const form=document.createElement('form');form.id='ed';form.noValidate=true;
+form.innerHTML='<label for="edin"></label><input id="edin" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="วางลิงก์ YouTube หรือ TikTok"><p id="ederr" role="alert"></p><div><button type="submit">บันทึก</button><button type="button" id="edx">ยกเลิก</button><button type="button" id="eddel">ลบลิงก์</button></div>';
+const fin=form.querySelector('input'),ferr=form.querySelector('p');
+function openEd(i){
+  ed=i;$('r-'+i).after(form);form.querySelector('label').textContent='ลิงก์คลิป '+INFO[i][0];
+  fin.value=st[i]?.link||'';ferr.textContent='';form.querySelector('#eddel').hidden=!st[i]?.link;
+  fin.focus();
+}
+function closeEd(back){const i=ed;ed='';form.remove();if(back&&i)($('r-'+i).querySelector('.add:not([hidden]),.cl button'))?.focus({preventScroll:true})}
+form.onsubmit=e=>{e.preventDefault();const i=ed,t=fin.value.trim(),u=clipUrl(t);
+  if(!t){ferr.textContent='วางลิงก์ก่อน แล้วกดบันทึก';return fin.focus()}
+  if(!u){ferr.textContent='ใช้ได้เฉพาะลิงก์ YouTube หรือ TikTok';return fin.focus()}
+  closeEd();change(i,{link:u});toast('บันทึกคลิป '+clipKind(u)+' แล้ว แตะปุ่มเล่นเพื่อดู');$('r-'+i).querySelector('.clip').focus({preventScroll:true})};
+form.querySelector('#edx').onclick=()=>closeEd(true);
+form.querySelector('#eddel').onclick=()=>{const i=ed,old=st[i]?.link;closeEd();change(i,{link:''});$('r-'+i).querySelector('.add').focus({preventScroll:true});toast('ลบลิงก์คลิปแล้ว',()=>change(i,{link:old}))};
+fin.addEventListener('keydown',e=>{if(e.key==='Escape')closeEd(true)});
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;$('how').open=view.startsWith('solo');keep();paint()}};
 $('pass').onchange=e=>{pass=e.target.value;keep();paint();push('_pass')};
 $('q').oninput=paint;
@@ -386,8 +438,8 @@ $('card').addEventListener('click',e=>{const k={cw:'want',cd:'done'}[e.target.id
 $('reset').onclick=()=>{
   const old=st,ids=IDS.filter(i=>st[i]?.done||st[i]?.want);
   if(!ids.length)return toast('ยังไม่มีเครื่องหมายให้ล้าง');
-  st={};keep();paint();ids.forEach(push);
-  toast('ล้างแล้ว '+ids.length+' รายการ',()=>{for(const i of ids)st[i]=old[i];keep();paint();ids.forEach(push)});
+  st=Object.fromEntries(IDS.filter(i=>st[i]?.link).map(i=>[i,{link:st[i].link}]));keep();paint();ids.forEach(push);
+  toast('ล้างแล้ว '+ids.length+' รายการ ลิงก์คลิปยังอยู่',()=>{for(const i of ids)st[i]=old[i];keep();paint();ids.forEach(push)});
 };
 $('how').open=view.startsWith('solo');
 paint();if(tab==='map')center();
@@ -399,7 +451,7 @@ paint();if(tab==='map')center();
     for(const d of s.docs){const i=d.id,v=d.data();got.add(i);
       if(dirty.has(i)||busy.has(i))continue;
       if(i==='_pass'){if(Object.hasOwn(PASS,v.pass))pass=v.pass}
-      else if(IDS.includes(i))st[i]={done:!!v.done,want:!!v.want};
+      else if(IDS.includes(i))st[i]={done:!!v.done,want:!!v.want,link:clipUrl(v.link)};
     }
     if(!s.metadata?.fromCache&&!ready){ready=true;$('sync').textContent='ซิงก์ทุกเครื่องที่เปิดลิงก์นี้และมีสิทธิ์แก้ไข';[...dirty].forEach(push)}
     keep();paint();
