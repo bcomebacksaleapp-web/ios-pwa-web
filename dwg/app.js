@@ -1770,7 +1770,9 @@ function exList() {
     const s = Math.min(th.width / (b[2] - b[0]), th.height / (b[3] - b[1]));
     requestAnimationFrame(() => V.R.draw(th.getContext('2d'), { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s, W: th.width, H: th.height, dpr: 1 }, { light: $('exWhite').checked, hidden: V.hidden, fast: true }));
     row.innerHTML = `<input type="checkbox" data-i="${i}"${x.on ? ' checked' : ''}><span class="nm">${esc(x.no || 'ไม่มีเลขแผ่น')}<small>หน้า ${i + 1} · ${land ? 'แนวนอน' : 'แนวตั้ง'}</small></span>`;
-    row.insertBefore(th, row.children[1]); L.appendChild(row);
+    row.insertBefore(th, row.children[1]);
+    const mg = document.createElement('button'); mg.type = 'button'; mg.className = 'mag'; mg.dataset.z = i; mg.setAttribute('aria-label', 'ขยายดู ' + (x.no || 'แผ่นนี้')); mg.innerHTML = MAG_SVG; row.appendChild(mg);
+    L.appendChild(row);
   });
   exCount();
 }
@@ -1784,6 +1786,11 @@ function sheetNo(b) {
   return best ? best.s : '';
 }
 function exCount() { const n = EX.sheets.filter(x => x.on).length, vis = EX.sheets.filter(exVisible); $('exGo').disabled = !n; $('exGo').textContent = n ? `ดูตัวอย่าง PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = vis.length && vis.every(x => x.on) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
+const MAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8.5 11h5M11 8.5v5"/></svg>';
+$('exList').addEventListener('click', e => {
+  const b = e.target.closest('.mag'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const vis = EX.sheets.filter(exVisible); zoomOpen(vis.map((x) => ({ b: x.b, no: x.no || 'ไม่มีเลขแผ่น', pg: EX.sheets.indexOf(x) + 1 })), vis.indexOf(EX.sheets[+b.dataset.z]));
+});
 $('exList').addEventListener('change', e => { if (e.target.dataset.i != null) { EX.sheets[+e.target.dataset.i].on = e.target.checked; exCount(); } });
 $('exAll').onclick = () => { const vis = EX.sheets.filter(exVisible), all = !vis.every(x => x.on); vis.forEach(x => { x.on = all; }); exList(); };
 $('exWhite').onchange = exList;
@@ -1797,7 +1804,7 @@ $('exGo').onclick = async () => {
   PV.forEach((pg, i) => {
     const land = pg.b[2] - pg.b[0] >= pg.b[3] - pg.b[1];
     const d = document.createElement('div'); d.className = 'pvp'; d.dataset.i = i; d.style.setProperty('--ar', land ? '1.4142' : '0.7071');
-    d.innerHTML = `<img alt="ตัวอย่างหน้า ${i + 1}"><button class="x" type="button" data-a="out" aria-label="นำหน้านี้ออก">✕</button>
+    d.innerHTML = `<img alt="ตัวอย่างหน้า ${i + 1}"><button class="mag" type="button" data-a="zoom" aria-label="ขยายดูหน้า ${i + 1}">${MAG_SVG}</button><button class="x" type="button" data-a="out" aria-label="นำหน้านี้ออก">✕</button>
       <div class="pl"><b>${esc(pg.no || 'แผ่น ' + (i + 1))}</b><small>หน้า ${i + 1} · A3 ${land ? 'แนวนอน' : 'แนวตั้ง'}</small></div>
       <div class="rm"><span>* ผู้ใช้นำหน้านี้ออกเอง ไม่รวมในไฟล์</span><button type="button" data-a="in">นำกลับ</button></div>`;
     L.appendChild(d);
@@ -1819,7 +1826,9 @@ function pvCount() {
 }
 $('pvList').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
-  const d = b.closest('.pvp'), i = +d.dataset.i; PV[i].out = b.dataset.a === 'out';
+  const d = b.closest('.pvp'), i = +d.dataset.i;
+  if (b.dataset.a === 'zoom') { zoomOpen(PV.map((p, k) => ({ b: p.b, no: p.no || 'แผ่น ' + (k + 1), pg: k + 1 })), i); return; }
+  PV[i].out = b.dataset.a === 'out';
   d.classList.toggle('out', PV[i].out); $('exDone').hidden = true; exFile = null; pvCount();
 });
 $('pvGo').onclick = async () => {
@@ -1850,3 +1859,45 @@ $('exSave').onclick = () => { if (!exFile) return; const a = document.createElem
 $('dPrev').addEventListener('close', () => { $('pvList').innerHTML = ''; });
 if (new URLSearchParams(location.search).has('test')) window.__EX = () => EX;
 $('iExport').onclick = () => { $('dInfo').close(); openExport(null); };
+
+
+/* ---------------- Magnifier: one sheet large, to read it before export ---------------- */
+// Drawn quickly first, then again sharp; pinch, double tap or + − to zoom, ‹ › to step through the sheets.
+const ZM = { list: [], i: 0, z: 1, tok: 0 };
+function zoomOpen(list, i) { if (!list.length) return; ZM.list = list; if (!$('dZoom').open) $('dZoom').showModal(); zoomShow(Math.max(0, i)); }
+function zoomShow(i) {
+  ZM.i = (i + ZM.list.length) % ZM.list.length; const it = ZM.list[ZM.i], tok = ++ZM.tok;
+  $('zT').textContent = it.no + ' · หน้า ' + it.pg; $('zPrev').disabled = $('zNext').disabled = ZM.list.length < 2;
+  zoomSet(1);
+  const opt = { light: $('exWhite').checked, hidden: V.hidden, marks: $('exMk').checked ? liveMarks().filter(isMarkup) : [], drawMark: drawMarkup, font: FONT, margin: 2 };
+  const draw = dpi => { if (tok !== ZM.tok || !$('dZoom').open) return; const pg = renderSheet(V.R, it.b, { ...opt, dpi }); $('zImg').src = pg.canvas.toDataURL('image/jpeg', 0.88); pg.canvas.width = pg.canvas.height = 0; };
+  setTimeout(() => draw(60), 10); setTimeout(() => draw(220), 120);
+}
+function zoomSet(z, fx, fy) { // fx, fy: the point (in the box) that stays put
+  const box = $('zBox'), img = $('zImg'); z = Math.max(1, Math.min(8, z));
+  const r = box.getBoundingClientRect(), px = fx ?? r.width / 2, py = fy ?? r.height / 2;
+  const ux = (box.scrollLeft + px) / (img.offsetWidth || 1), uy = (box.scrollTop + py) / (img.offsetHeight || 1);
+  ZM.z = z; img.style.width = (z * 100) + '%';
+  box.scrollLeft = ux * img.offsetWidth - px; box.scrollTop = uy * img.offsetHeight - py;
+  $('zPct').textContent = Math.round(z * 100) + '%'; $('zOut').disabled = z <= 1; $('zIn').disabled = z >= 8;
+}
+$('zIn').onclick = () => zoomSet(ZM.z * 1.6); $('zOut').onclick = () => zoomSet(ZM.z / 1.6);
+$('zPrev').onclick = () => zoomShow(ZM.i - 1); $('zNext').onclick = () => zoomShow(ZM.i + 1);
+$('zClose').onclick = () => $('dZoom').close();
+$('dZoom').addEventListener('close', () => { ZM.tok++; $('zImg').removeAttribute('src'); });
+{ // pinch and double tap inside the box
+  const box = $('zBox'), P = new Map(); let pin = null, lastTap = 0;
+  box.addEventListener('pointerdown', e => {
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2) { const [a, b] = [...P.values()], r = box.getBoundingClientRect(); pin = { d: Math.hypot(a.x - b.x, a.y - b.y), z: ZM.z, fx: (a.x + b.x) / 2 - r.left, fy: (a.y + b.y) / 2 - r.top }; }
+    else if (P.size === 1) { const t = now(), r = box.getBoundingClientRect(); if (t - lastTap < 320) { zoomSet(ZM.z > 1.5 ? 1 : 3, e.clientX - r.left, e.clientY - r.top); lastTap = 0; } else lastTap = t; }
+  });
+  box.addEventListener('pointermove', e => {
+    const was = P.get(e.pointerId); if (!was) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 1) { box.scrollLeft -= e.clientX - was.x; box.scrollTop -= e.clientY - was.y; return; } // one finger drags the sheet
+    if (pin && P.size === 2) { e.preventDefault(); const [a, b] = [...P.values()]; zoomSet(pin.z * Math.hypot(a.x - b.x, a.y - b.y) / pin.d, pin.fx, pin.fy); }
+  });
+  const up = e => { P.delete(e.pointerId); if (P.size < 2) pin = null; };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, up));
+  box.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); // keep Safari's own page zoom out of the way
+}
