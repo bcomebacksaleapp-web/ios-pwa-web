@@ -227,6 +227,23 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
 .keys b{margin-top:8px}.keys span:nth-child(even){color:var(--mute)}
 .keys kbd,#ctx kbd{display:inline-block;min-width:22px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:12px var(--num);text-align:center}
 @media (max-width:739px), (max-height:599px){body.props #ur{display:none}#bProps{display:none}#bLayers,#bCmp{font-size:0;gap:0}}
+
+#mkbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(var(--sab), 8px) + 14px + 60px * var(--uz,1));width:min(520px,calc(100% - 16px));background:rgba(18,23,30,.95);border:1px solid #2b3440;border-radius:16px;padding:6px;display:grid;gap:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);zoom:var(--uz,1)}
+#mkbar .r{display:flex;gap:4px;align-items:center}
+#mkbar button{flex:1;min-width:0;min-height:48px;border-radius:11px;border:1px solid transparent;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:#c9d1d9}
+#mkbar button svg{width:22px;height:22px}
+#mkbar button[aria-pressed=true]{background:rgba(255,59,48,.14);border-color:rgba(255,59,48,.5);color:#ff6b62}
+#mkbar .sh2{color:#f5a524}
+#mkbar .r2 button{min-height:40px}
+#mkbar .sw{flex:none;width:40px}#mkbar .sw::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+#mkbar .sw[aria-pressed=true]{border-color:#c9d1d9;background:transparent}
+#mkbar .wd i{display:block;width:26px;border-radius:4px;background:currentColor}
+#mkbar .wd[aria-pressed=true]{border-color:#c9d1d9;background:rgba(255,255,255,.06);color:#fff}
+#mkbar .sep{width:1px;align-self:stretch;background:#2b3440;margin:4px 2px}
+.light #mkbar{background:rgba(255,255,255,.96);border-color:#d0d7de}.light #mkbar button{color:#424a53}
+body.bare #mkbar{display:none}
+#shImg{width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
+@media (min-width:740px) and (min-height:600px){#mkbar{bottom:auto;top:calc(var(--sat) + 64px);width:min(560px,calc(100% - 420px))}body.props #mkbar{margin-left:-154px}body.cmp #mkbar{top:calc(var(--sat) + 64px + 104px * var(--uz,1))}body.mk #hint{top:calc(var(--sat) + 72px + 112px * var(--uz,1))}body.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}}
 </style>
 </head>
 <body>
@@ -274,6 +291,20 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
       <button id="cList" class="t">รายการ</button><button id="cRep" class="t p">รายงาน</button><button id="cClose" aria-label="ปิดการเทียบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="r2"><button id="cAdd" aria-pressed="true"><i class="add"></i>เพิ่ม <b id="cnA">0</b></button><button id="cRem" aria-pressed="true"><i class="rem"></i>ลบ <b id="cnR">0</b></button><span id="cTxt"></span><span class="nm" id="cNm"></span></div>
   </div>
+  <div id="mkbar" hidden role="toolbar" aria-label="Markup">
+    <div class="r">
+      <button data-mt="ink" title="ปากกา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>ปากกา</button>
+      <button data-mt="cl" title="วง Cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 01-.5-8 5 5 0 019.6-1.5A4 4 0 0117.5 18z"/></svg>Cloud</button>
+      <button data-mt="ar" title="ลูกศร"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M10 5h9v9"/></svg>ลูกศร</button>
+      <button data-mt="tx" title="ข้อความ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>ข้อความ</button>
+      <button id="mkShare" class="sh2" title="ส่งภาพตำแหน่งนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>ส่งภาพ</button>
+    </div>
+    <div class="r r2">
+      <button class="sw" data-mc="#ff3b30" style="--c:#ff3b30" aria-label="แดง"></button><button class="sw" data-mc="#ff9500" style="--c:#ff9500" aria-label="ส้ม"></button><button class="sw" data-mc="#ffd60a" style="--c:#ffd60a" aria-label="เหลือง"></button><button class="sw" data-mc="#34c759" style="--c:#34c759" aria-label="เขียว"></button><button class="sw" data-mc="#0a84ff" style="--c:#0a84ff" aria-label="น้ำเงิน"></button>
+      <span class="sep"></span>
+      <button class="wd" data-mw="1" aria-label="บาง"><i style="height:2px"></i></button><button class="wd" data-mw="2" aria-label="กลาง"><i style="height:4px"></i></button><button class="wd" data-mw="3" aria-label="หนา"><i style="height:7px"></i></button>
+    </div>
+  </div>
   <div id="hint" hidden></div>
   <div id="read" hidden></div>
   <aside id="props" hidden><div class="ph"><b id="pKind">Properties</b><button id="pClose" aria-label="ปิด Properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -300,6 +331,7 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
       <button data-tool="dist" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>วัดระยะ</button>
       <button data-tool="area" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l7-3 9 6-3 11H6z"/></svg>พื้นที่</button>
       <button data-tool="note" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>โน้ต</button>
+      <button data-tool="mk" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M4 20c3-1 5 1 8 0"/></svg>Markup</button>
       <button id="bMarks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>รายการ</button>
       <button id="bBg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg>พื้นหลัง</button>
     </div>
@@ -335,9 +367,10 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
     <span>แตะ 2 นิ้ว 2 ครั้ง</span><span>ย้อน</span>
     <span>แตะ 3 นิ้ว</span><span>ทำซ้ำ</span>
     <span>Pencil ในโหมดวัด</span><span>วางจุดตรงปลายปากกา นิ้วใช้เลื่อน</span>
+    <span>Pencil ใน Markup</span><span>เขียน วง Cloud ลูกศร ข้อความ เส้นหนาบางตามแรงกด นิ้วใช้เลื่อน</span>
     <b>คีย์บอร์ด</b><span></span>
     <span><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></span><span>ย้อน / ทำซ้ำ</span>
-    <span><kbd>D</kbd> <kbd>A</kbd> <kbd>N</kbd> <kbd>V</kbd></span><span>วัดระยะ / พื้นที่ / โน้ต / เลื่อนและเลือก</span>
+    <span><kbd>D</kbd> <kbd>A</kbd> <kbd>N</kbd> <kbd>M</kbd> <kbd>V</kbd></span><span>วัดระยะ / พื้นที่ / โน้ต / Markup / เลื่อนและเลือก</span>
     <span><kbd>Enter</kbd></span><span>ล็อคจุด</span>
     <span><kbd>Esc</kbd></span><span>ยกเลิก</span>
     <span><kbd>F</kbd> <kbd>+</kbd> <kbd>−</kbd></span><span>ดูทั้งแบบ / ซูมเข้า / ซูมออก</span>
@@ -345,6 +378,14 @@ body.bare .tb,body.bare .bb,body.bare #ur,body.bare #cmp,body.bare #props{displa
     <span><kbd>O</kbd> <kbd>K</kbd></span><span>แกน XY / ล็อคจุด</span>
     <span><kbd>Delete</kbd></span><span>ลบเส้นวัดที่เลือก</span>
   </div></div></dialog>
+
+<dialog class="sheet" id="dTxt"><div class="sh"><h3>ข้อความบนแบบ</h3><button data-close>ยกเลิก</button></div>
+  <div class="sb"><label class="fld">ข้อความ<textarea id="tText" rows="3" placeholder="เช่น แก้ระดับท่อตรงนี้"></textarea></label>
+    <div class="btns"><button class="p" id="tSave">วางข้อความ</button><button class="d" id="tDel" hidden>ลบข้อความ</button></div></div></dialog>
+
+<dialog class="sheet" id="dShot"><div class="sh"><h3>ส่งภาพตำแหน่ง</h3><button data-close>ปิด</button></div>
+  <div class="sb"><img id="shImg" alt="ภาพตำแหน่งที่จะส่ง"><label class="fld">ข้อความถึงผู้รับเหมา (ใส่หรือไม่ก็ได้)<textarea id="shMsg" rows="2" placeholder="เช่น ช่วยแก้ตามที่วงไว้ ภายในวันศุกร์"></textarea></label>
+    <div class="btns"><button class="p" id="shGo">แชร์ภาพ</button><button id="shSave">บันทึกภาพ</button></div><p class="note" id="shNote"></p></div></dialog>
 
 <dialog class="sheet" id="dLayers"><div class="sh"><h3>เลเยอร์</h3><button id="lAll">เปิดทั้งหมด</button><button id="lNone">ปิดทั้งหมด</button><button data-close>ปิด</button></div>
   <div class="sb"><input class="srch" id="lq" placeholder="ค้นหาเลเยอร์" autocomplete="off"><div id="lList"></div></div></dialog>

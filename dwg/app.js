@@ -2,6 +2,7 @@
 import { Renderer, SnapIndex, FONT } from './draw.js';
 import { diffScenes, drawChanges, buildReport, areaText } from './compare.js';
 import { pickEntity, entityProps, entityBox, drawEntity } from './select.js';
+import { drawMarkup, hitMarkup, isMarkup, MK_KINDS } from './markup.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -293,7 +294,13 @@ function drawOverlay() {
   hitBoxes = [];
   const placed = [];
   let ni = 0;
+  V.mkBoxes = [];
+  for (const m of [...liveMarks().filter(isMarkup), ...(V.draft ? [V.draft] : [])]) {
+    const b = drawMarkup(ctx, m, w2s, V.s, { sel: V.sel === m.id, light: V.light, font: FONT });
+    if (m !== V.draft) V.mkBoxes.push({ m, b });
+  }
   for (const m of liveMarks()) {
+    if (isMarkup(m)) continue;
     const sel = V.sel === m.id;
     const pts = m.pts.map(p => w2s(p.x, p.y));
     if (m.k === 'n') {
@@ -397,6 +404,9 @@ function readout() {
     const o = V.moveStart && V.moveStart[0], q = sel.pts[0];
     const off = o ? fDist(Math.hypot(q.x - o.x, q.y - o.y), u).main : '';
     html = `<div class="val">${esc(main)}</div><div class="sub">กำลังย้าย · ลากนิ้วที่ไหนก็ได้บนจอ${V.ortho ? ' · เลื่อนตามแกน X หรือ Y' : ''}${off ? ' · ย้ายไปแล้ว ' + esc(off) : ''}</div><div class="acts"><button class="p" data-r="mdone">เสร็จ</button><button data-r="mcancel">ยกเลิกการย้าย</button></div>`;
+  } else if (sel && isMarkup(sel)) {
+    const main = 'Markup: ' + MK_KINDS[sel.k], sub = sel.k === 'tx' ? sel.text || '' : new Date(sel.c || sel.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    html = `<div class="val" style="color:${esc(sel.col || '#ff3b30')}">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'tx' ? '<button data-r="tedit">แก้ข้อความ</button>' : ''}<button data-r="move">ย้าย</button><button data-r="shot">ส่งภาพ</button><button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
   } else if (sel) {
     let main = '', sub = '';
     KO = mk(sel);
@@ -414,6 +424,7 @@ function readout() {
   else if (V.tool === 'dist') hint('วางจุดที่สอง');
   else if (V.tool === 'area') hint(V.pending.length < 3 ? 'วางมุมของพื้นที่ทีละจุด' : 'วางจุดต่อ หรือกดปิดรูป');
   else if (V.tool === 'note') hint('แตะตรงที่จะปักโน้ต');
+  else if (V.tool === 'mk' && !V.sel) hint(mkTip());
   else hint('');
   urState();
 }
@@ -426,8 +437,10 @@ $('read').addEventListener('click', e => {
   else if (a === 'del' && V.sel) { V.moving = null; const m = V.doc.marks[V.sel]; delMark(V.sel); rec({ t: 'del', m }); V.sel = null; }
   else if (a === 'desel') V.sel = null;
   else if (a === 'edit') editNote(V.sel);
+  else if (a === 'tedit') editText(V.sel);
+  else if (a === 'shot') { const id = V.sel; V.sel = null; redraw(); requestAnimationFrame(() => requestAnimationFrame(() => { shotView(); })); return; }
   else if (a === 'scale') openScale(V.sel);
-  else if (a === 'move' && V.sel) { const mm = V.doc.marks[V.sel]; if (mm && !mm.anchor && mm.k !== 'n') mm.anchor = mm.pts.map(p => ({ ...p })); V.moving = V.sel; V.moveStart = V.doc.marks[V.sel].pts.map(p => ({ ...p })); }
+  else if (a === 'move' && V.sel) { const mm = V.doc.marks[V.sel]; if (mm && !mm.anchor && (mm.k === 'd' || mm.k === 'a')) mm.anchor = mm.pts.map(p => ({ ...p })); V.moving = V.sel; V.moveStart = V.doc.marks[V.sel].pts.map(p => ({ ...p })); }
   else if (a === 'mdone') { V.moving = null; V.moveStart = null; }
   else if (a === 'mcancel' && V.moving) { const m = V.doc.marks[V.moving]; if (m && V.moveStart) { const before = m.pts.map(p => ({ ...p })); m.pts = V.moveStart; m.at = now(); touchDoc(V.doc); rec({ t: 'move', id: m.id, a: before, b: m.pts.map(p => ({ ...p })) }); } V.moving = null; V.moveStart = null; }
   redraw();
@@ -453,7 +466,7 @@ function undo() {
   else if (h.t === 'add') {
     delMark(h.m.id); if (V.sel === h.m.id) V.sel = null;
     // a just-finished measurement goes back to "placing the last point"
-    if (h.m.k !== 'n') { const t = h.m.k === 'd' ? 'dist' : 'area'; if (V.tool !== t) setToolKeep(t); V.pending = h.m.pts.slice(0, -1).map(p => ({ ...p })); for (const p of V.pending) V.hist.push({ t: 'pt', p }); }
+    if (h.m.k === 'd' || h.m.k === 'a') { const t = h.m.k === 'd' ? 'dist' : 'area'; if (V.tool !== t) setToolKeep(t); V.pending = h.m.pts.slice(0, -1).map(p => ({ ...p })); for (const p of V.pending) V.hist.push({ t: 'pt', p }); }
   } else if (h.t === 'del') { putBack(h.m); touchDoc(V.doc); }
   else if (h.t === 'move') { const m = V.doc.marks[h.id]; if (m && !m.del) { m.pts = h.a.map(p => ({ ...p })); m.at = now(); touchDoc(V.doc); } }
   else if (h.t === 'clear') { for (const m of h.ms) putBack(m); touchDoc(V.doc); toast('เอาเส้นวัดกลับมา ' + h.ms.length + ' รายการ'); }
@@ -470,7 +483,7 @@ function redoIt() {
   rec(h, true); redraw();
 }
 function clearMeasures() {
-  const ms = liveMarks().filter(m => m.k !== 'n');
+  const ms = liveMarks().filter(m => m.k === 'd' || m.k === 'a');
   V.pending = []; V.cand = null; dropPts();
   if (!ms.length) { toast('ยังไม่มีเส้นวัด'); redraw(); return; }
   for (const m of ms) delMark(m.id);
@@ -504,6 +517,7 @@ function setTool(t) {
   V.tool = t; V.pending = []; V.cursor = null; V.cursorSnap = null;
   if (t !== 'pan' && V.ent) { V.ent = null; if (!V.propsPinned) { $('props').hidden = true; document.body.classList.remove('props'); } else showProps(); }
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  $('mkbar').hidden = t !== 'mk'; document.body.classList.toggle('mk', t === 'mk'); if (t === 'mk') mkUi();
   redraw();
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -686,7 +700,7 @@ function gestureEnd() {
 }
 cv.addEventListener('pointerdown', e => {
   // Apple Pencil: the pen places points, fingers only move and zoom; a palm resting while the pen is down is ignored
-  if (e.pointerType === 'pen') { if (!V.pen) { V.pen = true; if (V.tool !== 'pan') toast('ใช้ Apple Pencil วางจุด นิ้วใช้เลื่อนและซูม', 3500); } ptrs.forEach((q, id) => { if (q.type === 'touch') ptrs.delete(id); }); pinch = null; drag = null; }
+  if (e.pointerType === 'pen') { if (!V.pen) { V.pen = true; if (V.tool !== 'pan') toast(V.tool === 'mk' ? 'ใช้ Apple Pencil เขียน นิ้วใช้เลื่อนและซูม' : 'ใช้ Apple Pencil วางจุด นิ้วใช้เลื่อนและซูม', 3500); } ptrs.forEach((q, id) => { if (q.type === 'touch') ptrs.delete(id); }); pinch = null; drag = null; }
   else if (e.pointerType === 'touch' && [...ptrs.values()].some(q => q.type === 'pen')) return;
   cv.setPointerCapture(e.pointerId);
   if (!ptrs.size) G = { t0: now(), max: 0, moved: false, starts: new Map() };
@@ -696,14 +710,25 @@ cv.addEventListener('pointerdown', e => {
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
     pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, s0: V.s, w0: s2w((a.x + b.x) / 2, (a.y + b.y) / 2) };
-    drag = null; V.cursor = null; V.finger = null; V.gesturing = true; redraw();
+    drag = null; V.cursor = null; V.finger = null; V.draft = null; V.gesturing = true; redraw();
     return;
   }
   if (ptrs.size > 2) return;
-  if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; if (!m.anchor && m.k !== 'n') m.anchor = m.pts.map(p => ({ ...p })); drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
+  if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; if (!m.anchor && (m.k === 'd' || m.k === 'a')) m.anchor = m.pts.map(p => ({ ...p })); drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
   if (ptrs.size === 1 && V.tool === 'pan' && e.pointerType !== 'mouse') {
     const d0 = { x: e.offsetX, y: e.offsetY, id: e.pointerId };
     clearTimeout(lpT); lpT = setTimeout(() => { const q = ptrs.get(d0.id); if (ptrs.size === 1 && q && Math.hypot(q.x - d0.x, q.y - d0.y) < 10 && drag && !drag.moved) { drag = null; ptrs.clear(); openCtx(d0.x, d0.y, e.pointerType === 'pen'); if (navigator.vibrate) navigator.vibrate(10); } }, 520);
+  }
+  if (V.tool === 'mk' && ptrs.size === 1 && (e.pointerType !== 'touch' || !V.pen)) {
+    const w = s2w(e.offsetX, e.offsetY), pr = e.pointerType === 'pen' ? Math.max(0.05, Math.min(1, e.pressure || 0.5)) : 0.5;
+    drag = { mk: true, x: e.offsetX, y: e.offsetY, moved: false, pen: e.pointerType === 'pen', cx: V.cx, cy: V.cy };
+    V.sel = null;
+    const st = { col: V.mc, lw: MW[V.mw] / V.s, c: now() };
+    if (V.mt === 'ink') V.draft = { k: 'ink', pts: [{ x: w.x, y: w.y, p: pr }], ...st };
+    else if (V.mt === 'cl') V.draft = { k: 'cl', pts: [w, { ...w }], bz: 18 / V.s, ...st };
+    else if (V.mt === 'ar') V.draft = { k: 'ar', pts: [w, { ...w }], ...st };
+    else V.draft = null;
+    redraw(); return;
   }
   const pen = e.pointerType === 'pen';
   const measuring = V.tool !== 'pan' && !(V.pen && e.pointerType === 'touch');
@@ -728,6 +753,20 @@ cv.addEventListener('pointermove', e => {
     V.gesturing = true; redraw(true); return;
   }
   if (!drag) return;
+  if (drag.mk) {
+    if (Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 4) drag.moved = true;
+    const D = V.draft; if (!D) return;
+    const w = s2w(e.offsetX, e.offsetY);
+    if (D.k === 'ink') {
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) {
+        const q = s2w(ev.offsetX, ev.offsetY), l = D.pts[D.pts.length - 1];
+        if (Math.hypot(q.x - l.x, q.y - l.y) * V.s < 1.5) continue;
+        D.pts.push({ x: q.x, y: q.y, p: drag.pen ? Math.max(0.05, Math.min(1, ev.pressure || 0.5)) : 0.5 });
+      }
+    } else D.pts[1] = w;
+    redraw(); return;
+  }
   if (drag.move) {
     const m = V.doc.marks[V.moving]; if (!m) return;
     let dx = (e.offsetX - drag.x) / V.s, dy = -(e.offsetY - drag.y) / V.s;
@@ -749,6 +788,19 @@ function endPtr(e, cancelled) {
   if (pinch) { if (ptrs.size < 2) { pinch = null; drag = null; ptrs.forEach(q => { q.x0 = q.x; q.y0 = q.y; }); saveSoon(); } return; }
   if (!drag) return;
   const d = drag; drag = null; clearTimeout(holdT);
+  if (d.mk) {
+    const D = V.draft; V.draft = null;
+    if (cancelled) { redraw(); return; }
+    const w = s2w(e.offsetX, e.offsetY), r2 = v => Math.round(v * 10) / 10;
+    if (V.mt === 'tx') { mkTextAt = w; editText(null); return; }
+    if (!D) { redraw(); return; }
+    if (D.k === 'cl' && !d.moved) { const hw = 70 / V.s, hh = 45 / V.s; D.pts = [{ x: w.x - hw, y: w.y + hh }, { x: w.x + hw, y: w.y - hh }]; }
+    else if (D.k === 'ar' && !d.moved) { redraw(); return; }
+    else if (D.k === 'cl' && Math.hypot(D.pts[1].x - D.pts[0].x, D.pts[1].y - D.pts[0].y) * V.s < 12) { redraw(); return; }
+    const pts = D.pts.map(p => (p.p != null ? { x: r2(p.x), y: r2(p.y), p: Math.round(p.p * 100) / 100 } : { x: p.x, y: p.y }));
+    const m = addMark(D.k, pts); Object.assign(m, { col: D.col, lw: D.lw }); if (D.bz) m.bz = D.bz; if (D.k === 'ink') m.pts = pts;
+    touchDoc(V.doc); V.sel = null; redraw(); return;
+  }
   if (d.move) {
     const m = V.doc.marks[V.moving];
     if (m && (cancelled || !d.moved)) { m.pts = d.orig; redraw(); return; }
@@ -768,6 +820,10 @@ function endPtr(e, cancelled) {
   }
   if (d.moved) { saveSoon(); return; }
   // a tap in pan mode
+  if (!hitBoxes.some(b => e.offsetX >= b.x - 6 && e.offsetX <= b.x + b.w + 6 && e.offsetY >= b.y - 6 && e.offsetY <= b.y + b.h + 6)) {
+    const mh = (V.mkBoxes || []).filter(x => hitMarkup(x.m, x.b, e.offsetX, e.offsetY, w2s)).pop();
+    if (mh) { if (V.ent) selectEnt(null); V.sel = mh.m.id; redraw(); lastTap = now(); return; }
+  }
   if (V.cmp && !hitBoxes.some(b => e.offsetX >= b.x - 6 && e.offsetX <= b.x + b.w + 6 && e.offsetY >= b.y - 6 && e.offsetY <= b.y + b.h + 6)) {
     const a = (V.cmp.hits || []).filter(b => e.offsetX >= b.x && e.offsetX <= b.x + b.w && e.offsetY >= b.y && e.offsetY <= b.y + b.h).sort((p, q) => p.w * p.h - q.w * q.h)[0];
     if (a && now() - lastTap >= 320) { V.cmp.sel = a.no; cmpUi(); redraw(); lastTap = now(); return; }
@@ -796,7 +852,7 @@ addEventListener('keydown', e => {
   if (mod) return;
   if (e.key === 'Escape') { if (!$('ctx').hidden) { closeCtx(); return; } if (V.cand) { V.cand = null; redraw(); return; } if (V.ent && V.tool === 'pan') { selectEnt(null); return; } V.pending = []; V.sel = null; setTool('pan'); return; }
   if (e.key === 'Enter' && V.cand) { lockPoint(); return; }
-  const act = { d: () => setTool('dist'), m: () => setTool('dist'), a: () => setTool('area'), n: () => setTool('note'), v: () => setTool('pan'), f: () => { fit(); redraw(true); },
+  const act = { d: () => setTool('dist'), m: () => setTool('mk'), a: () => setTool('area'), n: () => setTool('note'), v: () => setTool('pan'), f: () => { fit(); redraw(true); },
     l: () => $('bLayers').click(), p: () => toggleProps(), h: () => setBare(!document.body.classList.contains('bare')), o: () => $('bOrtho').click(), k: () => $('bLock').click(),
     c: () => $('bCmp').click(), '+': () => zoomAt(V.W / 2, V.H / 2, 1.5), '=': () => zoomAt(V.W / 2, V.H / 2, 1.5), '-': () => zoomAt(V.W / 2, V.H / 2, 1 / 1.5), '?': () => openSheet('dKeys') }[k];
   if (act) { e.preventDefault(); act(); return; }
@@ -825,12 +881,13 @@ function markText(m, i, u) { return withK(mk(m), () => markText0(m, i, u)); }
 function markText0(m, i, u) {
   if (m.k === 'd') { const [a, b] = m.pts, f = fDist(Math.hypot(b.x - a.x, b.y - a.y), u); return { k: 'ระยะ', main: f.main, sub: f.sub }; }
   if (m.k === 'a') { const f = fArea(polyArea(m.pts), u); return { k: 'พื้นที่', main: f.main, sub: 'เส้นรอบรูป ' + fDist(polyLen(m.pts, true), u).main }; }
+  if (isMarkup(m)) return { k: 'Markup', main: 'Markup: ' + MK_KINDS[m.k], sub: m.k === 'tx' ? m.text || '' : '' };
   return { k: 'โน้ต', main: 'โน้ต ' + i, sub: m.text || '' };
 }
 function marksList() {
   const u = V.doc.unit ?? 0; let ni = 0;
   const ms = liveMarks();
-  $('mList').innerHTML = ms.map(m => { const t = markText(m, m.k === 'n' ? ++ni : 0, u); return `<div class="mk" data-id="${m.id}"><span class="k">${m.k === 'd' ? '↔' : m.k === 'a' ? '▱' : '•'}</span><span class="t"><b>${esc(t.main)}</b><span>${esc(t.sub)}</span></span><button data-a="go">ดู</button><button data-a="del">ลบ</button></div>`; }).join('') || '<p class="note">ยังไม่มีระยะหรือโน้ต ใช้ปุ่มวัดระยะด้านล่าง</p>';
+  $('mList').innerHTML = ms.map(m => { const t = markText(m, m.k === 'n' ? ++ni : 0, u); return `<div class="mk" data-id="${m.id}"><span class="k">${m.k === 'd' ? '↔' : m.k === 'a' ? '▱' : isMarkup(m) ? '✎' : '•'}</span><span class="t"><b>${esc(t.main)}</b><span>${esc(t.sub)}</span></span><button data-a="go">ดู</button><button data-a="del">ลบ</button></div>`; }).join('') || '<p class="note">ยังไม่มีระยะหรือโน้ต ใช้ปุ่มวัดระยะด้านล่าง</p>';
   $('mNote').textContent = Sync.user ? 'รายการนี้ซิงก์กับเครื่องอื่นที่ล็อกอินบัญชีเดียวกัน' : '';
 }
 $('mList').addEventListener('click', e => {
@@ -1252,7 +1309,7 @@ function openCtx(sx, sy, pen) {
     if (ent.kind !== 'arc' && ent.kind !== 'text') it.push(['measure', ent.kind === 'pline' && ent.closed ? 'วัดพื้นที่รูปนี้' : 'วัดเส้นนี้']);
     it.push(['props', 'ดู Properties', 'P'], ['zoom', 'ซูมไปที่' + (ent.kind === 'text' ? 'ข้อความนี้' : 'เส้นนี้')], ['copy', 'คัดลอกค่า'], ['hide', 'ซ่อนเลเยอร์ ' + ent.layer], ['only', 'แสดงเฉพาะเลเยอร์นี้']);
   }
-  it.push(['note', 'ปักโน้ตตรงนี้'], ['dist', 'วัดระยะจากตรงนี้', 'D']);
+  it.push(['cloud', 'วง Cloud ตรงนี้'], ['note', 'ปักโน้ตตรงนี้'], ['dist', 'วัดระยะจากตรงนี้', 'D'], ['shot', 'ส่งภาพตำแหน่งนี้']);
   if (V.hidden.size) it.push(['all', 'เปิดทุกเลเยอร์']);
   it.push(['fit', 'ดูทั้งแบบ', 'F']);
   const m = $('ctx');
@@ -1271,6 +1328,8 @@ $('ctx').addEventListener('click', e => {
   if (a === 'note') { noteAt = { ...ctxAt.w }; editNote(null); }
   else if (a === 'dist') { setTool('dist'); V.cursor = { ...ctxAt.w }; V.cursorSnap = null; commitPoint(); }
   else if (a === 'props') { V.propsPinned = wideUi(); selectEnt(ctxAt.ent, true); }
+  else if (a === 'cloud') { const w = ctxAt.w, hw = 70 / V.s, hh = 45 / V.s; if (V.ent) selectEnt(null); const m = addMark('cl', [{ x: w.x - hw, y: w.y + hh }, { x: w.x + hw, y: w.y - hh }]); Object.assign(m, { col: V.mc, lw: MW[V.mw] / V.s, bz: 18 / V.s }); touchDoc(V.doc); V.sel = null; redraw(); }
+  else if (a === 'shot') { if (V.ent) selectEnt(null); requestAnimationFrame(() => requestAnimationFrame(shotView)); }
   else entAction(a, ctxAt.ent);
 });
 document.addEventListener('pointerdown', e => { if (!$('ctx').hidden && !e.target.closest('#ctx')) closeCtx(); }, true);
@@ -1292,3 +1351,77 @@ $('showChrome').onclick = () => setBare(false);
   addEventListener('resize', () => { const p = lsGet('dwg.urPos', null); if (p) apply(clampPos(p.x, p.y)); });
 })();
 $('iKeys').onclick = () => { $('dInfo').close(); openSheet('dKeys'); };
+
+
+/* ---------------- Markup: pen, cloud, arrow, text ---------------- */
+const MW = { 1: 2, 2: 3.5, 3: 6 }; // line width in screen px when drawn
+V.mt = lsGet('dwg.mt', 'cl'); V.mc = lsGet('dwg.mc', '#ff3b30'); V.mw = lsGet('dwg.mw', 2);
+function mkUi() {
+  document.querySelectorAll('#mkbar [data-mt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mt === V.mt)));
+  document.querySelectorAll('#mkbar [data-mc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mc === V.mc)));
+  document.querySelectorAll('#mkbar [data-mw]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mw === +V.mw)));
+  redraw();
+}
+function mkTip() {
+  const tip = { ink: 'ลากเพื่อเขียน', cl: 'ลากเป็นกรอบเพื่อวง Cloud หรือแตะเพื่อวงตรงนั้น', ar: 'ลากจากต้นไปยังจุดที่ชี้', tx: 'แตะตรงที่จะวางข้อความ' }[V.mt];
+  return tip + (V.pen ? ' ด้วย Pencil · นิ้วใช้เลื่อนและซูม' : ' · ใช้ 2 นิ้วเลื่อนและซูม');
+}
+// pointerup, not click: right after a pen or finger stroke on the drawing some browsers drop the next click
+$('mkbar').addEventListener('pointerup', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mt) { V.mt = b.dataset.mt; lsSet('dwg.mt', V.mt); }
+  else if (b.dataset.mc) { V.mc = b.dataset.mc; lsSet('dwg.mc', V.mc); }
+  else if (b.dataset.mw) { V.mw = +b.dataset.mw; lsSet('dwg.mw', V.mw); }
+  else if (b.id === 'mkShare') { shotView(); return; }
+  mkUi();
+});
+let mkTextAt = null, mkTextId = null;
+function editText(id) {
+  mkTextId = id; const m = id && V.doc.marks[id];
+  $('tText').value = m ? m.text || '' : ''; $('tDel').hidden = !m; $('tSave').textContent = m ? 'บันทึก' : 'วางข้อความ';
+  openSheet('dTxt'); setTimeout(() => $('tText').focus(), 250);
+}
+$('tSave').onclick = () => {
+  const t = $('tText').value.trim();
+  if (mkTextId) { const m = V.doc.marks[mkTextId]; if (m && t) { m.text = t; m.at = now(); touchDoc(V.doc); } }
+  else if (t && mkTextAt) { const m = addMark('tx', [mkTextAt], t); Object.assign(m, { col: V.mc, th: (12 + 4 * V.mw) / V.s }); touchDoc(V.doc); V.sel = null; }
+  mkTextAt = null; mkTextId = null; $('dTxt').close(); redraw();
+};
+$('tDel').onclick = () => { if (mkTextId) { const m = V.doc.marks[mkTextId]; delMark(mkTextId); rec({ t: 'del', m }); V.sel = null; } mkTextId = null; $('dTxt').close(); redraw(); };
+
+/* ---------------- send a picture of what is on screen ---------------- */
+let shotFile = null;
+async function shotView() {
+  if (!V.R) return;
+  // the drawing + markups as on screen, with a strip that says which drawing and when
+  const W = cv.width, H = cv.height, k = V.dpr, band = Math.round(56 * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H + band;
+  const x = c.getContext('2d');
+  x.drawImage(cv, 0, 0);
+  x.fillStyle = V.light ? '#f6f8fa' : '#161b22'; x.fillRect(0, H, W, band);
+  x.fillStyle = V.light ? '#1f2328' : '#e8edf2'; x.font = `600 ${Math.round(16 * k)}px ${FONT}`; x.textBaseline = 'middle';
+  const date = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  x.fillText(V.doc.name, Math.round(14 * k), H + band * 0.36);
+  x.fillStyle = V.light ? '#57606a' : '#93a1b0'; x.font = `${Math.round(13 * k)}px ${FONT}`;
+  x.fillText(date + ' · DWG Viewer', Math.round(14 * k), H + band * 0.72);
+  // a scale bar: a round length close to 1/5 of the width
+  const u = V.doc.unit ?? 0, worldW = V.W / V.s / 5, pow = Math.pow(10, Math.floor(Math.log10(worldW))), nice = [1, 2, 5, 10].map(f => f * pow).filter(v => v <= worldW).pop() || pow;
+  const bw = nice * V.s * k, bx = W - bw - 14 * k, by = H + band * 0.4;
+  x.strokeStyle = x.fillStyle = V.light ? '#1f2328' : '#e8edf2'; x.lineWidth = 2 * k;
+  x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + bw, by); x.moveTo(bx, by - 5 * k); x.lineTo(bx, by + 5 * k); x.moveTo(bx + bw, by - 5 * k); x.lineTo(bx + bw, by + 5 * k); x.stroke();
+  x.textAlign = 'center'; x.font = `${Math.round(12 * k)}px ${FONT}`; x.fillText(fDist(nice, u).main, bx + bw / 2, by + 15 * k);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+  const base = V.doc.name.replace(/\.[^.]+$/, '').replace(/[^\w\u0E00-\u0E7F-]+/g, '_').slice(0, 40);
+  shotFile = new File([blob], base + '-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.jpg', { type: 'image/jpeg' });
+  $('shImg').src = URL.createObjectURL(shotFile);
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [shotFile] }));
+  $('shGo').hidden = !canShare;
+  $('shNote').textContent = canShare ? 'กดแชร์ภาพแล้วเลือก LINE อีเมล หรือแอปอื่นได้' : 'เครื่องนี้แชร์ไฟล์ตรงไม่ได้ กดบันทึกภาพแล้วส่งเอง';
+  openSheet('dShot');
+}
+$('shGo').onclick = async () => {
+  if (!shotFile) return; const t = $('shMsg').value.trim();
+  try { await navigator.share({ files: [shotFile], title: V.doc?.name || 'DWG Viewer', text: t || undefined }); $('dShot').close(); }
+  catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ ลองกดบันทึกภาพแทน'); }
+};
+$('shSave').onclick = () => { if (!shotFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(shotFile); a.download = shotFile.name; document.body.appendChild(a); a.click(); a.remove(); };
