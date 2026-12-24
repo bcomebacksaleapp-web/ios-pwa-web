@@ -86,13 +86,14 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .light #read{background:rgba(255,255,255,.95);border-color:#d0d7de;color:#1f2328}
 #read .val{font:700 28px/1.1 var(--num);letter-spacing:-.01em;color:var(--mark)}
 #read .sub{font-size:13px;color:var(--mute)}
-#read .acts{display:flex;gap:8px;flex-wrap:wrap}
-#read .acts button{min-height:40px;border-radius:10px;border:1px solid #2b3440;background:transparent;padding:0 12px;font-size:14px}
+#read .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+#read .acts button{min-height:48px;border-radius:12px;border:1px solid #2b3440;background:rgba(255,255,255,.04);padding:0 10px;font-size:16px;font-weight:500}
 .light #read .acts button{border-color:#d0d7de}
 #read .acts .p{background:var(--acc);border-color:var(--acc);color:#03140a;font-weight:600}
-#ur{position:absolute;right:6px;top:calc(var(--sat) + 100px);display:flex;flex-direction:column;gap:5px}
-#ur button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;min-height:44px;padding:3px 0;border-radius:12px;font-size:11px;border:1px solid #2b3440;background:rgba(18,23,30,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#ur button svg{width:18px;height:18px}
+#ur{position:absolute;right:8px;top:calc(var(--sat) + 104px);display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:20px;background:rgba(13,17,23,.55)}
+.light #ur{background:rgba(255,255,255,.6)}
+#ur button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:60px;min-height:52px;padding:4px 0;border-radius:14px;font-size:12px;border:1px solid #2b3440;background:rgba(18,23,30,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ur button svg{width:20px;height:20px}
 #ur button:disabled{opacity:.35}
 #ur #bOrtho[aria-pressed=true],#ur #bLock[aria-pressed=true]{border-color:#ffd60a;color:#ffd60a}
 #ur #bOrtho[aria-pressed=false],#ur #bLock[aria-pressed=false]{opacity:.6}

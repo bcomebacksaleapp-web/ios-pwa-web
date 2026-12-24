@@ -886,4 +886,15 @@ const Sync = (() => {
 if (new URLSearchParams(location.search).has('test')) window.__V = V;
 loadLibrary().then(() => Sync.init());
 if (IN_ARTIFACT) $('foot').textContent += ' · หน้านี้เป็นตัวทดลอง ไฟล์ที่เปิดอาจไม่ถูกเก็บไว้หลังปิดหน้า';
-if (!IN_ARTIFACT && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if (!IN_ARTIFACT && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => {}); }).catch(() => {}));
+  // a new version took over: reload now on the home screen, or offer it while a drawing is open
+  let hadCtl = !!navigator.serviceWorker.controller, reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl) { hadCtl = true; return; }
+    if (reloading) return;
+    if ($('viewer').hidden) { reloading = true; location.reload(); return; }
+    const t = $('toast'); t.innerHTML = 'มีเวอร์ชันใหม่ <button id="tReload" style="margin-left:8px;min-height:34px;padding:0 12px;border-radius:9px;border:0;background:#2ea043;color:#03140a;font-weight:600">โหลดใหม่</button>';
+    t.hidden = false; clearTimeout(toastT); $('tReload').onclick = () => { reloading = true; location.reload(); };
+  });
+}
