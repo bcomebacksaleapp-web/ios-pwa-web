@@ -659,6 +659,9 @@ $('nDel').onclick = () => { if (noteId) delMark(noteId); V.sel = null; $('dNote'
 const ptrs = new Map();
 let pinch = null, drag = null, lastTap = 0, holdT = 0;
 cv.addEventListener('pointerdown', e => {
+  // Apple Pencil: the pen places points, fingers only move and zoom; a palm resting while the pen is down is ignored
+  if (e.pointerType === 'pen') { if (!V.pen) { V.pen = true; if (V.tool !== 'pan') toast('ใช้ Apple Pencil วางจุด นิ้วใช้เลื่อนและซูม', 3500); } ptrs.forEach((q, id) => { if (q.type === 'touch') ptrs.delete(id); }); pinch = null; drag = null; }
+  else if (e.pointerType === 'touch' && [...ptrs.values()].some(q => q.type === 'pen')) return;
   cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t0: now(), type: e.pointerType });
   if (ptrs.size === 2) {
@@ -669,9 +672,11 @@ cv.addEventListener('pointerdown', e => {
   }
   if (ptrs.size > 2) return;
   if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; if (!m.anchor && m.k !== 'n') m.anchor = m.pts.map(p => ({ ...p })); drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
-  const measuring = V.tool !== 'pan';
-  const touch = e.pointerType !== 'mouse';
-  drag = { x: e.offsetX, y: e.offsetY, moved: false, aim: measuring && !touch, hold: false, touch, cx: V.cx, cy: V.cy };
+  const pen = e.pointerType === 'pen';
+  const measuring = V.tool !== 'pan' && !(V.pen && e.pointerType === 'touch');
+  const touch = e.pointerType === 'touch' || (!pen && e.pointerType !== 'mouse');
+  drag = { x: e.offsetX, y: e.offsetY, moved: false, aim: measuring && !touch, hold: false, touch, pen, fingerPan: V.tool !== 'pan' && !measuring, cx: V.cx, cy: V.cy };
+  if (pen && measuring) aimAt(e.offsetX, e.offsetY, false);
   if (measuring && touch) {
     const d0 = drag;
     clearTimeout(holdT); holdT = setTimeout(() => { if (drag === d0 && !d0.moved && ptrs.size === 1) { d0.aim = d0.hold = true; const q = ptrs.get(e.pointerId); aimAt(q ? q.x : d0.x, q ? q.y : d0.y, true); if (navigator.vibrate) navigator.vibrate(8); } }, 260);
@@ -698,6 +703,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (Math.hypot(e.offsetX - p.x0, e.offsetY - p.y0) > (drag.touch ? 9 : 6)) drag.moved = true;
   if (drag.aim && drag.touch) { aimAt(e.offsetX, e.offsetY, true); return; }
+  if (drag.aim && drag.pen) { aimAt(e.offsetX, e.offsetY, false); return; }
   if (drag.aim && !drag.touch) { if (drag.moved) { V.cx = drag.cx - (e.offsetX - p.x0) / V.s; V.cy = drag.cy + (e.offsetY - p.y0) / V.s; V.gesturing = true; redraw(true); } else aimAt(e.offsetX, e.offsetY, false); return; }
   V.cx = drag.cx - (e.offsetX - p.x0) / V.s; V.cy = drag.cy + (e.offsetY - p.y0) / V.s;
   V.gesturing = true; redraw(true);
@@ -715,9 +721,11 @@ function endPtr(e, cancelled) {
     redraw(); return;
   }
   if (cancelled) { V.cursor = null; V.finger = null; redraw(); return; }
+  if (d.fingerPan) { if (d.moved) saveSoon(); return; }
   if (d.touch && !d.aim && !d.moved && V.tool !== 'pan') { // quick tap: point goes where the finger is, pulled onto nearby ends and corners
     V.aimTouch = true; V.finger = null; const r = snapAt(e.offsetX, e.offsetY, 30); V.cursor = r.p; V.cursorSnap = r.sn; V.axis = r.ax || null; placePoint(); return;
   }
+  if (d.aim && d.pen) { aimAt(e.offsetX, e.offsetY, false); placePoint(); return; }
   if (d.aim) {
     if (d.touch || !d.moved) { if (!d.touch) aimAt(e.offsetX, e.offsetY, false); placePoint(); }
     else saveSoon();

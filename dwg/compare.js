@@ -45,8 +45,14 @@ function texts(scene, tol) {
   const q = v => Math.round(v / tol);
   return scene.texts.map(t => {
     const s = t.lines.join('\n').trim();
-    const w = t.w || t.h * s.length * 0.6, c = Math.cos(t.rot || 0), sn = Math.sin(t.rot || 0);
-    const xs = [0, w * c, -t.h * sn, w * c - t.h * sn].map(v => t.x + v), ys = [0, w * sn, t.h * c, w * sn + t.h * c].map(v => t.y + v);
+    // box of the text block, from its anchor (ha: left, centre, right; va: baseline, bottom, middle, top)
+    const n = t.lines.length, gap = t.h * (t.lh || 1.6667), w = t.w || t.h * s.length * 0.6;
+    const blockH = t.h + (n - 1) * gap, full = blockH + t.h * 0.22;
+    const x0 = t.ha === 1 ? -w / 2 : t.ha === 2 ? -w : 0;
+    const top = t.va === 3 ? 0 : t.va === 2 ? blockH / 2 : t.va === 1 ? full : t.h;
+    const c = Math.cos(t.rot || 0), sn = Math.sin(t.rot || 0);
+    const P = [[x0, top], [x0 + w, top], [x0, top - full], [x0 + w, top - full]].map(([u, v]) => [t.x + u * c - v * sn, t.y + u * sn + v * c]);
+    const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
     return { k: 'T' + q(t.x) + ',' + q(t.y) + ',' + s, s, x: t.x, y: t.y, h: t.h, layer: t.layer,
       b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
   }).filter(t => t.s);
