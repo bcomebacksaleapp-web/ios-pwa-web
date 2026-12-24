@@ -274,6 +274,11 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 #tourRing{position:absolute;z-index:59;border:3px solid #f5a524;border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.35);pointer-events:none;transition:all .25s ease}
 .uf{flex-wrap:wrap}.uf .all{color:var(--acc2);border-color:var(--acc2)}
 .thtag{font-style:normal;font-size:11px;font-weight:600;color:#f5a524;border:1px solid #f5a524;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:middle}
+
+/* iPadOS: a long press must open only the app's own menu, never the system Copy / Translate / Share bar */
+#viewer,#viewer *,#ctx,#ctx *,#tour,#tour *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#viewer input,#viewer textarea,#viewer select,#viewer [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#cv{-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>

@@ -1614,3 +1614,14 @@ function applyDevice(fromPick) {
 $('devSel').addEventListener('change', e => { lsSet('dwg.device', e.target.value); applyDevice(true); });
 addEventListener('resize', () => applyDevice(false));
 applyDevice(false);
+
+
+/* Stop iPadOS from selecting text under a long press in the viewer (it showed Copy / Translate / Share over the app's menu). */
+const editable = el => el && el.closest && el.closest('input,textarea,select,[contenteditable]');
+document.addEventListener('selectstart', e => { if (!$('viewer').hidden && !editable(e.target)) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!$('viewer').hidden && !editable(e.target) && e.target !== cv) e.preventDefault(); });
+document.addEventListener('selectionchange', () => {
+  if ($('viewer').hidden) return;
+  const sel = getSelection(); if (!sel || sel.isCollapsed) return;
+  if (!editable(sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement))) sel.removeAllRanges();
+});
