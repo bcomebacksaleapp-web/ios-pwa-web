@@ -1457,6 +1457,7 @@ function fontFamilyName(buf) {
         if (pid === 3 || pid === 0) { for (let k = 0; k < len; k += 2) str += String.fromCharCode(v.getUint16(o + k)); }
         else { for (let k = 0; k < len; k++) str += String.fromCharCode(v.getUint8(o + k)); }
         const lang = v.getUint16(q + 4);
+        str = str.replace(/[\u0000-\u001f]/g, '').trim();
         if (str && (!best || (pid === 3 && lang === 0x409))) best = str;
         if (pid === 3 && lang === 0x409) break;
       }
@@ -1465,7 +1466,7 @@ function fontFamilyName(buf) {
   } catch (e) {}
   return '';
 }
-const fkey = s => String(s || '').replace(/\.(ttf|ttc|otf|shx)$/i, '').replace(/[_\s]+/g, ' ').trim().toLowerCase();
+const fkey = s => String(s || '').replace(/[\u0000-\u001f\u200b\ufeff]/g, '').replace(/\.(ttf|ttc|otf|shx)$/i, '').replace(/[_\s]+/g, ' ').trim().toLowerCase();
 let UF = lsGet('dwg.ufonts', []);           // [{ id, name, file }]
 let FMAP = lsGet('dwg.fontMap', {});        // drawing font key -> user font id, or 'app' for the app's own font
 const faces = new Map();                    // id -> FontFace
@@ -1491,15 +1492,16 @@ async function loadFace(f, buf) {
   document.fonts.add(face); faces.set(f.id, face);
 }
 function fontsUi() {
-  $('ufList').innerHTML = UF.length ? UF.map(f => `<div class="uf"><span class="nm"><b>${esc(f.name)}</b><span>${esc(f.file)}${faces.has(f.id) ? '' : ' · โหลดไม่ได้'}</span></span><span class="pv2" style="font-family:${esc(cssFam(f.id))}">กขค ABC 123</span><button class="d" data-del="${esc(f.id)}">ลบ</button></div>`).join('')
+  $('ufList').innerHTML = UF.length ? UF.map(f => `<div class="uf"><span class="nm"><b>${esc(f.name)}</b><span>${esc(f.file)}${faces.has(f.id) ? '' : ' · โหลดไม่ได้'}</span></span><span class="pv2" style="font-family:${esc(cssFam(f.id))}">กขค ABC 123</span>${thaiKeys().length ? `<button class="all" data-all="${esc(f.id)}">ใช้กับข้อความไทยทั้งหมด</button>` : ''}<button class="d" data-del="${esc(f.id)}">ลบ</button></div>`).join('')
     : '<p class="note">ยังไม่มีฟอนต์ที่เพิ่ม ตอนนี้ข้อความไทยแบบ Cordia New ใช้ Sarabun ซึ่งเป็นฟอนต์ฟรีที่ติดมากับแอป</p>';
   const counts = new Map(); for (const t of (V.scene?.texts || [])) if (t.sf) counts.set(t.sf, (counts.get(t.sf) || 0) + 1);
-  const rows = [...counts].sort((a, b) => b[1] - a[1]);
+  const th = new Set(thaiKeys());
+  const rows = [...counts].sort((a, b) => (th.has(b[0]) - th.has(a[0])) || b[1] - a[1]); // Thai fonts first
   $('fmSec').hidden = !rows.length;
   $('fmList').innerHTML = rows.map(([k, n]) => {
     const auto = autoMatch(k), cur = FMAP[k] || '';
-    const opts = [`<option value="">${auto ? 'อัตโนมัติ: ' + esc(auto.name) : 'ฟอนต์ของแอป'}</option>`, ...UF.map(f => `<option value="${esc(f.id)}"${cur === f.id ? ' selected' : ''}>${esc(f.name)}</option>`), `<option value="app"${cur === 'app' ? ' selected' : ''}>ฟอนต์ของแอป</option>`];
-    return `<label class="fm"><span class="nm"><b>${esc(k)}</b><span>${n.toLocaleString('en-US')} ข้อความ</span></span><select data-k="${esc(k)}">${opts.join('')}</select></label>`;
+    const opts = [`<option value="">${auto ? 'อัตโนมัติ: ' + esc(auto.name) : 'อัตโนมัติ (ฟอนต์ของแอป)'}</option>`, ...UF.map(f => `<option value="${esc(f.id)}"${cur === f.id ? ' selected' : ''}>${esc(f.name)}</option>`), `<option value="app"${cur === 'app' ? ' selected' : ''}>ไม่ใช้ฟอนต์ที่เพิ่ม</option>`];
+    return `<label class="fm"><span class="nm"><b>${esc(k)}${th.has(k) ? ' <i class="thtag">ไทย</i>' : ''}</b><span>${n.toLocaleString('en-US')} ข้อความ</span></span><select data-k="${esc(k)}">${opts.join('')}</select></label>`;
   }).join('');
   const used = UF.filter(f => Object.values(FONTS.map).includes(cssFam(f.id)));
   $('fStat').textContent = UF.length ? 'เพิ่มไว้ ' + UF.length + ' ฟอนต์' + (used.length ? ' · แบบนี้ใช้ ' + used.map(f => f.name).join(', ') : '') : 'ใช้ฟอนต์ของแอป (ไทยใช้ Sarabun)';
@@ -1521,7 +1523,10 @@ $('fFile').addEventListener('change', async e => {
   lsSet('dwg.ufonts', UF); applyFontMap(); fontsUi();
   if (ok) toast('เพิ่มฟอนต์แล้ว ' + ok + ' ไฟล์');
 });
+const thaiKeys = () => [...new Set((V.scene?.texts || []).filter(t => t.fk === 'th' && t.sf).map(t => t.sf))];
 $('ufList').addEventListener('click', async e => {
+  const all = e.target.closest('[data-all]');
+  if (all) { const ks = thaiKeys(); for (const k of ks) FMAP[k] = all.dataset.all; lsSet('dwg.fontMap', FMAP); applyFontMap(); fontsUi(); toast('ใช้ ' + (UF.find(f => f.id === all.dataset.all)?.name || 'ฟอนต์นี้') + ' กับข้อความไทย ' + ks.length + ' ฟอนต์แล้ว'); return; }
   const b = e.target.closest('[data-del]'); if (!b) return; const id = b.dataset.del;
   if (faces.has(id)) document.fonts.delete(faces.get(id)); faces.delete(id);
   UF = UF.filter(f => f.id !== id); lsSet('dwg.ufonts', UF);
