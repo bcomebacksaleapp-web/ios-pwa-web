@@ -246,6 +246,7 @@ export function buildScene(db) {
     if (fitW) t.fitW = fitW;
     if (o.fk) t.fk = o.fk;
     if (o.sf) t.sf = o.sf;
+    if (/[\u0E00-\u0E7F]/.test(lines.join(''))) t.th = 1;
     texts.push(t);
     r.L.count++;
   }

@@ -1484,6 +1484,10 @@ function applyFontMap() {
     const f = (pick && UF.find(x => x.id === pick)) || (!pick && autoMatch(k));
     if (f && faces.has(f.id)) m[k] = cssFam(f.id);
   }
+  // every Thai text in one font: the one the user chose, else their Cordia New when they added it
+  const tp = lsGet('dwg.thaiAll', 'auto');
+  const tf = tp === 'off' ? null : (tp !== 'auto' && UF.find(f => f.id === tp)) || UF.find(f => /cordia\s*new/i.test(f.name)) || null;
+  FONTS.thai = tf && faces.has(tf.id) ? cssFam(tf.id) : '';
   FONTS.map = m; fontsChanged(); if (V.R) redraw(true);
 }
 async function loadFace(f, buf) {
@@ -1503,7 +1507,10 @@ function fontsUi() {
     const opts = [`<option value="">${auto ? 'อัตโนมัติ: ' + esc(auto.name) : 'อัตโนมัติ (ฟอนต์ของแอป)'}</option>`, ...UF.map(f => `<option value="${esc(f.id)}"${cur === f.id ? ' selected' : ''}>${esc(f.name)}</option>`), `<option value="app"${cur === 'app' ? ' selected' : ''}>ไม่ใช้ฟอนต์ที่เพิ่ม</option>`];
     return `<label class="fm"><span class="nm"><b>${esc(k)}${th.has(k) ? ' <i class="thtag">ไทย</i>' : ''}</b><span>${n.toLocaleString('en-US')} ข้อความ</span></span><select data-k="${esc(k)}">${opts.join('')}</select></label>`;
   }).join('');
-  const used = UF.filter(f => Object.values(FONTS.map).includes(cssFam(f.id)));
+  const tp = lsGet('dwg.thaiAll', 'auto'), autoT = UF.find(f => /cordia\s*new/i.test(f.name));
+  $('thAll').innerHTML = [`<option value="auto">${autoT ? 'อัตโนมัติ: ' + esc(autoT.name) : 'อัตโนมัติ (ใช้ Cordia New ถ้าเพิ่มไว้)'}</option>`, ...UF.map(f => `<option value="${esc(f.id)}"${tp === f.id ? ' selected' : ''}>${esc(f.name)}</option>`), `<option value="off"${tp === 'off' ? ' selected' : ''}>ตามฟอนต์ในแบบ</option>`].join('');
+  $('thNote').textContent = FONTS.thai ? 'ข้อความไทยทุกตัวในแบบใช้ ' + (UF.find(f => cssFam(f.id) === FONTS.thai)?.name || '') + ' ไม่ว่า style จะเป็นฟอนต์อะไร' : 'ยังไม่มีฟอนต์ที่ใช้ได้ ข้อความไทยใช้ตามตารางด้านล่าง';
+  const used = UF.filter(f => Object.values(FONTS.map).includes(cssFam(f.id)) || FONTS.thai === cssFam(f.id));
   $('fStat').textContent = UF.length ? 'เพิ่มไว้ ' + UF.length + ' ฟอนต์' + (used.length ? ' · แบบนี้ใช้ ' + used.map(f => f.name).join(', ') : '') : 'ใช้ฟอนต์ของแอป (ไทยใช้ Sarabun)';
 }
 $('fOpen').onclick = () => { $('dInfo').close(); fontsUi(); openSheet('dFonts'); };
@@ -1578,3 +1585,9 @@ $('iTour').onclick = () => { $('dInfo').close(); tourStart(); };
 addEventListener('resize', () => { if (!$('tour').hidden) tourShow(tourI); });
 // first drawing opened on an iPad: show the tour once
 const tourWatch = setInterval(() => { if (!isIPad || lsGet('dwg.tourIpad', false)) { clearInterval(tourWatch); return; } if (V.R && !$('viewer').hidden && $('busy').hidden) { clearInterval(tourWatch); setTimeout(tourStart, 600); } }, 700);
+
+$('thAll').addEventListener('change', e => { lsSet('dwg.thaiAll', e.target.value); applyFontMap(); fontsUi(); });
+$('fRedraw').onclick = async () => {
+  for (const f of UF) { if (!faces.has(f.id)) { try { const b = await Store.getBlob('font:' + f.id); if (b) await loadFace(f, b); } catch (e) {} } }
+  applyFontMap(); fontsUi(); $('dFonts').close(); toast('วาดแบบใหม่ด้วยฟอนต์ที่ตั้งไว้แล้ว');
+};

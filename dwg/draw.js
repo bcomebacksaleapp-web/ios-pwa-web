@@ -4,7 +4,7 @@ export const FONT = '"Helvetica Neue", Arial, Thonburi, "Noto Sans Thai", Tahoma
 // else Sarabun (free, shipped with the app) drawn narrower to match Cordia's width
 export const THAI_FONT = '"DWG User Thai", "Sarabun DWG", Thonburi, Tahoma, sans-serif';
 // fonts the user added on this device, by the drawing's font key: { 'cordia new': '"DWGU-ab12"' }
-export const FONTS = { map: {} };
+export const FONTS = { map: {}, thai: '' }; // thai: one font for every text that has Thai letters, whatever its style says
 // AutoCAD text height is the capital-letter height; the font size that gives that height depends on the font
 const capCache = new Map();
 export function capK(family) {
@@ -163,7 +163,7 @@ export class Renderer {
         const w = t.w / t.wf * s, n = t.lines.length;
         ctx.globalAlpha = 0.6; const x0 = t.ha === 1 ? -w / 2 : t.ha === 2 ? -w : 0; const bh = Math.max(0.6, px * (1 + (n - 1) * t.lh) * 0.8); ctx.fillRect(x0, t.va === 3 ? 0 : t.va === 2 ? -bh / 2 : -bh, w, bh); ctx.globalAlpha = 1; continue;
       }
-      const uf = t.sf && FONTS.map[t.sf], th = t.fk === 'th';
+      const uf = (t.th && FONTS.thai) || (t.sf && FONTS.map[t.sf]), th = t.fk === 'th' || t.th;
       let fam = FONT, CAP = capL;
       if (uf) { fam = uf + ', ' + (th ? THAI_FONT : FONT); CAP = userK.get(uf) || (userK.set(uf, capK(fam)), userK.get(uf)); }
       else if (th) { fam = THAI_FONT; CAP = capT; if (!t.fitW) ctx.scale(0.84, 1); } // Sarabun is wider than Cordia: draw it narrower
