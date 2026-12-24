@@ -84,7 +84,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .light .ib{background:rgba(255,255,255,.92);border-color:#d0d7de;color:#1f2328}
 .light .tools button{color:#424a53}.light .tools button[aria-pressed=true]{color:#1a7f37;background:rgba(31,136,61,.1);box-shadow:inset 0 -2px 0 #1a7f37}
 .light .ttl{color:#1f2328;text-shadow:none}
-#read{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(var(--sab), 8px) + 76px);width:min(560px,calc(100% - 16px));background:rgba(18,23,30,.94);border:1px solid #2b3440;border-radius:16px;padding:10px 12px;display:grid;gap:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#read{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(var(--sab), 8px) + 14px + 60px * var(--uz,1));width:min(560px,calc(100% - 16px));background:rgba(18,23,30,.94);border:1px solid #2b3440;border-radius:16px;padding:10px 12px;display:grid;gap:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .light #read{background:rgba(255,255,255,.95);border-color:#d0d7de;color:#1f2328}
 #read .val{font:700 28px/1.1 var(--num);letter-spacing:-.01em;color:var(--mark)}
 #read .sub{font-size:13px;color:var(--mute)}
@@ -139,6 +139,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .mk button{flex:none;min-width:44px;min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:14px}
 .kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
 .fld{display:grid;gap:6px;font-size:14px}
+.uiz{display:flex;align-items:center;gap:8px;margin:10px 0}
+.uiz .n{flex:1;font-size:14px}
+.uiz button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:20px}
+.uiz #zReset{font-size:13px;padding:0 10px}
+.uiz b{min-width:52px;text-align:center;font:600 15px var(--num)}
+.tools,#ur .grp,.tb>*,#read .acts{zoom:var(--uz,1)}
+.tools{width:calc(100% / var(--uz,1))}
+#read .val{font-size:calc(28px * var(--uz,1))}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fld select,.fld textarea,.fld input{font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;width:100%}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -228,6 +236,7 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
     <label class="fld">หน่วยของแบบ (ใช้คำนวณระยะและพื้นที่)
       <select id="iUnit"><option value="4">มิลลิเมตร (mm)</option><option value="5">เซนติเมตร (cm)</option><option value="6">เมตร (m)</option><option value="1">นิ้ว (in)</option><option value="2">ฟุต (ft)</option><option value="0">ไม่ระบุหน่วย</option></select></label>
     <div class="btns"><button id="iScale">ปรับสเกลตัววัด</button></div>
+    <div class="uiz"><span class="n">ขนาดเมนูและปุ่ม</span><button id="zMinus" aria-label="เล็กลง">−</button><b id="zVal">100%</b><button id="zPlus" aria-label="ใหญ่ขึ้น">+</button><button id="zReset">ค่าเริ่มต้น</button></div>
     <div class="sw2" id="iCloudRow" role="switch" tabindex="0"><span class="n">เก็บไฟล์นี้บน cloud ให้เครื่องอื่นเปิดได้<br><span class="note">ปิดไว้ = ซิงก์แค่ระยะและโน้ต ตัวไฟล์อยู่ในเครื่องนี้</span></span><span class="tg"></span></div>
     <p class="note" id="iSkip"></p>
   </div></dialog>

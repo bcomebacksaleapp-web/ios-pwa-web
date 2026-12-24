@@ -172,7 +172,7 @@ function errText(m) {
 const cv = $('cv'), ctx = cv.getContext('2d');
 const base = document.createElement('canvas'), bctx = base.getContext('2d');
 const V = { doc: null, scene: null, R: null, snap: null, hidden: new Set(), cx: 0, cy: 0, s: 1, W: 0, H: 0, dpr: 1, light: lsGet('dwg.light', false), tool: 'pan',
-  pending: [], cursor: null, cursorSnap: null, sel: null, hist: [], redo: [], cand: null, lock: lsGet('dwg.lock', true), ortho: lsGet('dwg.ortho', true), baseView: null, needBase: true, gesturing: false, idleT: 0 };
+  pending: [], cursor: null, cursorSnap: null, sel: null, hist: [], redo: [], cand: null, moving: null, moveStart: null, lock: lsGet('dwg.lock', true), ortho: lsGet('dwg.ortho', true), baseView: null, needBase: true, gesturing: false, idleT: 0 };
 
 async function openDoc(id) {
   let d = docs.get(id); if (!d) return;
@@ -373,6 +373,13 @@ function readout() {
     const pts = CP ? [...V.pending, CP] : V.pending;
     const a = fArea(polyArea(pts), u), L = fDist(polyLen(pts, true), u);
     html = `<div class="val">${esc(a.main)}</div><div class="sub">${esc(a.sub)} · เส้นรอบรูป ${esc(L.main)} · ${V.pending.length} จุด</div><div class="acts">${lockBtn}<button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button>${V.pending.length >= 3 && !V.cand ? '<button class="p" data-r="close">ปิดรูปและบันทึก</button>' : ''}</div>`;
+  } else if (sel && V.moving === sel.id) {
+    KO = mk(sel);
+    const main = sel.k === 'd' ? fDist(Math.hypot(sel.pts[1].x - sel.pts[0].x, sel.pts[1].y - sel.pts[0].y), u).main : sel.k === 'a' ? fArea(polyArea(sel.pts), u).main : 'โน้ต';
+    KO = null;
+    const o = V.moveStart && V.moveStart[0], q = sel.pts[0];
+    const off = o ? fDist(Math.hypot(q.x - o.x, q.y - o.y), u).main : '';
+    html = `<div class="val">${esc(main)}</div><div class="sub">กำลังย้าย · ลากนิ้วที่ไหนก็ได้บนจอ${V.ortho ? ' · เลื่อนตามแกน X หรือ Y' : ''}${off ? ' · ย้ายไปแล้ว ' + esc(off) : ''}</div><div class="acts"><button class="p" data-r="mdone">เสร็จ</button><button data-r="mcancel">ยกเลิกการย้าย</button></div>`;
   } else if (sel) {
     let main = '', sub = '';
     KO = mk(sel);
@@ -381,10 +388,11 @@ function readout() {
     else { main = 'โน้ต'; sub = sel.text || ''; }
     if (sel.k !== 'n' && (mk(sel) !== 1 || baseDen() !== 100)) sub += ' · สเกล ' + scaleName(mk(sel));
     KO = null;
-    html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}${sel.k === 'd' ? '<button data-r="scale">ตั้งสเกล</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
+    html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}${sel.k !== 'n' ? '<button data-r="move">ย้ายเส้น</button>' : ''}${sel.k === 'd' ? '<button data-r="scale">ตั้งสเกล</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
   }
   r.innerHTML = html; r.hidden = !html;
-  if (V.cand) hint('ตรงแล้วกด ล็อคจุด · ยังไม่ตรงก็แตะใหม่ได้เลย');
+  if (V.moving) hint('ลากเพื่อย้ายเส้นวัด · กดเสร็จเมื่อพอใจ');
+  else if (V.cand) hint('ตรงแล้วกด ล็อคจุด · ยังไม่ตรงก็แตะใหม่ได้เลย');
   else if (V.tool === 'dist' && !V.pending.length) hint(V.aimTouch === false ? 'คลิกจุดแรก ระบบจะดูดเข้าปลายเส้นให้' : 'แตะที่มุมหรือปลายเส้น จุดจะดูดติดให้ · แตะค้างเพื่อเล็งละเอียด');
   else if (V.tool === 'dist') hint('วางจุดที่สอง');
   else if (V.tool === 'area') hint(V.pending.length < 3 ? 'วางมุมของพื้นที่ทีละจุด' : 'วางจุดต่อ หรือกดปิดรูป');
@@ -398,10 +406,13 @@ $('read').addEventListener('click', e => {
   else if (a === 'lock') lockPoint();
   else if (a === 'undo') undo();
   else if (a === 'close') { addMark('a', V.pending.slice()); V.pending = []; dropPts(); }
-  else if (a === 'del' && V.sel) { const m = V.doc.marks[V.sel]; delMark(V.sel); rec({ t: 'del', m }); V.sel = null; }
+  else if (a === 'del' && V.sel) { V.moving = null; const m = V.doc.marks[V.sel]; delMark(V.sel); rec({ t: 'del', m }); V.sel = null; }
   else if (a === 'desel') V.sel = null;
   else if (a === 'edit') editNote(V.sel);
   else if (a === 'scale') openScale(V.sel);
+  else if (a === 'move' && V.sel) { V.moving = V.sel; V.moveStart = V.doc.marks[V.sel].pts.map(p => ({ ...p })); }
+  else if (a === 'mdone') { V.moving = null; V.moveStart = null; }
+  else if (a === 'mcancel' && V.moving) { const m = V.doc.marks[V.moving]; if (m && V.moveStart) { const before = m.pts.map(p => ({ ...p })); m.pts = V.moveStart; m.at = now(); touchDoc(V.doc); rec({ t: 'move', id: m.id, a: before, b: m.pts.map(p => ({ ...p })) }); } V.moving = null; V.moveStart = null; }
   redraw();
 });
 
@@ -427,6 +438,7 @@ function undo() {
     // a just-finished measurement goes back to "placing the last point"
     if (h.m.k !== 'n') { const t = h.m.k === 'd' ? 'dist' : 'area'; if (V.tool !== t) setToolKeep(t); V.pending = h.m.pts.slice(0, -1).map(p => ({ ...p })); for (const p of V.pending) V.hist.push({ t: 'pt', p }); }
   } else if (h.t === 'del') { putBack(h.m); touchDoc(V.doc); }
+  else if (h.t === 'move') { const m = V.doc.marks[h.id]; if (m && !m.del) { m.pts = h.a.map(p => ({ ...p })); m.at = now(); touchDoc(V.doc); } }
   else if (h.t === 'clear') { for (const m of h.ms) putBack(m); touchDoc(V.doc); toast('เอาเส้นวัดกลับมา ' + h.ms.length + ' รายการ'); }
   V.redo.push(h); urState(); redraw();
 }
@@ -436,6 +448,7 @@ function redoIt() {
   else if (h.t === 'add') { putBack(h.m); V.pending = []; V.hist = V.hist.filter(x => x.t !== 'pt'); touchDoc(V.doc); }
   else if (h.t === 'del') { delMark(h.m.id); }
   else if (h.t === 'clear') { for (const m of h.ms) delMark(m.id); }
+  else if (h.t === 'move') { const m = V.doc.marks[h.id]; if (m && !m.del) { m.pts = h.b.map(p => ({ ...p })); m.at = now(); touchDoc(V.doc); } }
   if (V.sel && V.doc.marks[V.sel]?.del) V.sel = null;
   rec(h, true); redraw();
 }
@@ -470,7 +483,7 @@ function setToolKeep(t) {
 }
 function setTool(t) {
   if (V.pending.length) dropPts();
-  V.cand = null;
+  V.cand = null; V.moving = null; V.moveStart = null;
   V.tool = t; V.pending = []; V.cursor = null; V.cursorSnap = null;
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
   redraw();
@@ -605,6 +618,12 @@ $('scSave').onclick = () => {
   setScale(parseFloat(String($('scK').value).replace(/,/g, '')));
 };
 $('scReset').onclick = () => { $('scPart').value = $('scBase').value; setScale(1); };
+/* ---------------- menu size ---------------- */
+const ZS = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
+function applyZ() { const z = lsGet('dwg.uiz', 1); document.documentElement.style.setProperty('--uz', String(z)); $('zVal').textContent = Math.round(z * 100) + '%'; $('zMinus').disabled = z <= ZS[0]; $('zPlus').disabled = z >= ZS[ZS.length - 1]; }
+function stepZ(d) { const z = lsGet('dwg.uiz', 1); let i = ZS.findIndex(v => Math.abs(v - z) < 1e-6); if (i < 0) i = 2; i = Math.max(0, Math.min(ZS.length - 1, i + d)); lsSet('dwg.uiz', ZS[i]); applyZ(); }
+$('zMinus').onclick = () => stepZ(-1); $('zPlus').onclick = () => stepZ(1); $('zReset').onclick = () => { lsSet('dwg.uiz', 1); applyZ(); };
+applyZ();
 $('iScale').onclick = () => { $('dInfo').close(); openScale(null); };
 
 /* ---------------- notes ---------------- */
@@ -635,6 +654,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (ptrs.size > 2) return;
+  if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
   const measuring = V.tool !== 'pan';
   const touch = e.pointerType !== 'mouse';
   drag = { x: e.offsetX, y: e.offsetY, moved: false, aim: measuring && !touch, hold: false, touch, cx: V.cx, cy: V.cy };
@@ -655,6 +675,13 @@ cv.addEventListener('pointermove', e => {
     V.gesturing = true; redraw(true); return;
   }
   if (!drag) return;
+  if (drag.move) {
+    const m = V.doc.marks[V.moving]; if (!m) return;
+    let dx = (e.offsetX - drag.x) / V.s, dy = -(e.offsetY - drag.y) / V.s;
+    if (Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 4) drag.moved = true;
+    if (V.ortho) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+    m.pts = drag.orig.map(q => ({ x: q.x + dx, y: q.y + dy })); redraw(); return;
+  }
   if (Math.hypot(e.offsetX - p.x0, e.offsetY - p.y0) > (drag.touch ? 9 : 6)) drag.moved = true;
   if (drag.aim && drag.touch) { aimAt(e.offsetX, e.offsetY, true); return; }
   if (drag.aim && !drag.touch) { if (drag.moved) { V.cx = drag.cx - (e.offsetX - p.x0) / V.s; V.cy = drag.cy + (e.offsetY - p.y0) / V.s; V.gesturing = true; redraw(true); } else aimAt(e.offsetX, e.offsetY, false); return; }
@@ -667,6 +694,12 @@ function endPtr(e, cancelled) {
   if (pinch) { if (ptrs.size < 2) { pinch = null; drag = null; ptrs.forEach(q => { q.x0 = q.x; q.y0 = q.y; }); saveSoon(); } return; }
   if (!drag) return;
   const d = drag; drag = null; clearTimeout(holdT);
+  if (d.move) {
+    const m = V.doc.marks[V.moving];
+    if (m && (cancelled || !d.moved)) { m.pts = d.orig; redraw(); return; }
+    if (m) { m.at = now(); touchDoc(V.doc); rec({ t: 'move', id: m.id, a: d.orig, b: m.pts.map(p => ({ ...p })) }); }
+    redraw(); return;
+  }
   if (cancelled) { V.cursor = null; V.finger = null; redraw(); return; }
   if (d.touch && !d.aim && !d.moved && V.tool !== 'pan') { // quick tap: point goes where the finger is, pulled onto nearby ends and corners
     V.aimTouch = true; V.finger = null; const r = snapAt(e.offsetX, e.offsetY, 30); V.cursor = r.p; V.cursorSnap = r.sn; V.axis = r.ax || null; placePoint(); return;
