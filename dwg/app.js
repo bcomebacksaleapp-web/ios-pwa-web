@@ -300,6 +300,17 @@ function drawOverlay() {
       hitBoxes.push({ id: m.id, x: p.x - 14, y: p.y - 30, w: 28, h: 32 });
       continue;
     }
+    if (m.anchor && m.anchor.length === m.pts.length) { // extension lines back to the points that were measured; gone when the line sits on them
+      const A = m.anchor.map(p => w2s(p.x, p.y));
+      ctx.strokeStyle = V.light ? 'rgba(110,118,129,.85)' : 'rgba(200,206,214,.7)'; ctx.lineWidth = 1; ctx.setLineDash([10, 3, 2, 3]);
+      for (let i = 0; i < A.length; i++) {
+        const a = A[i], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 3) continue;
+        const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + ux * 6, b.y + uy * 6); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.fillStyle = V.light ? '#6e7681' : '#c8ced6';
+      for (let i = 0; i < A.length; i++) { const a = A[i], b = pts[i]; if (Math.hypot(b.x - a.x, b.y - a.y) < 3) continue; ctx.beginPath(); ctx.arc(a.x, a.y, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    }
     ctx.strokeStyle = MARK; ctx.lineWidth = sel ? 3.5 : 2.2;
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (m.k === 'a') ctx.closePath();
     if (m.k === 'a') { ctx.fillStyle = 'rgba(255,45,120,.16)'; ctx.fill(); }
@@ -411,7 +422,7 @@ $('read').addEventListener('click', e => {
   else if (a === 'desel') V.sel = null;
   else if (a === 'edit') editNote(V.sel);
   else if (a === 'scale') openScale(V.sel);
-  else if (a === 'move' && V.sel) { V.moving = V.sel; V.moveStart = V.doc.marks[V.sel].pts.map(p => ({ ...p })); }
+  else if (a === 'move' && V.sel) { const mm = V.doc.marks[V.sel]; if (mm && !mm.anchor && mm.k !== 'n') mm.anchor = mm.pts.map(p => ({ ...p })); V.moving = V.sel; V.moveStart = V.doc.marks[V.sel].pts.map(p => ({ ...p })); }
   else if (a === 'mdone') { V.moving = null; V.moveStart = null; }
   else if (a === 'mcancel' && V.moving) { const m = V.doc.marks[V.moving]; if (m && V.moveStart) { const before = m.pts.map(p => ({ ...p })); m.pts = V.moveStart; m.at = now(); touchDoc(V.doc); rec({ t: 'move', id: m.id, a: before, b: m.pts.map(p => ({ ...p })) }); } V.moving = null; V.moveStart = null; }
   redraw();
@@ -655,7 +666,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (ptrs.size > 2) return;
-  if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
+  if (V.moving && V.doc.marks[V.moving]) { const m = V.doc.marks[V.moving]; if (!m.anchor && m.k !== 'n') m.anchor = m.pts.map(p => ({ ...p })); drag = { move: true, x: e.offsetX, y: e.offsetY, moved: false, orig: m.pts.map(p => ({ ...p })) }; return; }
   const measuring = V.tool !== 'pan';
   const touch = e.pointerType !== 'mouse';
   drag = { x: e.offsetX, y: e.offsetY, moved: false, aim: measuring && !touch, hold: false, touch, cx: V.cx, cy: V.cy };
