@@ -1,5 +1,5 @@
 // app.js — DWG Viewer: library, viewer, measuring tools and Firestore sync.
-import { Renderer, SnapIndex, FONT } from './draw.js';
+import { Renderer, SnapIndex, FONT, FONTS, fontsChanged } from './draw.js';
 import { diffScenes, drawChanges, buildReport, areaText } from './compare.js';
 import { pickEntity, entityProps, entityBox, drawEntity } from './select.js';
 import { drawMarkup, hitMarkup, isMarkup, MK_KINDS } from './markup.js';
@@ -192,7 +192,7 @@ async function openDoc(id) {
     d = docs.get(id) || d;
     d.openedAt = now(); if (d.unit == null || (!d.unitSet && !d.unit)) d.unit = scene.units || 4; // unitless drawings: assume mm
     await Store.putDoc(d);
-    V.doc = d; V.scene = scene; V.R = new Renderer(scene); V.snap = new SnapIndex(scene.snaps, scene.extents);
+    V.doc = d; V.scene = scene; V.R = new Renderer(scene); applyFontMap(); V.snap = new SnapIndex(scene.snaps, scene.extents);
     V.hidden = new Set(d.hidden || scene.layers.filter(l => l.off || l.frozen).map(l => l.name));
     V.pending = []; V.sel = null; V.ent = null; V.cursor = null; V.hist = []; V.redo = []; setTool('pan'); if (!V.propsPinned) { $('props').hidden = true; document.body.classList.remove('props'); }
     $('ttl').textContent = d.name;
@@ -915,7 +915,7 @@ $('bInfo').onclick = () => {
   $('iSkip').textContent = (sk ? 'ยังแสดงไม่ได้: ' + sk + '. ' : '') + 'แสดงเฉพาะ Model space ฟอนต์ SHX ใช้ฟอนต์เครื่องแทน ความกว้างตัวอักษรจึงต่างจาก AutoCAD เล็กน้อย' + (s.capped ? ' ไฟล์ใหญ่มาก แสดงไม่ครบทุกเส้น' : '');
   $('iCloudRow').classList.toggle('on', !!d.cloudFile); $('iCloudRow').setAttribute('aria-checked', String(!!d.cloudFile));
   $('iCloudRow').hidden = !Sync.available;
-  openSheet('dInfo');
+  fontsUi(); openSheet('dInfo');
 };
 const VERS = { AC1012: 'R13', AC1014: 'R14', AC1015: '2000', AC1018: '2004', AC1021: '2007', AC1024: '2010', AC1027: '2013', AC1032: '2018' };
 const verName = v => v === 'DXF' ? 'DXF' : (VERS[v] ? 'AutoCAD ' + VERS[v] + ' (' + v + ')' : v || '—');
@@ -1095,7 +1095,7 @@ const Sync = (() => {
 })();
 
 /* ---------------- start ---------------- */
-if (new URLSearchParams(location.search).has('test')) window.__V = V;
+if (new URLSearchParams(location.search).has('test')) { window.__V = V; window.__redraw = redraw; window.__FONTS = FONTS; }
 loadLibrary().then(() => Sync.init());
 if (IN_ARTIFACT) $('foot').textContent += ' · หน้านี้เป็นตัวทดลอง ไฟล์ที่เปิดอาจไม่ถูกเก็บไว้หลังปิดหน้า';
 if (!IN_ARTIFACT && 'serviceWorker' in navigator) {
@@ -1425,3 +1425,116 @@ $('shGo').onclick = async () => {
   catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ ลองกดบันทึกภาพแทน'); }
 };
 $('shSave').onclick = () => { if (!shotFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(shotFile); a.download = shotFile.name; document.body.appendChild(a); a.click(); a.remove(); };
+
+
+/* ---------------- Fonts the user adds (Settings > ฟอนต์) ---------------- */
+// Font files the user picks from Files or iCloud stay on this device only: they are licensed to the user, so they are never uploaded or synced.
+// Each one is matched to the fonts named in a drawing's text styles by name, or by the user's own choice.
+function ttcFirst(buf) {
+  // Windows keeps Cordia New, Angsana New and others inside .ttc collections: take the first font out as a plain font
+  const v = new DataView(buf); if (v.byteLength < 16 || v.getUint32(0) !== 0x74746366) return buf; // 'ttcf'
+  const off = v.getUint32(12), n = v.getUint16(off + 4);
+  const recs = []; for (let i = 0; i < n; i++) { const r = off + 12 + i * 16; recs.push({ tag: v.getUint32(r), sum: v.getUint32(r + 4), o: v.getUint32(r + 8), l: v.getUint32(r + 12) }); }
+  let size = 12 + 16 * n; for (const r of recs) size += (r.l + 3) & ~3;
+  const out = new ArrayBuffer(size), w = new DataView(out), u = new Uint8Array(out), src = new Uint8Array(buf);
+  for (let i = 0; i < 12; i++) w.setUint8(i, v.getUint8(off + i));
+  let p = 12 + 16 * n;
+  recs.forEach((r, i) => { const q = 12 + i * 16; w.setUint32(q, r.tag); w.setUint32(q + 4, r.sum); w.setUint32(q + 8, p); w.setUint32(q + 12, r.l); u.set(src.subarray(r.o, r.o + r.l), p); p += (r.l + 3) & ~3; });
+  return out;
+}
+function fontFamilyName(buf) {
+  // the family name from the font's 'name' table (Windows Unicode entry first)
+  try {
+    const v = new DataView(buf), n = v.getUint16(4);
+    for (let i = 0; i < n; i++) {
+      const r = 12 + i * 16; if (v.getUint32(r) !== 0x6E616D65) continue; // 'name'
+      const t = v.getUint32(r + 8), cnt = v.getUint16(t + 2), so = t + v.getUint16(t + 4);
+      let best = '';
+      for (let j = 0; j < cnt; j++) {
+        const q = t + 6 + j * 12, pid = v.getUint16(q), nid = v.getUint16(q + 6), len = v.getUint16(q + 8), o = so + v.getUint16(q + 10);
+        if (nid !== 1) continue;
+        let str = '';
+        if (pid === 3 || pid === 0) { for (let k = 0; k < len; k += 2) str += String.fromCharCode(v.getUint16(o + k)); }
+        else { for (let k = 0; k < len; k++) str += String.fromCharCode(v.getUint8(o + k)); }
+        const lang = v.getUint16(q + 4);
+        if (str && (!best || (pid === 3 && lang === 0x409))) best = str;
+        if (pid === 3 && lang === 0x409) break;
+      }
+      return best;
+    }
+  } catch (e) {}
+  return '';
+}
+const fkey = s => String(s || '').replace(/\.(ttf|ttc|otf|shx)$/i, '').replace(/[_\s]+/g, ' ').trim().toLowerCase();
+let UF = lsGet('dwg.ufonts', []);           // [{ id, name, file }]
+let FMAP = lsGet('dwg.fontMap', {});        // drawing font key -> user font id, or 'app' for the app's own font
+const faces = new Map();                    // id -> FontFace
+const cssFam = id => '"DWGU-' + id + '"';
+function autoMatch(key) {
+  // same name ("cordia new"), else the same first word ("cordia" ~ "cordiaupc" ~ "cordia new")
+  const k = fkey(key), w = k.split(' ')[0].replace(/upc$/, '');
+  return UF.find(f => fkey(f.name) === k) || UF.find(f => { const n = fkey(f.name), nw = n.split(' ')[0].replace(/upc$/, ''); return w.length >= 4 && (nw === w || n.startsWith(w) || k.startsWith(nw)); });
+}
+function applyFontMap() {
+  const keys = new Set([...(V.scene ? V.scene.texts.map(t => t.sf).filter(Boolean) : []), ...Object.keys(FMAP)]);
+  const m = {};
+  for (const k of keys) {
+    const pick = FMAP[k]; if (pick === 'app') continue;
+    const f = (pick && UF.find(x => x.id === pick)) || (!pick && autoMatch(k));
+    if (f && faces.has(f.id)) m[k] = cssFam(f.id);
+  }
+  FONTS.map = m; fontsChanged(); if (V.R) redraw(true);
+}
+async function loadFace(f, buf) {
+  const face = new FontFace('DWGU-' + f.id, ttcFirst(buf)); await face.load();
+  if (faces.has(f.id)) document.fonts.delete(faces.get(f.id));
+  document.fonts.add(face); faces.set(f.id, face);
+}
+function fontsUi() {
+  $('ufList').innerHTML = UF.length ? UF.map(f => `<div class="uf"><span class="nm"><b>${esc(f.name)}</b><span>${esc(f.file)}${faces.has(f.id) ? '' : ' · โหลดไม่ได้'}</span></span><span class="pv2" style="font-family:${esc(cssFam(f.id))}">กขค ABC 123</span><button class="d" data-del="${esc(f.id)}">ลบ</button></div>`).join('')
+    : '<p class="note">ยังไม่มีฟอนต์ที่เพิ่ม ตอนนี้ข้อความไทยแบบ Cordia New ใช้ Sarabun ซึ่งเป็นฟอนต์ฟรีที่ติดมากับแอป</p>';
+  const counts = new Map(); for (const t of (V.scene?.texts || [])) if (t.sf) counts.set(t.sf, (counts.get(t.sf) || 0) + 1);
+  const rows = [...counts].sort((a, b) => b[1] - a[1]);
+  $('fmSec').hidden = !rows.length;
+  $('fmList').innerHTML = rows.map(([k, n]) => {
+    const auto = autoMatch(k), cur = FMAP[k] || '';
+    const opts = [`<option value="">${auto ? 'อัตโนมัติ: ' + esc(auto.name) : 'ฟอนต์ของแอป'}</option>`, ...UF.map(f => `<option value="${esc(f.id)}"${cur === f.id ? ' selected' : ''}>${esc(f.name)}</option>`), `<option value="app"${cur === 'app' ? ' selected' : ''}>ฟอนต์ของแอป</option>`];
+    return `<label class="fm"><span class="nm"><b>${esc(k)}</b><span>${n.toLocaleString('en-US')} ข้อความ</span></span><select data-k="${esc(k)}">${opts.join('')}</select></label>`;
+  }).join('');
+  const used = UF.filter(f => Object.values(FONTS.map).includes(cssFam(f.id)));
+  $('fStat').textContent = UF.length ? 'เพิ่มไว้ ' + UF.length + ' ฟอนต์' + (used.length ? ' · แบบนี้ใช้ ' + used.map(f => f.name).join(', ') : '') : 'ใช้ฟอนต์ของแอป (ไทยใช้ Sarabun)';
+}
+$('fOpen').onclick = () => { $('dInfo').close(); fontsUi(); openSheet('dFonts'); };
+$('ufAdd').onclick = () => $('fFile').click();
+$('fFile').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; let ok = 0;
+  for (const file of files) {
+    try {
+      const buf = await file.arrayBuffer(), id = (await sha(buf)).slice(0, 10);
+      const name = fontFamilyName(ttcFirst(buf)) || file.name.replace(/\.[^.]+$/, '');
+      const f = { id, name, file: file.name };
+      await loadFace(f, buf);
+      await Store.putBlob('font:' + id, buf);
+      UF = UF.filter(x => x.id !== id).concat(f); ok++;
+    } catch (err) { toast(file.name + ' ใช้เป็นฟอนต์ไม่ได้ ลองไฟล์ .ttf .otf หรือ .ttc', 5000); }
+  }
+  lsSet('dwg.ufonts', UF); applyFontMap(); fontsUi();
+  if (ok) toast('เพิ่มฟอนต์แล้ว ' + ok + ' ไฟล์');
+});
+$('ufList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if (!b) return; const id = b.dataset.del;
+  if (faces.has(id)) document.fonts.delete(faces.get(id)); faces.delete(id);
+  UF = UF.filter(f => f.id !== id); lsSet('dwg.ufonts', UF);
+  for (const k of Object.keys(FMAP)) if (FMAP[k] === id) delete FMAP[k]; lsSet('dwg.fontMap', FMAP);
+  await Store.delDoc('font:' + id); applyFontMap(); fontsUi();
+});
+$('fmList').addEventListener('change', e => {
+  const s = e.target.closest('select'); if (!s) return;
+  if (s.value) FMAP[s.dataset.k] = s.value; else delete FMAP[s.dataset.k];
+  lsSet('dwg.fontMap', FMAP); applyFontMap(); fontsUi();
+});
+(async () => {
+  for (const f of UF) { try { const b = await Store.getBlob('font:' + f.id); if (b) await loadFace(f, b); } catch (e) {} }
+  try { await document.fonts.load('20px "Sarabun DWG"', 'กขค ABC'); } catch (e) {}
+  applyFontMap();
+})();

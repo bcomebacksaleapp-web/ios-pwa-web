@@ -148,6 +148,12 @@ export function buildScene(db) {
   const LTSCALE = hdr.LTSCALE > 0 ? hdr.LTSCALE : 1;
   const PDMODE = (hdr.PDMODE | 0) >>> 0, PDSIZE = +hdr.PDSIZE || 0;
   const styles = new Map(); for (const t of (db.tables?.STYLE?.entries || [])) styles.set(String(t.name).toUpperCase(), t);
+  // Thai fonts that AutoCAD draws narrow and small (Cordia, Angsana, Browallia and their UPC / SHX versions)
+  const THAI_NARROW = /cordia|angsana|browallia|upc\b|upc\.|thaisimp|jasmine|lily|eucrosia|freesia|iris|kodchiang/i;
+  const styleFk = n => { const t = styles.get(String(n || '').toUpperCase()); return t && THAI_NARROW.test(String(t.font || '') + ' ' + String(t.name || '')) ? 'th' : ''; };
+  // the font a style uses, as a short key: "Cordia New.ttf" -> "cordia new", "romans.shx" -> "romans"
+  const fontKey = f => String(f || '').replace(/\.(ttf|ttc|otf|shx)$/i, '').replace(/[_\s]+/g, ' ').trim().toLowerCase();
+  const styleSf = n => { const t = styles.get(String(n || '').toUpperCase()); return t ? fontKey(t.font) || 'txt' : 'txt'; };
   const styleWf = n => { const t = styles.get(String(n || '').toUpperCase()); return t && t.widthFactor > 0 ? t.widthFactor : 1; };
 
   const groups = new Map();   // key -> {layer,color,dash,polys:[], arcs:[]}
@@ -238,6 +244,8 @@ export function buildScene(db) {
     const w = fitW || Math.max(...lines.map(approxWidth)) * h * (o.wf || 1);
     const t = { x: p[0], y: p[1], h, rot, lines, ha: o.ha || 0, va: o.va || 0, wf: o.wf || 1, lh: o.lh || 1.6667, layer: r.layer, color: r.color, w };
     if (fitW) t.fitW = fitW;
+    if (o.fk) t.fk = o.fk;
+    if (o.sf) t.sf = o.sf;
     texts.push(t);
     r.L.count++;
   }
@@ -325,7 +333,7 @@ export function buildScene(db) {
           } else { x = t.endPoint.x; y = t.endPoint.y; if (ha === 4) { H = 1; } }
         }
         const V = ha === 4 ? 2 : (useAlign ? va : 0);
-        addText(r, ctx, { x, y, h, rot, lines: [str], ha: H === 4 ? 1 : H, va: V, wf });
+        addText(r, ctx, { x, y, h, rot, lines: [str], ha: H === 4 ? 1 : H, va: V, wf, fk: styleFk(t.styleName || e.styleName), sf: styleSf(t.styleName || e.styleName) });
         break;
       }
       case 'MTEXT': {
@@ -337,7 +345,7 @@ export function buildScene(db) {
         if (e.direction && (e.direction.x || e.direction.y)) rot = Math.atan2(e.direction.y, e.direction.x);
         // AutoCAD stores the drawn width of one-line MTEXT; fitting to it keeps our font as wide as AutoCAD's (dimension text especially)
         const fitW = lines.length === 1 && e.extentsWidth > 0 && e.extentsWidth < h * 400 ? e.extentsWidth : 0;
-        addText(r, ctx, { x: e.insertionPoint.x, y: e.insertionPoint.y, h, rot, lines, ha: (ap - 1) % 3, va: [3, 2, 1][Math.floor((ap - 1) / 3)], lh: 1.6667 * (e.lineSpacing > 0 ? e.lineSpacing : 1), mt: 1, wf: fitW ? 1 : styleWf(e.styleName), fitW });
+        addText(r, ctx, { x: e.insertionPoint.x, y: e.insertionPoint.y, h, rot, lines, ha: (ap - 1) % 3, va: [3, 2, 1][Math.floor((ap - 1) / 3)], lh: 1.6667 * (e.lineSpacing > 0 ? e.lineSpacing : 1), mt: 1, wf: fitW ? 1 : styleWf(e.styleName), fitW, fk: /\\f[^|;]*(cordia|angsana|browallia|upc)/i.test(e.text || '') ? 'th' : styleFk(e.styleName), sf: (/\\f([^|;]+)/i.exec(e.text || '') || [])[1] ? fontKey(/\\f([^|;]+)/i.exec(e.text)[1]) : styleSf(e.styleName) });
         break;
       }
       case 'INSERT': {

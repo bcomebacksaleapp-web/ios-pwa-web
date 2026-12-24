@@ -1,5 +1,23 @@
 // draw.js — draws a scene (from scene.js) onto a 2D canvas. Used by the app and by Node tests.
 export const FONT = '"Helvetica Neue", Arial, Thonburi, "Noto Sans Thai", Tahoma, sans-serif';
+// Thai narrow fonts (Cordia New and the like): the user's own font if they added one on this device,
+// else Sarabun (free, shipped with the app) drawn narrower to match Cordia's width
+export const THAI_FONT = '"DWG User Thai", "Sarabun DWG", Thonburi, Tahoma, sans-serif';
+// fonts the user added on this device, by the drawing's font key: { 'cordia new': '"DWGU-ab12"' }
+export const FONTS = { map: {} };
+// AutoCAD text height is the capital-letter height; the font size that gives that height depends on the font
+const capCache = new Map();
+export function capK(family) {
+  let k = capCache.get(family); if (k) return k;
+  k = 1.38;
+  try {
+    const c = (globalThis.OffscreenCanvas ? new OffscreenCanvas(8, 8) : globalThis.document?.createElement('canvas'));
+    const x = c && c.getContext('2d');
+    if (x) { x.font = '100px ' + family; const m = x.measureText('H'); if (m.actualBoundingBoxAscent > 20) k = 100 / m.actualBoundingBoxAscent; }
+  } catch (e) {}
+  capCache.set(family, k); return k;
+}
+export function fontsChanged() { capCache.clear(); }
 
 function lum(hex) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; }
 function mix(hex, to, f) { const n = parseInt(hex.slice(1), 16), m = parseInt(to.slice(1), 16); const c = s => Math.round(((n >> s) & 255) * (1 - f) + ((m >> s) & 255) * f); return '#' + ((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0'); }
@@ -129,7 +147,7 @@ export class Renderer {
     ctx.setLineDash([]);
     // texts (screen space, so they stay crisp)
     // AutoCAD text height is the capital-letter height, so the font size is a little larger than it
-    const CAP = 1.38;
+    const capL = capK(FONT), capT = capK(THAI_FONT), userK = new Map();
     const minPx = fast ? 3 : 0.45;
     ctx.textBaseline = 'alphabetic';
     for (const t of sc.texts) {
@@ -145,7 +163,11 @@ export class Renderer {
         const w = t.w / t.wf * s, n = t.lines.length;
         ctx.globalAlpha = 0.6; const x0 = t.ha === 1 ? -w / 2 : t.ha === 2 ? -w : 0; const bh = Math.max(0.6, px * (1 + (n - 1) * t.lh) * 0.8); ctx.fillRect(x0, t.va === 3 ? 0 : t.va === 2 ? -bh / 2 : -bh, w, bh); ctx.globalAlpha = 1; continue;
       }
-      ctx.font = (px * CAP).toFixed(2) + 'px ' + FONT;
+      const uf = t.sf && FONTS.map[t.sf], th = t.fk === 'th';
+      let fam = FONT, CAP = capL;
+      if (uf) { fam = uf + ', ' + (th ? THAI_FONT : FONT); CAP = userK.get(uf) || (userK.set(uf, capK(fam)), userK.get(uf)); }
+      else if (th) { fam = THAI_FONT; CAP = capT; if (!t.fitW) ctx.scale(0.84, 1); } // Sarabun is wider than Cordia: draw it narrower
+      ctx.font = (px * CAP).toFixed(2) + 'px ' + fam;
       ctx.textAlign = t.ha === 1 ? 'center' : t.ha === 2 ? 'right' : 'left';
       const n = t.lines.length, step = px * t.lh, blockH = px + (n - 1) * step;
       let top = t.va === 3 ? 0 : t.va === 2 ? -blockH / 2 : t.va === 1 ? -blockH - px * 0.22 : -px;
