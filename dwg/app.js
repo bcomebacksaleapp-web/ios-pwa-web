@@ -451,9 +451,11 @@ function urState() {
   const u = $('bUndo'), r = $('bRedo'), c = $('bClear'); if (!u) return;
   u.disabled = !V.hist.length && !V.cand; r.disabled = !V.redo.length;
   c.disabled = !V.pending.length && !V.cand && !liveMarks().some(m => m.k !== 'n');
+  $('bScaleT').textContent = V.doc ? scaleName(MK()) : 'สเกล';
   const o = $('bOrtho'); o.setAttribute('aria-pressed', String(!!V.ortho)); o.title = V.ortho ? 'ล็อคแกน X Y เปิดอยู่' : 'ล็อคแกน X Y ปิดอยู่';
   const l = $('bLock'); l.setAttribute('aria-pressed', String(!!V.lock)); l.title = V.lock ? 'ต้องกดล็อคจุดก่อนวาง' : 'แตะแล้ววางจุดทันที';
 }
+$('bScale').onclick = () => { const m = V.sel && V.doc.marks[V.sel]; openScale(m && m.k === 'd' ? m.id : null); };
 $('bOrtho').onclick = () => { V.ortho = !V.ortho; lsSet('dwg.ortho', V.ortho); toast(V.ortho ? 'ล็อคแกน X Y: เส้นวัดจะตรงแนวนอนหรือแนวตั้ง' : 'ปลดล็อคแกน: วัดเฉียงได้'); urState(); redraw(); };
 $('bLock').onclick = () => { V.lock = !V.lock; lsSet('dwg.lock', V.lock); if (!V.lock && V.cand) lockPoint(); toast(V.lock ? 'แตะแล้วจุดยังไม่วางจริง ต้องกดล็อคจุดก่อน' : 'แตะแล้ววางจุดทันที'); urState(); redraw(); };
 $('bUndo').onclick = undo; $('bRedo').onclick = redoIt; $('bClear').onclick = clearMeasures;
