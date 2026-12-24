@@ -314,6 +314,11 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 .pvp.out .x{display:none}
 .pvp .rm button{border:1px solid #ff453a;color:#ff453a;background:transparent;border-radius:10px;min-height:34px;padding:0 10px;font-size:13px}
 .pvbar{position:sticky;bottom:0;background:var(--panel);padding-top:6px}
+
+.exg{display:flex;flex-wrap:wrap;gap:6px}
+.exg button{min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;font-size:13.5px;color:inherit}
+.exg button[aria-pressed=true]{border-color:#2ea043;color:#3fb950;background:rgba(46,160,67,.12)}
+.exr.pk{border-color:#2ea043}
 </style>
 </head>
 <body>
@@ -454,6 +459,8 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 
 <dialog class="sheet" id="dExport"><div class="sh"><h3>Export กระดาษ A3</h3><button data-close>ปิด</button></div>
   <div class="sb"><p class="note" id="exNote"></p>
+    <label class="fld">เรียงแผ่น<select id="exSort"><option value="no" selected>ตามเลขแผ่น จากน้อยไปมาก (A-01, ME-02 … ME-08)</option><option value="pos">ตามตำแหน่งในแบบ</option></select></label>
+    <div class="exg" id="exGrp" role="group" aria-label="กรองตามหมวดแผ่น"></div>
     <div class="exh"><span>แผ่นงาน</span><button id="exAll" type="button">เลือกทั้งหมด</button></div>
     <div id="exList"></div>
     <label class="exo"><input type="checkbox" id="exWhite" checked> พื้นขาวสำหรับพิมพ์</label>

@@ -1717,22 +1717,47 @@ const exKey = b => b.map(v => Math.round(v)).join(',');
 function openExport(pick) {
   if (!V.scene) return;
   const found = findSheets(V.scene, V.hidden);
-  let sheets = found.slice();
-  if (pick) { const i = sheets.findIndex(b => exKey(b) === exKey(pick)); if (i >= 0) sheets.splice(i, 1); sheets.unshift(pick); } // the picked sheet first
-  EX = { sheets, on: sheets.map(b => pick ? exKey(b) === exKey(pick) : true) };
+  let boxes = found.slice();
+  if (pick && !boxes.some(b => exKey(b) === exKey(pick))) boxes.unshift(pick);
+  // each sheet keeps its place in the drawing (pos) and its sheet number from the title block (no)
+  EX = { sheets: boxes.map((b, pos) => ({ b, pos, no: sheetNo(b), on: pick ? exKey(b) === exKey(pick) : true })), grp: 'all', pick: pick ? exKey(pick) : '' };
+  exSort();
   $('exNote').textContent = found.length ? `พบกรอบแผ่นงาน ${found.length} แผ่นในแบบ` + (pick ? ' ติ๊กแผ่นที่เลือกไว้ให้แล้ว' : '') : (pick ? 'ใช้กรอบที่เลือกไว้' : 'ยังไม่พบกรอบแผ่นงาน แตะกรอบ title block ในแบบ แล้วกด "Export แผ่นนี้" ที่ Properties');
-  exList(); openSheet('dExport');
+  exGroups(); exList(); openSheet('dExport');
+  if (pick) setTimeout(() => { const r = $('exList').querySelector('.exr.pk'); if (r) r.scrollIntoView({ block: 'center' }); }, 60);
 }
+// Sort by sheet number, letters then the number from small to large (A-02, ME-02 ... ME-08, ME-10), or keep the drawing's order.
+const natCmp = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+function exSort() {
+  const by = $('exSort').value;
+  EX.sheets.sort((a, b) => by === 'pos' ? a.pos - b.pos : (!a.no - !b.no) || natCmp(a.no, b.no) || a.pos - b.pos);
+}
+const exPrefix = no => (/^[A-Z]+/.exec(no || '') || [''])[0];
+function exGroups() {
+  const g = [...new Set(EX.sheets.map(x => exPrefix(x.no)).filter(Boolean))].sort(natCmp);
+  const cnt = p => EX.sheets.filter(x => exPrefix(x.no) === p).length;
+  $('exGrp').innerHTML = [['all', 'ทั้งหมด ' + EX.sheets.length], ...g.map(p => [p, p + ' ' + cnt(p)]), ...(EX.sheets.some(x => !x.no) ? [['-', 'ไม่มีเลข ' + EX.sheets.filter(x => !x.no).length]] : [])]
+    .map(([k, t]) => `<button type="button" data-g="${esc(k)}" aria-pressed="${EX.grp === k}">${esc(t)}</button>`).join('');
+}
+const exVisible = x => EX.grp === 'all' || (EX.grp === '-' ? !x.no : exPrefix(x.no) === EX.grp);
+$('exGrp').addEventListener('click', e => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  EX.grp = b.dataset.g;
+  // a group ticks its own sheets and nothing else, so its PDF holds just that group
+  if (EX.grp !== 'all') EX.sheets.forEach(x => { x.on = exVisible(x); });
+  exGroups(); exList();
+});
+$('exSort').onchange = () => { exSort(); exList(); };
 function exList() {
   const L = $('exList'); L.innerHTML = '';
-  EX.sheets.forEach((b, i) => {
-    const row = document.createElement('label'); row.className = 'exr';
+  EX.sheets.forEach((x, i) => {
+    if (!exVisible(x)) return;
+    const b = x.b, row = document.createElement('label'); row.className = 'exr' + (exKey(b) === EX.pick ? ' pk' : '');
     const th = document.createElement('canvas'); th.width = 120; th.height = 85;
     const land = b[2] - b[0] >= b[3] - b[1]; if (!land) { th.width = 60; th.height = 85; }
     const s = Math.min(th.width / (b[2] - b[0]), th.height / (b[3] - b[1]));
     requestAnimationFrame(() => V.R.draw(th.getContext('2d'), { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s, W: th.width, H: th.height, dpr: 1 }, { light: $('exWhite').checked, hidden: V.hidden, fast: true }));
-    const no = sheetNo(b);
-    row.innerHTML = `<input type="checkbox" data-i="${i}"${EX.on[i] ? ' checked' : ''}><span class="nm">${esc(no || 'แผ่น ' + (i + 1))}<small>${no ? 'แผ่น ' + (i + 1) + ' · ' : ''}${land ? 'แนวนอน' : 'แนวตั้ง'}</small></span>`;
+    row.innerHTML = `<input type="checkbox" data-i="${i}"${x.on ? ' checked' : ''}><span class="nm">${esc(x.no || 'ไม่มีเลขแผ่น')}<small>หน้า ${i + 1} · ${land ? 'แนวนอน' : 'แนวตั้ง'}</small></span>`;
     row.insertBefore(th, row.children[1]); L.appendChild(row);
   });
   exCount();
@@ -1746,16 +1771,16 @@ function sheetNo(b) {
   }
   return best ? best.s : '';
 }
-function exCount() { const n = EX.on.filter(Boolean).length; $('exGo').disabled = !n; $('exGo').textContent = n ? `ดูตัวอย่าง PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = EX.on.every(Boolean) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
-$('exList').addEventListener('change', e => { const i = +e.target.dataset.i; if (e.target.dataset.i != null) { EX.on[i] = e.target.checked; exCount(); } });
-$('exAll').onclick = () => { const all = !EX.on.every(Boolean); EX.on = EX.on.map(() => all); exList(); };
+function exCount() { const n = EX.sheets.filter(x => x.on).length, vis = EX.sheets.filter(exVisible); $('exGo').disabled = !n; $('exGo').textContent = n ? `ดูตัวอย่าง PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = vis.length && vis.every(x => x.on) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
+$('exList').addEventListener('change', e => { if (e.target.dataset.i != null) { EX.sheets[+e.target.dataset.i].on = e.target.checked; exCount(); } });
+$('exAll').onclick = () => { const vis = EX.sheets.filter(exVisible), all = !vis.every(x => x.on); vis.forEach(x => { x.on = all; }); exList(); };
 $('exWhite').onchange = exList;
 let exFile = null, PV = [];
 // Preview: every ticked sheet as a page; a page taken out with ✕ stays in the list, marked in red, and is left out of the file.
 $('exGo').onclick = async () => {
-  const pick = EX.sheets.filter((b, i) => EX.on[i]); if (!pick.length) return;
+  const pick = EX.sheets.filter(x => x.on); if (!pick.length) return; // in the list's order
   $('dExport').close(); $('exDone').hidden = true; exFile = null;
-  PV = pick.map(b => ({ b, out: false, no: sheetNo(b) }));
+  PV = pick.map(x => ({ b: x.b, out: false, no: x.no }));
   const L = $('pvList'); L.innerHTML = '';
   PV.forEach((pg, i) => {
     const land = pg.b[2] - pg.b[0] >= pg.b[3] - pg.b[1];
