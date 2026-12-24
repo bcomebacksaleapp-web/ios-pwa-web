@@ -149,6 +149,7 @@ export class Renderer {
       ctx.textAlign = t.ha === 1 ? 'center' : t.ha === 2 ? 'right' : 'left';
       const n = t.lines.length, step = px * t.lh, blockH = px + (n - 1) * step;
       let top = t.va === 3 ? 0 : t.va === 2 ? -blockH / 2 : t.va === 1 ? -blockH - px * 0.22 : -px;
+      if (t.fitW && n === 1) { const mw = ctx.measureText(t.lines[0]).width; if (mw > 0) { const k = t.fitW * s / mw; if (k > 0.2 && k < 5) ctx.scale(k / (t.wf || 1), 1); } }
       for (let i = 0; i < n; i++) if (t.lines[i]) ctx.fillText(t.lines[i], 0, top + px + i * step);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);

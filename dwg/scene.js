@@ -147,6 +147,8 @@ export function buildScene(db) {
   for (const t of (db.tables?.LTYPE?.entries || [])) ltypes.set(String(t.name).toUpperCase(), t);
   const LTSCALE = hdr.LTSCALE > 0 ? hdr.LTSCALE : 1;
   const PDMODE = (hdr.PDMODE | 0) >>> 0, PDSIZE = +hdr.PDSIZE || 0;
+  const styles = new Map(); for (const t of (db.tables?.STYLE?.entries || [])) styles.set(String(t.name).toUpperCase(), t);
+  const styleWf = n => { const t = styles.get(String(n || '').toUpperCase()); return t && t.widthFactor > 0 ? t.widthFactor : 1; };
 
   const groups = new Map();   // key -> {layer,color,dash,polys:[], arcs:[]}
   const fills = new Map();    // key -> {layer,color,polys:[]}  (each poly = array of rings)
@@ -232,8 +234,11 @@ export function buildScene(db) {
     if (!lines.join('').trim()) return;
     const h = o.h * s;
     if (!(h > 0) || !isFinite(h)) return;
-    const w = Math.max(...lines.map(approxWidth)) * h * (o.wf || 1);
-    texts.push({ x: p[0], y: p[1], h, rot, lines, ha: o.ha || 0, va: o.va || 0, wf: o.wf || 1, lh: o.lh || 1.6667, layer: r.layer, color: r.color, w });
+    const fitW = o.fitW > 0 ? o.fitW * s : 0;
+    const w = fitW || Math.max(...lines.map(approxWidth)) * h * (o.wf || 1);
+    const t = { x: p[0], y: p[1], h, rot, lines, ha: o.ha || 0, va: o.va || 0, wf: o.wf || 1, lh: o.lh || 1.6667, layer: r.layer, color: r.color, w };
+    if (fitW) t.fitW = fitW;
+    texts.push(t);
     r.L.count++;
   }
 
@@ -330,7 +335,9 @@ export function buildScene(db) {
         if (e.rectWidth > 0) lines = wrap(lines, e.rectWidth / h);
         let rot = e.rotation || 0;
         if (e.direction && (e.direction.x || e.direction.y)) rot = Math.atan2(e.direction.y, e.direction.x);
-        addText(r, ctx, { x: e.insertionPoint.x, y: e.insertionPoint.y, h, rot, lines, ha: (ap - 1) % 3, va: [3, 2, 1][Math.floor((ap - 1) / 3)], lh: 1.6667 * (e.lineSpacing > 0 ? e.lineSpacing : 1), mt: 1 });
+        // AutoCAD stores the drawn width of one-line MTEXT; fitting to it keeps our font as wide as AutoCAD's (dimension text especially)
+        const fitW = lines.length === 1 && e.extentsWidth > 0 && e.extentsWidth < h * 400 ? e.extentsWidth : 0;
+        addText(r, ctx, { x: e.insertionPoint.x, y: e.insertionPoint.y, h, rot, lines, ha: (ap - 1) % 3, va: [3, 2, 1][Math.floor((ap - 1) / 3)], lh: 1.6667 * (e.lineSpacing > 0 ? e.lineSpacing : 1), mt: 1, wf: fitW ? 1 : styleWf(e.styleName), fitW });
         break;
       }
       case 'INSERT': {

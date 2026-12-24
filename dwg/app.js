@@ -365,7 +365,8 @@ function readout() {
   const lockBtn = V.cand ? '<button class="p" data-r="lock">ล็อคจุด</button>' : '';
   if (V.tool === 'dist' && V.pending.length === 1 && CP) {
     const a = V.pending[0], b = CP, d = Math.hypot(b.x - a.x, b.y - a.y), f = fDist(d, u);
-    html = `<div class="val">${esc(f.main)}</div><div class="sub">${esc(f.sub)} · Δx ${esc(fDist(Math.abs(b.x - a.x), u).main)} · Δy ${esc(fDist(Math.abs(b.y - a.y), u).main)} · ${fmtN(angDeg(a, b), 1)}°</div><div class="acts">${lockBtn}<button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button></div>`;
+    const snapTxt = V.cand ? ' · ' + (({ 1: 'ติดปลายเส้น', 2: 'ติดกึ่งกลาง', 3: 'ติดจุดศูนย์กลาง', 4: 'ติดจุด', 5: 'ติดจุดตัด', 6: 'ติดบนเส้น' })[V.cand.sn?.t] || 'ไม่ได้ดูดติดเส้น') : '';
+    html = `<div class="val">${esc(f.main)}</div><div class="sub">${esc(f.sub)} · Δx ${esc(fDist(Math.abs(b.x - a.x), u).main)} · Δy ${esc(fDist(Math.abs(b.y - a.y), u).main)} · ${fmtN(angDeg(a, b), 1)}°${esc(snapTxt)}</div><div class="acts">${lockBtn}<button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button></div>`;
   } else if (V.cand && !V.pending.length) {
     const sl = ({ 1: 'ปลายเส้น', 2: 'กึ่งกลาง', 3: 'จุดศูนย์กลาง', 4: 'จุด', 5: 'จุดตัด', 6: 'บนเส้น' })[V.cand.sn?.t] || 'ไม่ได้ดูดติดเส้น';
     html = `<div class="val">จุดเริ่ม</div><div class="sub">${esc(sl)} · แตะที่อื่นเพื่อย้าย หรือกดล็อคเมื่อตรงแล้ว</div><div class="acts">${lockBtn}<button data-r="cancel">ยกเลิก</button></div>`;
