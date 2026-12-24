@@ -499,7 +499,7 @@ function urState() {
   const o = $('bOrtho'); o.setAttribute('aria-pressed', String(!!V.ortho)); o.title = V.ortho ? 'ล็อคแกน X Y เปิดอยู่' : 'ล็อคแกน X Y ปิดอยู่';
   const l = $('bLock'); l.setAttribute('aria-pressed', String(!!V.lock)); l.title = V.lock ? 'ต้องกดล็อคจุดก่อนวาง' : 'แตะแล้ววางจุดทันที';
 }
-$('bScale').onclick = () => { const m = V.sel && V.doc.marks[V.sel]; openScale(m && m.k === 'd' ? m.id : null); };
+$('bScale').onclick = () => { const m = V.sel && V.doc.marks[V.sel]; openScale(m && (m.k === 'd' || m.k === 'a') ? m.id : null); };
 $('bOrtho').onclick = () => { V.ortho = !V.ortho; lsSet('dwg.ortho', V.ortho); toast(V.ortho ? 'ล็อคแกน X Y: เส้นวัดจะตรงแนวนอนหรือแนวตั้ง' : 'ปลดล็อคแกน: วัดเฉียงได้'); urState(); redraw(); };
 $('bLock').onclick = () => { V.lock = !V.lock; lsSet('dwg.lock', V.lock); if (!V.lock && V.cand) lockPoint(); toast(V.lock ? 'แตะแล้วจุดยังไม่วางจริง ต้องกดล็อคจุดก่อน' : 'แตะแล้ววางจุดทันที'); urState(); redraw(); };
 $('bUndo').onclick = undo; $('bRedo').onclick = redoIt; $('bClear').onclick = clearMeasures;
@@ -642,8 +642,13 @@ function openScale(id) {
   if (scaleMark && scaleMark.k === 'd') {
     const [a, b] = scaleMark.pts, raw = Math.hypot(b.x - a.x, b.y - a.y);
     $('scNote').textContent = 'เส้นที่เลือกวัดได้ ' + withK(k, () => fDist(raw, V.doc.unit ?? 0).main) + ' (สเกล ' + scaleName(k) + ') สเกลที่เลือกจะใช้กับเส้นนี้และเส้นที่วัดต่อจากนี้';
-    $('scRealF').hidden = false; $('scReal').value = '';
-  } else { $('scNote').textContent = 'สเกลที่เลือกจะใช้กับเส้นที่วัดต่อจากนี้ในไฟล์นี้ เส้นเดิมยังใช้สเกลของมันเอง'; $('scRealF').hidden = true; }
+    $('scRealF').hidden = false; $('scReal').value = ''; $('scRealL').textContent = 'หรือใส่ความยาวจริงของเส้นนี้ ตามเลขในแบบ';
+  } else if (scaleMark && scaleMark.k === 'a') {
+    // an area: its scale is set from one of its sides whose real length is known, or from the drawing scale
+    const [a, b] = scaleMark.pts, raw = Math.hypot(b.x - a.x, b.y - a.y);
+    $('scNote').textContent = 'พื้นที่ที่เลือกได้ ' + withK(k, () => fArea(polyArea(scaleMark.pts), V.doc.unit ?? 0).main) + ' ด้านแรก (จุดที่ 1 ถึง 2) ยาว ' + withK(k, () => fDist(raw, V.doc.unit ?? 0).main) + ' ที่สเกล ' + scaleName(k) + ' สเกลที่เลือกจะใช้กับพื้นที่นี้ และพื้นที่กับเส้นที่วัดต่อจากนี้';
+    $('scRealF').hidden = false; $('scReal').value = ''; $('scRealL').textContent = 'หรือใส่ความยาวจริงของด้านแรก ตามเลขในแบบ';
+  } else { $('scNote').textContent = 'สเกลที่เลือกจะใช้กับเส้นและพื้นที่ที่วัดต่อจากนี้ในไฟล์นี้ ของเดิมยังใช้สเกลของมันเอง แตะพื้นที่หรือเส้นที่วัดไว้ก่อน แล้วกดปุ่มสเกล เพื่อปรับเฉพาะอันนั้น'; $('scRealF').hidden = true; }
   $('scRealU').textContent = u; $('scK').value = String(+k.toPrecision(6));
   openSheet('dScale');
 }
@@ -656,7 +661,7 @@ function setScale(k) {
   V.doc.mscale = k === 1 ? null : k;
   if (scaleMark && !scaleMark.del) { const m = V.doc.marks[scaleMark.id]; if (m) { if (k === 1) delete m.sc; else m.sc = k; m.at = now(); } }
   touchDoc(V.doc); $('dScale').close(); redraw();
-  toast('ใช้สเกล ' + scaleName(k) + (scaleMark ? ' กับเส้นนี้และเส้นต่อไป' : ' กับเส้นที่วัดต่อจากนี้')); return true;
+  toast('ใช้สเกล ' + scaleName(k) + (scaleMark ? (scaleMark.k === 'a' ? ' กับพื้นที่นี้และที่วัดต่อไป' : ' กับเส้นนี้และเส้นต่อไป') : ' กับเส้นและพื้นที่ที่วัดต่อจากนี้')); return true;
 }
 $('scSave').onclick = () => {
   const real = parseFloat(String($('scReal').value).replace(/,/g, ''));
@@ -1722,9 +1727,13 @@ function openExport(pick) {
   // each sheet keeps its place in the drawing (pos) and its sheet number from the title block (no)
   EX = { sheets: boxes.map((b, pos) => ({ b, pos, no: sheetNo(b), on: pick ? exKey(b) === exKey(pick) : true })), pick: pick ? exKey(pick) : '' };
   exGroupsInit();
+  // ticks saved for this drawing come back, a sheet picked from Properties is added to them
+  const sv = V.doc.exSel;
+  if (sv && sv.on) { const on = new Set(sv.on); EX.sheets.forEach(x => { x.on = on.has(exKey(x.b)) || exKey(x.b) === EX.pick; }); EX.sheets.forEach(x => { if (x.on) exGroup(x).on = true; }); }
   if (pick) { const x = EX.sheets.find(x => exKey(x.b) === EX.pick); if (x) exGroup(x).on = true; } // the picked sheet always shows
   exSort();
   $('exNote').textContent = found.length ? `พบกรอบแผ่นงาน ${found.length} แผ่นในแบบ` + (pick ? ' ติ๊กแผ่นที่เลือกไว้ให้แล้ว' : '') : (pick ? 'ใช้กรอบที่เลือกไว้' : 'ยังไม่พบกรอบแผ่นงาน แตะกรอบ title block ในแบบ แล้วกด "Export แผ่นนี้" ที่ Properties');
+  if (sv && sv.on) $('exNote').textContent += ` · ใช้การเลือกที่บันทึกไว้ ${new Date(sv.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   exGroups(); exList(); openSheet('dExport');
   if (pick) setTimeout(() => { const r = $('exList').querySelector('.exr.pk'); if (r) r.scrollIntoView({ block: 'center' }); }, 60);
 }
@@ -1799,7 +1808,8 @@ let exFile = null, PV = [];
 $('exGo').onclick = async () => {
   const pick = EX.sheets.filter(x => x.on); if (!pick.length) return; // in the list's order
   $('dExport').close(); $('exDone').hidden = true; exFile = null;
-  PV = pick.map(x => ({ b: x.b, out: false, no: x.no }));
+  const outSaved = new Set((V.doc.exSel && V.doc.exSel.out) || []);
+  PV = pick.map(x => ({ b: x.b, out: outSaved.has(exKey(x.b)), no: x.no }));
   const L = $('pvList'); L.innerHTML = '';
   PV.forEach((pg, i) => {
     const land = pg.b[2] - pg.b[0] >= pg.b[3] - pg.b[1];
@@ -1807,6 +1817,7 @@ $('exGo').onclick = async () => {
     d.innerHTML = `<img alt="ตัวอย่างหน้า ${i + 1}"><button class="mag" type="button" data-a="zoom" aria-label="ขยายดูหน้า ${i + 1}">${MAG_SVG}</button><button class="x" type="button" data-a="out" aria-label="นำหน้านี้ออก">✕</button>
       <div class="pl"><b>${esc(pg.no || 'แผ่น ' + (i + 1))}</b><small>หน้า ${i + 1} · A3 ${land ? 'แนวนอน' : 'แนวตั้ง'}</small></div>
       <div class="rm"><span>* ผู้ใช้นำหน้านี้ออกเอง ไม่รวมในไฟล์</span><button type="button" data-a="in">นำกลับ</button></div>`;
+    if (pg.out) d.classList.add('out');
     L.appendChild(d);
   });
   pvCount(); openSheet('dPrev');
@@ -1901,3 +1912,19 @@ $('dZoom').addEventListener('close', () => { ZM.tok++; $('zImg').removeAttribute
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, up));
   box.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); // keep Safari's own page zoom out of the way
 }
+
+
+/* ---------------- Save the Export choice with the drawing ---------------- */
+// Ticked sheets and pages taken out in the preview are kept with this drawing on this device, so they are there after closing, reopening or a new tab.
+function exSave(fromPreview) {
+  if (!V.doc) return;
+  const prev = V.doc.exSel || {};
+  const out = fromPreview ? PV.filter(p => p.out).map(p => exKey(p.b)) : (prev.out || []);
+  const on = fromPreview ? [...new Set([...(prev.on || EX.sheets.filter(x => x.on).map(x => exKey(x.b)))])] : EX.sheets.filter(x => x.on).map(x => exKey(x.b));
+  V.doc.exSel = { on, out, at: Date.now() };
+  Store.putDoc(V.doc);
+  toast(fromPreview ? `บันทึกแล้ว ${PV.filter(p => !p.out).length} หน้า นำออก ${out.length} หน้า` : `บันทึกการเลือกแล้ว ${on.length} แผ่น`, 1600);
+}
+$('exSaveSel').onclick = () => exSave(false);
+$('pvSaveSel').onclick = () => exSave(true);
+$('exClearSel').onclick = () => { if (!V.doc) return; delete V.doc.exSel; Store.putDoc(V.doc); $('dExport').close(); openExport(null); toast('ล้างการเลือกที่บันทึกไว้แล้ว', 1400); };
