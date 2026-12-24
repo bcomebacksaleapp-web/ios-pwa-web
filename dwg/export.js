@@ -27,7 +27,7 @@ export function findSheets(scene, hidden) {
         const pts = []; for (let j = 0; j < n; j++) pts.push({ x: o[at + 2 * j], y: o[at + 2 * j + 1] });
         const b = frameBox(pts); if (!b) continue;
         const w = b[2] - b[0], h = b[3] - b[1], r = Math.max(w, h) / Math.min(w, h);
-        if (r < 1.37 || r > 1.46 || Math.max(w, h) < EW * 0.02) continue;
+        if (r < 1.37 || r > 1.46 || Math.max(w, h) < EW * 0.004) continue;
         found.push(b);
       } else if (t === 2) k += 5; else break;
     }
@@ -40,8 +40,12 @@ export function findSheets(scene, hidden) {
     keep.push(b);
   }
   if (!keep.length) return [];
-  const big = (keep[0][2] - keep[0][0]) * (keep[0][3] - keep[0][1]);
-  const sheets = keep.filter(b => (b[2] - b[0]) * (b[3] - b[1]) > big * 0.08);
+  // Smaller title blocks count too (they are scaled up to fill A3). A real sheet holds a drawing: at least a few texts inside it.
+  const sheets = keep.filter(b => {
+    let n = 0;
+    for (const t of scene.texts) if (t.x > b[0] && t.x < b[2] && t.y > b[1] && t.y < b[3] && ++n >= 6) break;
+    return n >= 6;
+  });
   // reading order: rows from the top, left to right in each row
   const rowH = Math.min(...sheets.map(b => b[3] - b[1])) * 0.5;
   sheets.sort((a, b) => Math.abs(b[3] - a[3]) > rowH ? b[3] - a[3] : a[0] - b[0]);
@@ -79,11 +83,12 @@ export async function makePdf(pages) {
   obj(2, `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`);
   for (let i = 0; i < n; i++) {
     const p = pages[i], id = 3 + i * 3, wpt = (p.wmm / 25.4 * 72).toFixed(2), hpt = (p.hmm / 25.4 * 72).toFixed(2);
-    const jpg = new Uint8Array(await (await new Promise(ok => p.canvas.toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer());
+    const jpg = new Uint8Array(await (p.jpeg || await new Promise(ok => p.canvas.toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer());
+    const iw = p.cw || p.canvas.width, ih = p.ch || p.canvas.height;
     const cs = `q ${wpt} 0 0 ${hpt} 0 0 cm /Im0 Do Q`;
     obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wpt} ${hpt}] /Resources << /XObject << /Im0 ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
     obj(id + 1, [`<< /Length ${cs.length} >>\nstream\n`, cs, '\nendstream']);
-    obj(id + 2, [`<< /Type /XObject /Subtype /Image /Width ${p.canvas.width} /Height ${p.canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream']);
+    obj(id + 2, [`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream']);
   }
   const xref = len, total = 3 + n * 3;
   put(`xref\n0 ${total}\n0000000000 65535 f \n`);

@@ -1746,33 +1746,70 @@ function sheetNo(b) {
   }
   return best ? best.s : '';
 }
-function exCount() { const n = EX.on.filter(Boolean).length; $('exGo').disabled = !n; $('exGo').textContent = n ? `Export PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = EX.on.every(Boolean) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
+function exCount() { const n = EX.on.filter(Boolean).length; $('exGo').disabled = !n; $('exGo').textContent = n ? `ดูตัวอย่าง PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = EX.on.every(Boolean) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
 $('exList').addEventListener('change', e => { const i = +e.target.dataset.i; if (e.target.dataset.i != null) { EX.on[i] = e.target.checked; exCount(); } });
 $('exAll').onclick = () => { const all = !EX.on.every(Boolean); EX.on = EX.on.map(() => all); exList(); };
 $('exWhite').onchange = exList;
-let exFile = null;
+let exFile = null, PV = [];
+// Preview: every ticked sheet as a page; a page taken out with ✕ stays in the list, marked in red, and is left out of the file.
 $('exGo').onclick = async () => {
   const pick = EX.sheets.filter((b, i) => EX.on[i]); if (!pick.length) return;
-  $('exGo').disabled = true; const old = $('exGo').textContent;
+  $('dExport').close(); $('exDone').hidden = true; exFile = null;
+  PV = pick.map(b => ({ b, out: false, no: sheetNo(b) }));
+  const L = $('pvList'); L.innerHTML = '';
+  PV.forEach((pg, i) => {
+    const land = pg.b[2] - pg.b[0] >= pg.b[3] - pg.b[1];
+    const d = document.createElement('div'); d.className = 'pvp'; d.dataset.i = i; d.style.setProperty('--ar', land ? '1.4142' : '0.7071');
+    d.innerHTML = `<img alt="ตัวอย่างหน้า ${i + 1}"><button class="x" type="button" data-a="out" aria-label="นำหน้านี้ออก">✕</button>
+      <div class="pl"><b>${esc(pg.no || 'แผ่น ' + (i + 1))}</b><small>หน้า ${i + 1} · A3 ${land ? 'แนวนอน' : 'แนวตั้ง'}</small></div>
+      <div class="rm"><span>* ผู้ใช้นำหน้านี้ออกเอง ไม่รวมในไฟล์</span><button type="button" data-a="in">นำกลับ</button></div>`;
+    L.appendChild(d);
+  });
+  pvCount(); openSheet('dPrev');
+  const opt = { dpi: 48, light: $('exWhite').checked, hidden: V.hidden, marks: $('exMk').checked ? liveMarks().filter(isMarkup) : [], drawMark: drawMarkup, font: FONT };
+  for (let i = 0; i < PV.length; i++) {
+    if (!$('dPrev').open) break;
+    await new Promise(r => setTimeout(r, 15));
+    const pg = renderSheet(V.R, PV[i].b, opt), img = L.children[i] && L.children[i].querySelector('img');
+    if (img) img.src = pg.canvas.toDataURL('image/jpeg', 0.8);
+    pg.canvas.width = pg.canvas.height = 0;
+  }
+};
+function pvCount() {
+  const k = PV.filter(p => !p.out).length;
+  $('pvT').textContent = `ตัวอย่าง PDF · ${k} จาก ${PV.length} หน้า`;
+  $('pvGo').disabled = !k; $('pvGo').textContent = k ? `Export PDF ${k} หน้า` : 'ไม่มีหน้าที่จะ Export';
+}
+$('pvList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const d = b.closest('.pvp'), i = +d.dataset.i; PV[i].out = b.dataset.a === 'out';
+  d.classList.toggle('out', PV[i].out); $('exDone').hidden = true; exFile = null; pvCount();
+});
+$('pvGo').onclick = async () => {
+  const keep = PV.filter(p => !p.out); if (!keep.length) return;
+  $('pvGo').disabled = true; const old = $('pvGo').textContent;
   try {
     const marks = $('exMk').checked ? liveMarks().filter(isMarkup) : [];
     const pages = [];
-    for (let i = 0; i < pick.length; i++) {
-      $('exGo').textContent = `กำลังสร้างแผ่น ${i + 1}/${pick.length}…`; await new Promise(r => setTimeout(r, 30));
-      pages.push(renderSheet(V.R, pick[i], { dpi: +$('exDpi').value, light: $('exWhite').checked, hidden: V.hidden, marks, drawMark: drawMarkup, font: FONT }));
+    for (let i = 0; i < keep.length; i++) {
+      $('pvGo').textContent = `กำลังสร้างหน้า ${i + 1}/${keep.length}…`; await new Promise(r => setTimeout(r, 30));
+      pages.push(renderSheet(V.R, keep[i].b, { dpi: +$('exDpi').value, light: $('exWhite').checked, hidden: V.hidden, marks, drawMark: drawMarkup, font: FONT }));
+      // keep memory low on iPad: turn each page into its JPEG right away
+      pages[i] = { ...pages[i], jpeg: await new Promise(ok => pages[i].canvas.toBlob(ok, 'image/jpeg', 0.9)), cw: pages[i].canvas.width, ch: pages[i].canvas.height };
+      pages[i].canvas.width = pages[i].canvas.height = 0;
     }
-    $('exGo').textContent = 'กำลังรวมเป็น PDF…'; await new Promise(r => setTimeout(r, 30));
+    $('pvGo').textContent = 'กำลังรวมเป็น PDF…'; await new Promise(r => setTimeout(r, 30));
     const blob = await makePdf(pages);
-    pages.forEach(p => { p.canvas.width = p.canvas.height = 0; });
     const base = V.doc.name.replace(/\.[^.]+$/, '').replace(/[^\w\u0E00-\u0E7F-]+/g, '_').slice(0, 40);
-    exFile = new File([blob], `${base}-A3-${pick.length}p.pdf`, { type: 'application/pdf' });
-    $('exDone').hidden = false; $('exDoneT').textContent = `${exFile.name} · ${(blob.size / 1048576).toFixed(1)} MB`;
+    exFile = new File([blob], `${base}-A3-${keep.length}p.pdf`, { type: 'application/pdf' });
+    const outN = PV.length - keep.length;
+    $('exDone').hidden = false; $('exDoneT').textContent = `${exFile.name} · ${(blob.size / 1048576).toFixed(1)} MB` + (outN ? ` · ไม่รวม ${outN} หน้าที่นำออก` : '');
     $('exShare').hidden = !(navigator.canShare && navigator.canShare({ files: [exFile] }));
   } catch (err) { toast('Export ไม่สำเร็จ: ' + (err.message || err)); }
-  $('exGo').textContent = old; $('exGo').disabled = false;
+  $('pvGo').textContent = old; $('pvGo').disabled = false; pvCount();
 };
 $('exShare').onclick = async () => { if (!exFile) return; try { await navigator.share({ files: [exFile], title: exFile.name }); } catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ ลองกดบันทึกไฟล์แทน'); } };
 $('exSave').onclick = () => { if (!exFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(exFile); a.download = exFile.name; document.body.appendChild(a); a.click(); a.remove(); };
-$('dExport').addEventListener('close', () => { $('exDone').hidden = true; });
+$('dPrev').addEventListener('close', () => { $('pvList').innerHTML = ''; });
 if (new URLSearchParams(location.search).has('test')) window.__EX = () => EX;
 $('iExport').onclick = () => { $('dInfo').close(); openExport(null); };
