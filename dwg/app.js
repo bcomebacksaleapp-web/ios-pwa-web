@@ -3,6 +3,7 @@ import { Renderer, SnapIndex, FONT, FONTS, fontsChanged } from './draw.js';
 import { diffScenes, drawChanges, buildReport, areaText } from './compare.js';
 import { pickEntity, entityProps, entityBox, drawEntity } from './select.js';
 import { drawMarkup, hitMarkup, isMarkup, MK_KINDS } from './markup.js';
+import { frameBox, findSheets, renderSheet, makePdf } from './export.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1267,6 +1268,7 @@ function showProps() {
   $('pRows').innerHTML = rows.slice(1).map(([k, v, big]) => `<span class="pk">${esc(k)}</span><span class="pv${big ? ' hl' : ''}">${esc(v)}</span>`).join('');
   $('pActs').hidden = false;
   $('pActs').querySelector('[data-p=measure]').hidden = e.kind === 'arc' || e.kind === 'text';
+  $('pActs').querySelector('[data-p=export]').hidden = !(e.pts && frameBox(e.pts));
   $('pActs').querySelector('[data-p=hide]').textContent = 'ซ่อนเลเยอร์ ' + (e.layer || '0');
 }
 function toggleProps() {
@@ -1298,7 +1300,7 @@ function entAction(a, ent) {
     V.cx = (b[0] + b[2]) / 2; V.cy = (b[1] + b[3]) / 2; V.s = clampS(Math.min(V.W / bw, V.H / bh) / 1.8); redraw(true); saveSoon();
   } else if (a === 'fit') { fit(); redraw(true); saveSoon(); }
 }
-$('pActs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) entAction(b.dataset.p); });
+$('pActs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p === 'export') { if (V.ent && V.ent.pts) openExport(frameBox(V.ent.pts)); return; } entAction(b.dataset.p); });
 let ctxAt = null;
 function openCtx(sx, sy, pen) {
   const w = s2w(sx, sy), ent = pickEntity(V.scene, V.hidden, w.x, w.y, (pen ? 10 : 22) / V.s);
@@ -1307,6 +1309,7 @@ function openCtx(sx, sy, pen) {
   const it = [];
   if (ent) {
     if (ent.kind !== 'arc' && ent.kind !== 'text') it.push(['measure', ent.kind === 'pline' && ent.closed ? 'วัดพื้นที่รูปนี้' : 'วัดเส้นนี้']);
+    if (ent.pts && frameBox(ent.pts)) it.push(['export', 'Export แผ่นนี้ (A3)']);
     it.push(['props', 'ดู Properties', 'P'], ['zoom', 'ซูมไปที่' + (ent.kind === 'text' ? 'ข้อความนี้' : 'เส้นนี้')], ['copy', 'คัดลอกค่า'], ['hide', 'ซ่อนเลเยอร์ ' + ent.layer], ['only', 'แสดงเฉพาะเลเยอร์นี้']);
   }
   it.push(['cloud', 'วง Cloud ตรงนี้'], ['note', 'ปักโน้ตตรงนี้'], ['dist', 'วัดระยะจากตรงนี้', 'D'], ['shot', 'ส่งภาพตำแหน่งนี้']);
@@ -1330,6 +1333,7 @@ $('ctx').addEventListener('click', e => {
   else if (a === 'props') { V.propsPinned = wideUi(); selectEnt(ctxAt.ent, true); }
   else if (a === 'cloud') { const w = ctxAt.w, hw = 70 / V.s, hh = 45 / V.s; if (V.ent) selectEnt(null); const m = addMark('cl', [{ x: w.x - hw, y: w.y + hh }, { x: w.x + hw, y: w.y - hh }]); Object.assign(m, { col: V.mc, lw: MW[V.mw] / V.s, bz: 18 / V.s }); touchDoc(V.doc); V.sel = null; redraw(); }
   else if (a === 'shot') { if (V.ent) selectEnt(null); requestAnimationFrame(() => requestAnimationFrame(shotView)); }
+  else if (a === 'export') openExport(frameBox(ctxAt.ent.pts));
   else entAction(a, ctxAt.ent);
 });
 document.addEventListener('pointerdown', e => { if (!$('ctx').hidden && !e.target.closest('#ctx')) closeCtx(); }, true);
@@ -1704,3 +1708,71 @@ function kbSetup(box) {
 document.querySelectorAll('.kb').forEach(kbSetup);
 // Open the box with its caret ready. The app keyboard needs no system focus trick; the system one gets focus inside the tap itself.
 function focusBox(id) { const ta = $(id); try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); } const n = ta.value.length; ta.setSelectionRange(n, n); }
+
+
+/* ---------------- Export sheets to A3 (PDF) ---------------- */
+// A sheet is a title-block frame: picked by the user (Properties or long press) or found by its paper shape.
+let EX = { sheets: [], on: [] };
+const exKey = b => b.map(v => Math.round(v)).join(',');
+function openExport(pick) {
+  if (!V.scene) return;
+  const found = findSheets(V.scene, V.hidden);
+  let sheets = found.slice();
+  if (pick) { const i = sheets.findIndex(b => exKey(b) === exKey(pick)); if (i >= 0) sheets.splice(i, 1); sheets.unshift(pick); } // the picked sheet first
+  EX = { sheets, on: sheets.map(b => pick ? exKey(b) === exKey(pick) : true) };
+  $('exNote').textContent = found.length ? `พบกรอบแผ่นงาน ${found.length} แผ่นในแบบ` + (pick ? ' ติ๊กแผ่นที่เลือกไว้ให้แล้ว' : '') : (pick ? 'ใช้กรอบที่เลือกไว้' : 'ยังไม่พบกรอบแผ่นงาน แตะกรอบ title block ในแบบ แล้วกด "Export แผ่นนี้" ที่ Properties');
+  exList(); openSheet('dExport');
+}
+function exList() {
+  const L = $('exList'); L.innerHTML = '';
+  EX.sheets.forEach((b, i) => {
+    const row = document.createElement('label'); row.className = 'exr';
+    const th = document.createElement('canvas'); th.width = 120; th.height = 85;
+    const land = b[2] - b[0] >= b[3] - b[1]; if (!land) { th.width = 60; th.height = 85; }
+    const s = Math.min(th.width / (b[2] - b[0]), th.height / (b[3] - b[1]));
+    requestAnimationFrame(() => V.R.draw(th.getContext('2d'), { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s, W: th.width, H: th.height, dpr: 1 }, { light: $('exWhite').checked, hidden: V.hidden, fast: true }));
+    const no = sheetNo(b);
+    row.innerHTML = `<input type="checkbox" data-i="${i}"${EX.on[i] ? ' checked' : ''}><span class="nm">${esc(no || 'แผ่น ' + (i + 1))}<small>${no ? 'แผ่น ' + (i + 1) + ' · ' : ''}${land ? 'แนวนอน' : 'แนวตั้ง'}</small></span>`;
+    row.insertBefore(th, row.children[1]); L.appendChild(row);
+  });
+  exCount();
+}
+// The sheet number from the title block: a code like A-02 or ME-03 in the frame's lower right part, the largest one there.
+function sheetNo(b) {
+  const w = b[2] - b[0], h = b[3] - b[1]; let best = null;
+  for (const t of V.scene.texts) {
+    if (t.x < b[0] + w * 0.6 || t.x > b[2] || t.y < b[1] || t.y > b[1] + h * 0.3) continue;
+    const m = /^\s*([A-Z]{1,3}-?\d{1,3}[A-Z]?)\s*$/.exec(t.lines.join(' ')); if (m && (!best || t.h > best.h)) best = { h: t.h, s: m[1] };
+  }
+  return best ? best.s : '';
+}
+function exCount() { const n = EX.on.filter(Boolean).length; $('exGo').disabled = !n; $('exGo').textContent = n ? `Export PDF ${n} แผ่น` : 'เลือกแผ่นก่อน'; $('exAll').textContent = EX.on.every(Boolean) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
+$('exList').addEventListener('change', e => { const i = +e.target.dataset.i; if (e.target.dataset.i != null) { EX.on[i] = e.target.checked; exCount(); } });
+$('exAll').onclick = () => { const all = !EX.on.every(Boolean); EX.on = EX.on.map(() => all); exList(); };
+$('exWhite').onchange = exList;
+let exFile = null;
+$('exGo').onclick = async () => {
+  const pick = EX.sheets.filter((b, i) => EX.on[i]); if (!pick.length) return;
+  $('exGo').disabled = true; const old = $('exGo').textContent;
+  try {
+    const marks = $('exMk').checked ? liveMarks().filter(isMarkup) : [];
+    const pages = [];
+    for (let i = 0; i < pick.length; i++) {
+      $('exGo').textContent = `กำลังสร้างแผ่น ${i + 1}/${pick.length}…`; await new Promise(r => setTimeout(r, 30));
+      pages.push(renderSheet(V.R, pick[i], { dpi: +$('exDpi').value, light: $('exWhite').checked, hidden: V.hidden, marks, drawMark: drawMarkup, font: FONT }));
+    }
+    $('exGo').textContent = 'กำลังรวมเป็น PDF…'; await new Promise(r => setTimeout(r, 30));
+    const blob = await makePdf(pages);
+    pages.forEach(p => { p.canvas.width = p.canvas.height = 0; });
+    const base = V.doc.name.replace(/\.[^.]+$/, '').replace(/[^\w\u0E00-\u0E7F-]+/g, '_').slice(0, 40);
+    exFile = new File([blob], `${base}-A3-${pick.length}p.pdf`, { type: 'application/pdf' });
+    $('exDone').hidden = false; $('exDoneT').textContent = `${exFile.name} · ${(blob.size / 1048576).toFixed(1)} MB`;
+    $('exShare').hidden = !(navigator.canShare && navigator.canShare({ files: [exFile] }));
+  } catch (err) { toast('Export ไม่สำเร็จ: ' + (err.message || err)); }
+  $('exGo').textContent = old; $('exGo').disabled = false;
+};
+$('exShare').onclick = async () => { if (!exFile) return; try { await navigator.share({ files: [exFile], title: exFile.name }); } catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ ลองกดบันทึกไฟล์แทน'); } };
+$('exSave').onclick = () => { if (!exFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(exFile); a.download = exFile.name; document.body.appendChild(a); a.click(); a.remove(); };
+$('dExport').addEventListener('close', () => { $('exDone').hidden = true; });
+if (new URLSearchParams(location.search).has('test')) window.__EX = () => EX;
+$('iExport').onclick = () => { $('dInfo').close(); openExport(null); };

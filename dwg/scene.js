@@ -341,7 +341,9 @@ export function buildScene(db) {
         const ap = e.attachmentPoint || 1;
         const h = e.textHeight || 1;
         let lines = mtextLines(e.text);
-        if (e.rectWidth > 0) lines = wrap(lines, e.rectWidth / h);
+        // Wrap to the box as AutoCAD does: the style's width factor makes letters narrower, and when AutoCAD's own drawn height is one line, it was one line.
+        const oneLine = e.extentsHeight > 0 && e.extentsHeight < h * 1.8;
+        if (e.rectWidth > 0 && !oneLine) lines = wrap(lines, e.rectWidth / h / Math.min(1, Math.max(0.3, styleWf(e.styleName) || 1)));
         let rot = e.rotation || 0;
         if (e.direction && (e.direction.x || e.direction.y)) rot = Math.atan2(e.direction.y, e.direction.x);
         // AutoCAD stores the drawn width of one-line MTEXT; fitting to it keeps our font as wide as AutoCAD's (dimension text especially)
