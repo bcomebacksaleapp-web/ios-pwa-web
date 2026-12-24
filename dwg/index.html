@@ -90,10 +90,12 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 #read .acts button{min-height:40px;border-radius:10px;border:1px solid #2b3440;background:transparent;padding:0 12px;font-size:14px}
 .light #read .acts button{border-color:#d0d7de}
 #read .acts .p{background:var(--acc);border-color:var(--acc);color:#03140a;font-weight:600}
-#ur{position:absolute;right:8px;top:calc(var(--sat) + 100px);display:flex;flex-direction:column;gap:6px}
-#ur button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;min-height:52px;border-radius:14px;border:1px solid #2b3440;background:rgba(18,23,30,.9);font-size:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#ur button svg{width:20px;height:20px}
+#ur{position:absolute;right:6px;top:calc(var(--sat) + 100px);display:flex;flex-direction:column;gap:5px}
+#ur button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;min-height:44px;padding:3px 0;border-radius:12px;font-size:11px;border:1px solid #2b3440;background:rgba(18,23,30,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ur button svg{width:18px;height:18px}
 #ur button:disabled{opacity:.35}
+#ur #bOrtho[aria-pressed=true],#ur #bLock[aria-pressed=true]{border-color:#ffd60a;color:#ffd60a}
+#ur #bOrtho[aria-pressed=false],#ur #bLock[aria-pressed=false]{opacity:.6}
 .light #ur button{background:rgba(255,255,255,.92);border-color:#d0d7de;color:#1f2328}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 62px);background:rgba(0,0,0,.72);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 #busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,17,23,.78);z-index:5}
@@ -177,6 +179,8 @@ table.ct{border-collapse:collapse;width:100%;font-size:13px}.ct th,.ct td{text-a
   <div id="hint" hidden></div>
   <div id="read" hidden></div>
   <div id="ur" role="toolbar" aria-label="ย้อนและล้าง">
+    <button id="bOrtho" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19V5M5 19h14M5 5l-2 3M5 5l2 3M19 19l-3-2M19 19l-3 2"/></svg><span>แกน XY</span></button>
+    <button id="bLock" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>ล็อคจุด</span></button>
     <button id="bUndo" aria-label="ย้อน" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>ย้อน</button>
     <button id="bRedo" aria-label="ทำซ้ำ" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>ทำซ้ำ</button>
     <button id="bClear" aria-label="ล้างเส้นวัดทั้งหมด" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>เคลียร์</button>

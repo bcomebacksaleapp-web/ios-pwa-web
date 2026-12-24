@@ -162,7 +162,7 @@ function errText(m) {
 const cv = $('cv'), ctx = cv.getContext('2d');
 const base = document.createElement('canvas'), bctx = base.getContext('2d');
 const V = { doc: null, scene: null, R: null, snap: null, hidden: new Set(), cx: 0, cy: 0, s: 1, W: 0, H: 0, dpr: 1, light: lsGet('dwg.light', false), tool: 'pan',
-  pending: [], cursor: null, cursorSnap: null, sel: null, hist: [], redo: [], baseView: null, needBase: true, gesturing: false, idleT: 0 };
+  pending: [], cursor: null, cursorSnap: null, sel: null, hist: [], redo: [], cand: null, lock: lsGet('dwg.lock', true), ortho: lsGet('dwg.ortho', true), baseView: null, needBase: true, gesturing: false, idleT: 0 };
 
 async function openDoc(id) {
   let d = docs.get(id); if (!d) return;
@@ -307,7 +307,7 @@ function drawOverlay() {
     else { const c = pts[pts.length - 1]; hitBoxes.push({ id: m.id, x: c.x - 10, y: c.y - 10, w: 20, h: 20 }); }
   }
   // in-progress measuring
-  const P = V.pending.map(p => w2s(p.x, p.y)), C = V.cursor ? w2s(V.cursor.x, V.cursor.y) : null;
+  const P = V.pending.map(p => w2s(p.x, p.y)), CP = V.cand ? V.cand.p : V.cursor, C = CP ? w2s(CP.x, CP.y) : null;
   if (P.length) {
     ctx.strokeStyle = MARK; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
     ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (C) ctx.lineTo(C.x, C.y);
@@ -315,8 +315,21 @@ function drawOverlay() {
     ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = MARK; for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }
   }
-  if (C && V.tool !== 'pan') {
-    const sn = V.cursorSnap;
+  if (V.ortho && P.length && C && (V.tool === 'dist' || V.tool === 'area')) {
+    const L = P[P.length - 1], horiz = Math.abs(C.x - L.x) >= Math.abs(C.y - L.y);
+    ctx.strokeStyle = 'rgba(80,200,255,.55)'; ctx.lineWidth = 1; ctx.setLineDash([2, 5]); ctx.beginPath();
+    if (horiz) { ctx.moveTo(0, L.y); ctx.lineTo(V.W, L.y); } else { ctx.moveTo(L.x, 0); ctx.lineTo(L.x, V.H); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (V.cand) { // a point waiting to be locked
+    const q = w2s(V.cand.p.x, V.cand.p.y);
+    ctx.fillStyle = 'rgba(255,214,10,.22)'; ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd60a'; ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  const HC = V.cursor ? w2s(V.cursor.x, V.cursor.y) : null;
+  if (HC && V.tool !== 'pan' && !(V.cand && V.aimTouch)) {
+    const C = HC, sn = V.cursorSnap;
     ctx.strokeStyle = V.light ? '#000' : '#fff'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(C.x - 22, C.y); ctx.lineTo(C.x - 5, C.y); ctx.moveTo(C.x + 5, C.y); ctx.lineTo(C.x + 22, C.y); ctx.moveTo(C.x, C.y - 22); ctx.lineTo(C.x, C.y - 5); ctx.moveTo(C.x, C.y + 5); ctx.lineTo(C.x, C.y + 22); ctx.stroke();
     if (sn) {
@@ -338,13 +351,18 @@ function readout() {
   const r = $('read'), u = V.doc?.unit ?? 0;
   let html = '';
   const sel = V.sel && V.doc?.marks?.[V.sel];
-  if (V.tool === 'dist' && V.pending.length === 1 && V.cursor) {
-    const a = V.pending[0], b = V.cursor, d = Math.hypot(b.x - a.x, b.y - a.y), f = fDist(d, u);
-    html = `<div class="val">${esc(f.main)}</div><div class="sub">${esc(f.sub)} · Δx ${esc(fDist(Math.abs(b.x - a.x), u).main)} · Δy ${esc(fDist(Math.abs(b.y - a.y), u).main)} · ${fmtN(angDeg(a, b), 1)}°</div><div class="acts"><button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button></div>`;
+  const CP = V.cand ? V.cand.p : V.cursor;
+  const lockBtn = V.cand ? '<button class="p" data-r="lock">ล็อคจุด</button>' : '';
+  if (V.tool === 'dist' && V.pending.length === 1 && CP) {
+    const a = V.pending[0], b = CP, d = Math.hypot(b.x - a.x, b.y - a.y), f = fDist(d, u);
+    html = `<div class="val">${esc(f.main)}</div><div class="sub">${esc(f.sub)} · Δx ${esc(fDist(Math.abs(b.x - a.x), u).main)} · Δy ${esc(fDist(Math.abs(b.y - a.y), u).main)} · ${fmtN(angDeg(a, b), 1)}°</div><div class="acts">${lockBtn}<button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button></div>`;
+  } else if (V.cand && !V.pending.length) {
+    const sl = ({ 1: 'ปลายเส้น', 2: 'กึ่งกลาง', 3: 'จุดศูนย์กลาง', 4: 'จุด', 5: 'จุดตัด', 6: 'บนเส้น' })[V.cand.sn?.t] || 'ไม่ได้ดูดติดเส้น';
+    html = `<div class="val">จุดเริ่ม</div><div class="sub">${esc(sl)} · แตะที่อื่นเพื่อย้าย หรือกดล็อคเมื่อตรงแล้ว</div><div class="acts">${lockBtn}<button data-r="cancel">ยกเลิก</button></div>`;
   } else if (V.tool === 'area' && V.pending.length) {
-    const pts = V.cursor ? [...V.pending, V.cursor] : V.pending;
+    const pts = CP ? [...V.pending, CP] : V.pending;
     const a = fArea(polyArea(pts), u), L = fDist(polyLen(pts, true), u);
-    html = `<div class="val">${esc(a.main)}</div><div class="sub">${esc(a.sub)} · เส้นรอบรูป ${esc(L.main)} · ${V.pending.length} จุด</div><div class="acts"><button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button>${V.pending.length >= 3 ? '<button class="p" data-r="close">ปิดรูปและบันทึก</button>' : ''}</div>`;
+    html = `<div class="val">${esc(a.main)}</div><div class="sub">${esc(a.sub)} · เส้นรอบรูป ${esc(L.main)} · ${V.pending.length} จุด</div><div class="acts">${lockBtn}<button data-r="undo">ย้อนจุด</button><button data-r="cancel">ยกเลิก</button>${V.pending.length >= 3 && !V.cand ? '<button class="p" data-r="close">ปิดรูปและบันทึก</button>' : ''}</div>`;
   } else if (sel) {
     let main = '', sub = '';
     if (sel.k === 'd') { const [a, b] = sel.pts, f = fDist(Math.hypot(b.x - a.x, b.y - a.y), u); main = f.main; sub = `${f.sub} · Δx ${fDist(Math.abs(b.x - a.x), u).main} · Δy ${fDist(Math.abs(b.y - a.y), u).main} · ${fmtN(angDeg(a, b), 1)}°`; }
@@ -353,7 +371,8 @@ function readout() {
     html = `<div class="val">${esc(main)}</div><div class="sub">${esc(sub)}</div><div class="acts">${sel.k === 'n' ? '<button data-r="edit">แก้ข้อความ</button>' : ''}<button data-r="del">ลบ</button><button data-r="desel">ปิด</button></div>`;
   }
   r.innerHTML = html; r.hidden = !html;
-  if (V.tool === 'dist' && !V.pending.length) hint(V.aimTouch === false ? 'คลิกจุดแรก ระบบจะดูดเข้าปลายเส้นให้' : 'แตะที่มุมหรือปลายเส้น จุดจะดูดติดให้ · แตะค้างเพื่อเล็งละเอียด');
+  if (V.cand) hint('ตรงแล้วกด ล็อคจุด · ยังไม่ตรงก็แตะใหม่ได้เลย');
+  else if (V.tool === 'dist' && !V.pending.length) hint(V.aimTouch === false ? 'คลิกจุดแรก ระบบจะดูดเข้าปลายเส้นให้' : 'แตะที่มุมหรือปลายเส้น จุดจะดูดติดให้ · แตะค้างเพื่อเล็งละเอียด');
   else if (V.tool === 'dist') hint('วางจุดที่สอง');
   else if (V.tool === 'area') hint(V.pending.length < 3 ? 'วางมุมของพื้นที่ทีละจุด' : 'วางจุดต่อ หรือกดปิดรูป');
   else if (V.tool === 'note') hint('แตะตรงที่จะปักโน้ต');
@@ -362,7 +381,8 @@ function readout() {
 }
 $('read').addEventListener('click', e => {
   const a = e.target.closest('button')?.dataset.r; if (!a) return;
-  if (a === 'cancel') { V.pending = []; dropPts(); }
+  if (a === 'cancel') { V.pending = []; V.cand = null; dropPts(); }
+  else if (a === 'lock') lockPoint();
   else if (a === 'undo') undo();
   else if (a === 'close') { addMark('a', V.pending.slice()); V.pending = []; dropPts(); }
   else if (a === 'del' && V.sel) { const m = V.doc.marks[V.sel]; delMark(V.sel); rec({ t: 'del', m }); V.sel = null; }
@@ -384,6 +404,7 @@ function rec(h, keepRedo) { V.hist.push(h); if (V.hist.length > 200) V.hist.shif
 function dropPts() { V.hist = V.hist.filter(h => h.t !== 'pt'); urState(); }
 function putBack(m) { V.doc.marks[m.id] = { ...m, del: undefined, at: now() }; delete V.doc.marks[m.id].del; }
 function undo() {
+  if (V.cand) { V.cand = null; redraw(); return; }
   const h = V.hist.pop(); if (!h) return;
   if (h.t === 'pt') V.pending.pop();
   else if (h.t === 'add') {
@@ -405,7 +426,7 @@ function redoIt() {
 }
 function clearMeasures() {
   const ms = liveMarks().filter(m => m.k !== 'n');
-  V.pending = []; dropPts();
+  V.pending = []; V.cand = null; dropPts();
   if (!ms.length) { toast('ยังไม่มีเส้นวัด'); redraw(); return; }
   for (const m of ms) delMark(m.id);
   V.sel = null; rec({ t: 'clear', ms }); redraw();
@@ -413,9 +434,13 @@ function clearMeasures() {
 }
 function urState() {
   const u = $('bUndo'), r = $('bRedo'), c = $('bClear'); if (!u) return;
-  u.disabled = !V.hist.length; r.disabled = !V.redo.length;
-  c.disabled = !V.pending.length && !liveMarks().some(m => m.k !== 'n');
+  u.disabled = !V.hist.length && !V.cand; r.disabled = !V.redo.length;
+  c.disabled = !V.pending.length && !V.cand && !liveMarks().some(m => m.k !== 'n');
+  const o = $('bOrtho'); o.setAttribute('aria-pressed', String(!!V.ortho)); o.title = V.ortho ? 'ล็อคแกน X Y เปิดอยู่' : 'ล็อคแกน X Y ปิดอยู่';
+  const l = $('bLock'); l.setAttribute('aria-pressed', String(!!V.lock)); l.title = V.lock ? 'ต้องกดล็อคจุดก่อนวาง' : 'แตะแล้ววางจุดทันที';
 }
+$('bOrtho').onclick = () => { V.ortho = !V.ortho; lsSet('dwg.ortho', V.ortho); toast(V.ortho ? 'ล็อคแกน X Y: เส้นวัดจะตรงแนวนอนหรือแนวตั้ง' : 'ปลดล็อคแกน: วัดเฉียงได้'); urState(); redraw(); };
+$('bLock').onclick = () => { V.lock = !V.lock; lsSet('dwg.lock', V.lock); if (!V.lock && V.cand) lockPoint(); toast(V.lock ? 'แตะแล้วจุดยังไม่วางจริง ต้องกดล็อคจุดก่อน' : 'แตะแล้ววางจุดทันที'); urState(); redraw(); };
 $('bUndo').onclick = undo; $('bRedo').onclick = redoIt; $('bClear').onclick = clearMeasures;
 function delMark(id) { const m = V.doc.marks[id]; if (!m) return; V.doc.marks[id] = { id, del: true, at: now(), c: m.c }; touchDoc(V.doc); }
 function touchDoc(d) { d.updatedAt = now(); Store.putDoc(d); Sync.dirty(d.id); renderLibraryLater(); }
@@ -428,6 +453,7 @@ function setToolKeep(t) {
 }
 function setTool(t) {
   if (V.pending.length) dropPts();
+  V.cand = null;
   V.tool = t; V.pending = []; V.cursor = null; V.cursorSnap = null;
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
   redraw();
@@ -453,7 +479,15 @@ function snapAt(sx, sy, rpx = 18) {
     for (const g of ln) { const q = foot(g, w); const d = Math.hypot(q.x - w.x, q.y - w.y); if (d < od) { od = d; on = { x: q.x, y: q.y, t: 6 }; } }
     if (on) best = on;
   }
-  return best ? { p: { x: best.x, y: best.y }, sn: best } : { p: w, sn: null };
+  const r = best ? { p: { x: best.x, y: best.y }, sn: best } : { p: w, sn: null };
+  // axis lock: from the last placed point, go straight along X or Y (like AutoCAD ortho)
+  const last = V.pending[V.pending.length - 1];
+  if (V.ortho && last && (V.tool === 'dist' || V.tool === 'area')) {
+    const dx = r.p.x - last.x, dy = r.p.y - last.y;
+    if (Math.abs(dx) >= Math.abs(dy)) { r.p.y = last.y; r.ax = 'x'; } else { r.p.x = last.x; r.ax = 'y'; }
+    if (r.sn) r.sn = { ...r.sn, x: r.p.x, y: r.p.y };
+  }
+  return r;
 }
 // straight segments of visible layers within r of (x,y), read from the drawing's chunks
 function segsNear(x, y, r) {
@@ -492,7 +526,21 @@ function aimAt(sx, sy, touch) {
   V.aimTouch = touch;
   const ax = sx, ay = touch ? Math.max(8, sy - 78) : sy;
   V.finger = touch ? { x: sx, y: sy } : null;
-  const r = snapAt(ax, ay); V.cursor = r.p; V.cursorSnap = r.sn; redraw();
+  const r = snapAt(ax, ay); V.cursor = r.p; V.cursorSnap = r.sn; V.axis = r.ax || null; redraw();
+}
+// with lock on, a tap only proposes the point; the lock button places it
+function placePoint() {
+  if (!V.cursor) return;
+  if (V.lock && (V.tool === 'dist' || V.tool === 'area')) {
+    V.cand = { p: { ...V.cursor }, sn: V.cursorSnap, ax: V.axis }; V.finger = null; if (V.aimTouch) V.cursor = null;
+    redraw(); return;
+  }
+  commitPoint();
+}
+function lockPoint() {
+  if (!V.cand) return;
+  const c = V.cand; V.cand = null; V.cursor = c.p; V.cursorSnap = c.sn; commitPoint();
+  if (navigator.vibrate) navigator.vibrate(8);
 }
 function commitPoint() {
   const p = V.cursor; if (!p) return;
@@ -570,10 +618,10 @@ function endPtr(e, cancelled) {
   const d = drag; drag = null; clearTimeout(holdT);
   if (cancelled) { V.cursor = null; V.finger = null; redraw(); return; }
   if (d.touch && !d.aim && !d.moved && V.tool !== 'pan') { // quick tap: point goes where the finger is, pulled onto nearby ends and corners
-    V.aimTouch = true; V.finger = null; const r = snapAt(e.offsetX, e.offsetY, 30); V.cursor = r.p; V.cursorSnap = r.sn; commitPoint(); return;
+    V.aimTouch = true; V.finger = null; const r = snapAt(e.offsetX, e.offsetY, 30); V.cursor = r.p; V.cursorSnap = r.sn; V.axis = r.ax || null; placePoint(); return;
   }
   if (d.aim) {
-    if (d.touch || !d.moved) { if (!d.touch) aimAt(e.offsetX, e.offsetY, false); commitPoint(); }
+    if (d.touch || !d.moved) { if (!d.touch) aimAt(e.offsetX, e.offsetY, false); placePoint(); }
     else saveSoon();
     return;
   }
@@ -593,7 +641,8 @@ function zoomAt(sx, sy, k) { const w = s2w(sx, sy); V.s = clampS(V.s * k); V.cx 
 document.addEventListener('gesturestart', e => e.preventDefault()); // stop iOS page zoom
 addEventListener('keydown', e => {
   if ($('viewer').hidden || e.target.closest('input,textarea,select')) return;
-  if (e.key === 'Escape') { V.pending = []; V.sel = null; setTool('pan'); }
+  if (e.key === 'Escape') { if (V.cand) { V.cand = null; redraw(); return; } V.pending = []; V.sel = null; setTool('pan'); }
+  if (e.key === 'Enter' && V.cand) { lockPoint(); return; }
   else if (e.key === 'f') { fit(); redraw(true); }
   else if (e.key === '+' || e.key === '=') zoomAt(V.W / 2, V.H / 2, 1.5);
   else if (e.key === '-') zoomAt(V.W / 2, V.H / 2, 1 / 1.5);
