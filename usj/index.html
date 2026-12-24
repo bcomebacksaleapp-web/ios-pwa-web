@@ -245,7 +245,7 @@ function clipUrl(t){
     if(!(h==='youtu.be'||h==='youtube.com'||h.endsWith('.youtube.com')||h==='tiktok.com'||h.endsWith('.tiktok.com')))return '';
     u.protocol='https:';u.username=u.password='';return u.href}catch(e){return ''}
 }
-const clipKind=u=>/tiktok\.com$/.test(new URL(u).hostname)?'TikTok':'YouTube';
+const clipKind=u=>{const x=new URL(u);return /tiktok\.com$/.test(x.hostname)?'TikTok':x.pathname.startsWith('/shorts/')?'YouTube Shorts':'YouTube'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('chips').innerHTML=VIEWS.map(v=>`<button data-v="${v[0]}">${v[1]}</button>`).join('');
 $('list').innerHTML=AREAS.map(([a,rs])=>`<section data-a="${a}"><h2>${a}<span></span></h2>${rs.map(([i,n,t])=>`<div class="r" id="r-${i}"><label><input type="checkbox" id="c-${i}" data-i="${i}"><span><b>${n}</b><small>${t}</small>${SOLO.has(i)?'<small class="solo">Single Rider</small>':''}<small class="x"></small></span></label><a class="clip" target="_blank" rel="noopener noreferrer" aria-label="ดูคลิป ${n}" hidden>${play}</a><button class="add" data-l="${i}" aria-label="ใส่ลิงก์คลิป ${n}">${clipIcon}</button><button class="star" data-s="${i}" aria-label="อยากเล่น ${n}">${star}</button><div class="cl" hidden><span></span><button data-e="${i}" aria-label="แก้ไขลิงก์คลิป ${n}">แก้ไขลิงก์</button></div></div>`).join('')}</section>`).join('')
@@ -403,7 +403,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(b)ch
 // one link editor, opened under the ride it belongs to
 let ed='';
 const form=document.createElement('form');form.id='ed';form.noValidate=true;
-form.innerHTML='<label for="edin"></label><input id="edin" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="วางลิงก์ YouTube หรือ TikTok"><p id="ederr" role="alert"></p><div><button type="submit">บันทึก</button><button type="button" id="edx">ยกเลิก</button><button type="button" id="eddel">ลบลิงก์</button></div>';
+form.innerHTML='<label for="edin"></label><input id="edin" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="วางลิงก์ YouTube, Shorts หรือ TikTok"><p id="ederr" role="alert"></p><div><button type="submit">บันทึก</button><button type="button" id="edx">ยกเลิก</button><button type="button" id="eddel">ลบลิงก์</button></div>';
 const fin=form.querySelector('input'),ferr=form.querySelector('p');
 function openEd(i){
   ed=i;$('r-'+i).after(form);form.querySelector('label').textContent='ลิงก์คลิป '+INFO[i][0];
