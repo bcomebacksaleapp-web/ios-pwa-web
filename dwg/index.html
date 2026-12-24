@@ -294,7 +294,7 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 .kbsw{justify-self:start;font-size:12.5px;color:#8b949e;background:none;border:0;padding:2px 0;text-decoration:underline}
 .light .kb{background:#eef1f4}.light .kb button{background:#fff;color:#1f2328;border-color:#d0d7de}.light .kb .fn{background:#f6f8fa;color:#1f2328}
 
-#exList{display:grid;gap:6px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#exList{display:grid;gap:6px;max-height:34vh;min-height:min(34vh,200px);overflow:auto;-webkit-overflow-scrolling:touch;align-content:start}
 .exr{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:12px}
 .exr input{width:22px;height:22px;flex:none}.exr canvas{border-radius:4px;border:1px solid var(--line);flex:none}
 .exr .nm{display:grid;font-size:15px}.exr small{color:var(--mute);font-size:12.5px}
@@ -316,8 +316,13 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 .pvbar{position:sticky;bottom:0;background:var(--panel);padding-top:6px}
 
 .exg{display:flex;flex-wrap:wrap;gap:6px}
-.exg button{min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;font-size:13.5px;color:inherit}
-.exg button[aria-pressed=true]{border-color:#2ea043;color:#3fb950;background:rgba(46,160,67,.12)}
+.exg .gc{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:18px;overflow:hidden;opacity:.6}
+.exg .gc.on{border-color:#2ea043;opacity:1}
+.exg button{min-height:36px;border:0;background:transparent;color:inherit;font-size:14px}
+.exg .tgl{padding:0 10px}.exg .gc.on .tgl{color:#3fb950;background:rgba(46,160,67,.12)}
+.exg .tgl small{color:var(--mute);font-size:12px}
+.exg .mv{width:30px;font-size:18px;color:var(--mute)}.exg .mv:disabled{opacity:.25}
+.exh small.mute{color:var(--mute);font-weight:400;font-size:12.5px;margin-left:6px}
 .exr.pk{border-color:#2ea043}
 </style>
 </head>
@@ -460,7 +465,8 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
 <dialog class="sheet" id="dExport"><div class="sh"><h3>Export กระดาษ A3</h3><button data-close>ปิด</button></div>
   <div class="sb"><p class="note" id="exNote"></p>
     <label class="fld">เรียงแผ่น<select id="exSort"><option value="no" selected>ตามเลขแผ่น จากน้อยไปมาก (A-01, ME-02 … ME-08)</option><option value="pos">ตามตำแหน่งในแบบ</option></select></label>
-    <div class="exg" id="exGrp" role="group" aria-label="กรองตามหมวดแผ่น"></div>
+    <div class="exh"><span>หมวดแผ่น <small class="mute">แตะเพื่อเลือกหมวดที่ขึ้น ‹ › เพื่อย้ายก่อนหลัง</small></span><button id="exGrpAll" type="button">ทุกหมวด</button></div>
+    <div class="exg" id="exGrp" role="group" aria-label="เลือกหมวดแผ่นและลำดับ"></div>
     <div class="exh"><span>แผ่นงาน</span><button id="exAll" type="button">เลือกทั้งหมด</button></div>
     <div id="exList"></div>
     <label class="exo"><input type="checkbox" id="exWhite" checked> พื้นขาวสำหรับพิมพ์</label>

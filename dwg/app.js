@@ -1720,7 +1720,9 @@ function openExport(pick) {
   let boxes = found.slice();
   if (pick && !boxes.some(b => exKey(b) === exKey(pick))) boxes.unshift(pick);
   // each sheet keeps its place in the drawing (pos) and its sheet number from the title block (no)
-  EX = { sheets: boxes.map((b, pos) => ({ b, pos, no: sheetNo(b), on: pick ? exKey(b) === exKey(pick) : true })), grp: 'all', pick: pick ? exKey(pick) : '' };
+  EX = { sheets: boxes.map((b, pos) => ({ b, pos, no: sheetNo(b), on: pick ? exKey(b) === exKey(pick) : true })), pick: pick ? exKey(pick) : '' };
+  exGroupsInit();
+  if (pick) { const x = EX.sheets.find(x => exKey(x.b) === EX.pick); if (x) exGroup(x).on = true; } // the picked sheet always shows
   exSort();
   $('exNote').textContent = found.length ? `พบกรอบแผ่นงาน ${found.length} แผ่นในแบบ` + (pick ? ' ติ๊กแผ่นที่เลือกไว้ให้แล้ว' : '') : (pick ? 'ใช้กรอบที่เลือกไว้' : 'ยังไม่พบกรอบแผ่นงาน แตะกรอบ title block ในแบบ แล้วกด "Export แผ่นนี้" ที่ Properties');
   exGroups(); exList(); openSheet('dExport');
@@ -1728,25 +1730,35 @@ function openExport(pick) {
 }
 // Sort by sheet number, letters then the number from small to large (A-02, ME-02 ... ME-08, ME-10), or keep the drawing's order.
 const natCmp = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+// Groups are the letters before the number (A, ME, EE…). Each can be shown or left out, and moved earlier or later; the order is kept on this device.
+const exPrefix = no => (/^[A-Z]+/.exec(no || '') || [''])[0] || '-';
+function exGroupsInit() {
+  const keys = [...new Set(EX.sheets.map(x => exPrefix(x.no)))];
+  const saved = lsGet('dwg.exGrp', []), order = [];
+  for (const g of saved) if (keys.includes(g.k)) order.push({ k: g.k, on: g.on !== false });
+  for (const k of keys.filter(k => !order.some(g => g.k === k)).sort((a, b) => (a === '-') - (b === '-') || natCmp(a, b))) order.push({ k, on: true });
+  EX.groups = order;
+  if (!EX.pick) EX.sheets.forEach(x => { x.on = exGroup(x).on; });
+}
+const exGroup = x => EX.groups.find(g => g.k === exPrefix(x.no));
+const exSaveGroups = () => lsSet('dwg.exGrp', [...lsGet('dwg.exGrp', []).filter(g => !EX.groups.some(h => h.k === g.k)), ...EX.groups]);
 function exSort() {
-  const by = $('exSort').value;
-  EX.sheets.sort((a, b) => by === 'pos' ? a.pos - b.pos : (!a.no - !b.no) || natCmp(a.no, b.no) || a.pos - b.pos);
+  const by = $('exSort').value, gi = x => EX.groups.indexOf(exGroup(x));
+  EX.sheets.sort((a, b) => by === 'pos' ? a.pos - b.pos : gi(a) - gi(b) || natCmp(a.no, b.no) || a.pos - b.pos);
 }
-const exPrefix = no => (/^[A-Z]+/.exec(no || '') || [''])[0];
 function exGroups() {
-  const g = [...new Set(EX.sheets.map(x => exPrefix(x.no)).filter(Boolean))].sort(natCmp);
-  const cnt = p => EX.sheets.filter(x => exPrefix(x.no) === p).length;
-  $('exGrp').innerHTML = [['all', 'ทั้งหมด ' + EX.sheets.length], ...g.map(p => [p, p + ' ' + cnt(p)]), ...(EX.sheets.some(x => !x.no) ? [['-', 'ไม่มีเลข ' + EX.sheets.filter(x => !x.no).length]] : [])]
-    .map(([k, t]) => `<button type="button" data-g="${esc(k)}" aria-pressed="${EX.grp === k}">${esc(t)}</button>`).join('');
+  const cnt = k => EX.sheets.filter(x => exPrefix(x.no) === k).length, n = EX.groups.length;
+  $('exGrp').innerHTML = EX.groups.map((g, i) => `<span class="gc${g.on ? ' on' : ''}"><button type="button" class="mv" data-m="-1" data-k="${esc(g.k)}" aria-label="ย้าย ${esc(g.k)} ขึ้นก่อน"${i ? '' : ' disabled'}>‹</button><button type="button" class="tgl" data-k="${esc(g.k)}" aria-pressed="${g.on}">${g.on ? '✓ ' : ''}${esc(g.k === '-' ? 'ไม่มีเลข' : g.k)} <small>${cnt(g.k)}</small></button><button type="button" class="mv" data-m="1" data-k="${esc(g.k)}" aria-label="ย้าย ${esc(g.k)} ไปหลัง"${i < n - 1 ? '' : ' disabled'}>›</button></span>`).join('');
 }
-const exVisible = x => EX.grp === 'all' || (EX.grp === '-' ? !x.no : exPrefix(x.no) === EX.grp);
+const exVisible = x => exGroup(x).on;
 $('exGrp').addEventListener('click', e => {
-  const b = e.target.closest('button[data-g]'); if (!b) return;
-  EX.grp = b.dataset.g;
-  // a group ticks its own sheets and nothing else, so its PDF holds just that group
-  if (EX.grp !== 'all') EX.sheets.forEach(x => { x.on = exVisible(x); });
-  exGroups(); exList();
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const i = EX.groups.findIndex(g => g.k === b.dataset.k), g = EX.groups[i];
+  if (b.dataset.m) { const j = i + +b.dataset.m; if (j < 0 || j >= EX.groups.length) return; EX.groups.splice(i, 1); EX.groups.splice(j, 0, g); }
+  else { g.on = !g.on; EX.sheets.forEach(x => { if (exGroup(x) === g) x.on = g.on; }); }
+  exSaveGroups(); exSort(); exGroups(); exList();
 });
+$('exGrpAll').onclick = () => { const all = !EX.groups.every(g => g.on); EX.groups.forEach(g => { g.on = all; }); EX.sheets.forEach(x => { x.on = all; }); exSaveGroups(); exGroups(); exList(); };
 $('exSort').onchange = () => { exSort(); exList(); };
 function exList() {
   const L = $('exList'); L.innerHTML = '';
