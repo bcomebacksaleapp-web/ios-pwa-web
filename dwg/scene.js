@@ -43,7 +43,7 @@ const isMark = c => (c === 0x0e31 || (c >= 0x0e34 && c <= 0x0e3a) || (c >= 0x0e4
 export function approxWidth(str) {
   let w = 0;
   for (const ch of str) { const c = ch.codePointAt(0); if (isMark(c)) continue; w += c > 0x2e80 ? 1 : (ch === ' ' ? 0.35 : (/[A-Z0-9]/.test(ch) ? 0.72 : 0.58)); }
-  return w;
+  return w * 1.25; // drawn font is 1.38x the cap height (see draw.js)
 }
 function wrap(lines, maxW) { // maxW in text-height units
   if (!(maxW > 0)) return lines;
@@ -146,6 +146,7 @@ export function buildScene(db) {
   const ltypes = new Map();
   for (const t of (db.tables?.LTYPE?.entries || [])) ltypes.set(String(t.name).toUpperCase(), t);
   const LTSCALE = hdr.LTSCALE > 0 ? hdr.LTSCALE : 1;
+  const PDMODE = (hdr.PDMODE | 0) >>> 0, PDSIZE = +hdr.PDSIZE || 0;
 
   const groups = new Map();   // key -> {layer,color,dash,polys:[], arcs:[]}
   const fills = new Map();    // key -> {layer,color,polys:[]}  (each poly = array of rings)
@@ -277,8 +278,15 @@ export function buildScene(db) {
         break;
       }
       case 'POINT': {
-        const x = e.position.x, y = e.position.y, d = ctx.pointSize;
-        addPoly(r, ctx, [x - d, y, x + d, y], false, e); addPoly(r, ctx, [x, y - d, x, y + d], false, e); const p = tx(ctx.m, x, y); snap(p[0], p[1], 4); break;
+        // PDMODE: 0 dot, 1 nothing, 2 plus, 3 x, 4 tick; +32 circle, +64 square (AutoCAD draws mode 0 as a 1-pixel dot)
+        const x = e.position.x, y = e.position.y, d = ctx.pointSize / 2, base = PDMODE & 7;
+        const p = tx(ctx.m, x, y); snap(p[0], p[1], 4);
+        if (base === 2) { addPoly(r, ctx, [x - d, y, x + d, y], false, e); addPoly(r, ctx, [x, y - d, x, y + d], false, e); }
+        else if (base === 3) { addPoly(r, ctx, [x - d, y - d, x + d, y + d], false, e); addPoly(r, ctx, [x - d, y + d, x + d, y - d], false, e); }
+        else if (base === 4) addPoly(r, ctx, [x, y, x, y + d], false, e);
+        if (PDMODE & 32) addArc(r, ctx, x, y, d, 0, TAU, e, true);
+        if (PDMODE & 64) addPoly(r, ctx, [x - d, y - d, x + d, y - d, x + d, y + d, x - d, y + d], true, e);
+        break;
       }
       case 'SOLID': case 'TRACE': case '3DFACE': {
         const c4 = e.corner4 || e.corner3;
@@ -473,7 +481,7 @@ export function buildScene(db) {
   let ext = [Infinity, Infinity, -Infinity, -Infinity];
   for (const e of ms) { const p = e.startPoint || e.center || e.insertionPoint || e.position || (e.vertices && e.vertices[0]); if (p && isFinite(p.x) && isFinite(p.y)) { ext[0] = Math.min(ext[0], p.x); ext[1] = Math.min(ext[1], p.y); ext[2] = Math.max(ext[2], p.x); ext[3] = Math.max(ext[3], p.y); } }
   const span = isFinite(ext[0]) ? Math.max(ext[2] - ext[0], ext[3] - ext[1], 1) : 1000;
-  const root = { m: ID, layer: '', color: '', lt: '', depth: 0, inf: span * 20, pointSize: span / 400 };
+  const root = { m: ID, layer: '', color: '', lt: '', depth: 0, inf: span * 20, pointSize: PDSIZE > 0 ? PDSIZE : PDSIZE < 0 ? span * -PDSIZE / 100 : span / 200 };
   for (const e of ms) emit(e, root);
 
   return finalize({ groups, fills, texts, hatches, snaps, layers, counts, skipped, capped, hdr });

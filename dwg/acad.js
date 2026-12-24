@@ -88,7 +88,7 @@ export function fromAcad(doc) {
   const h = doc.header || {};
   const num = k => { try { const v = h[k]; return typeof v === 'number' ? v : undefined; } catch (e) { return undefined; } };
   return {
-    header: { INSUNITS: num('insUnits') ?? 0, LTSCALE: num('lineTypeScale') ?? 1, TEXTSIZE: num('textHeightDefault'), DIMASZ: num('dimensionArrowSize'), DIMSCALE: num('dimensionScaleFactor') },
+    header: { INSUNITS: num('insUnits') ?? 0, LTSCALE: num('lineTypeScale') ?? 1, TEXTSIZE: num('textHeightDefault'), DIMASZ: num('dimensionArrowSize'), DIMSCALE: num('dimensionScaleFactor'), PDMODE: num('pointDisplayMode') ?? 0, PDSIZE: num('pointDisplaySize') ?? 0 },
     tables: { LAYER: { entries: layers }, BLOCK_RECORD: { entries: blocks }, LTYPE: { entries: ltypes } },
     entities: arr(doc.modelSpace?.entities).map(mapEntity).filter(Boolean),
   };

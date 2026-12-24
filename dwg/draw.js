@@ -7,7 +7,7 @@ function mix(hex, to, f) { const n = parseInt(hex.slice(1), 16), m = parseInt(to
 export function adapt(hex, light) {
   const L = lum(hex);
   if (light) return L > 0.88 ? '#000000' : L > 0.62 ? mix(hex, '#000000', 0.45) : hex;
-  return L < 0.16 ? mix(hex, '#ffffff', 0.55) : hex;
+  return L < 0.05 && !/^#0000ff$/i.test(hex) ? mix(hex, '#ffffff', 0.55) : hex;
 }
 
 export class Renderer {
@@ -128,7 +128,9 @@ export class Renderer {
     }
     ctx.setLineDash([]);
     // texts (screen space, so they stay crisp)
-    const minPx = fast ? 5 : 2.2;
+    // AutoCAD text height is the capital-letter height, so the font size is a little larger than it
+    const CAP = 1.38;
+    const minPx = fast ? 3 : 0.45;
     ctx.textBaseline = 'alphabetic';
     for (const t of sc.texts) {
       if (hidden.has(t.layer)) continue;
@@ -139,11 +141,11 @@ export class Renderer {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.translate(sx, sy); if (t.rot) ctx.rotate(-t.rot); if (t.wf !== 1) ctx.scale(t.wf, 1);
       ctx.fillStyle = this.col(t.color, light);
-      if (px < 3.2) { // too small to read: draw a faint bar instead of glyphs
+      if (px < (fast ? 4 : 1.6)) { // too small for letters: draw a bar of the text's size, like AutoCAD's blur
         const w = t.w / t.wf * s, n = t.lines.length;
-        ctx.globalAlpha = 0.35; const x0 = t.ha === 1 ? -w / 2 : t.ha === 2 ? -w : 0; ctx.fillRect(x0, -px * (t.va === 3 ? -0.2 : 0.8), w, px * 0.6 * n); ctx.globalAlpha = 1; continue;
+        ctx.globalAlpha = 0.6; const x0 = t.ha === 1 ? -w / 2 : t.ha === 2 ? -w : 0; const bh = Math.max(0.6, px * (1 + (n - 1) * t.lh) * 0.8); ctx.fillRect(x0, t.va === 3 ? 0 : t.va === 2 ? -bh / 2 : -bh, w, bh); ctx.globalAlpha = 1; continue;
       }
-      ctx.font = px.toFixed(2) + 'px ' + FONT;
+      ctx.font = (px * CAP).toFixed(2) + 'px ' + FONT;
       ctx.textAlign = t.ha === 1 ? 'center' : t.ha === 2 ? 'right' : 'left';
       const n = t.lines.length, step = px * t.lh, blockH = px + (n - 1) * step;
       let top = t.va === 3 ? 0 : t.va === 2 ? -blockH / 2 : t.va === 1 ? -blockH - px * 0.22 : -px;
