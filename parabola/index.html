@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Parabola เครื่องคิดเลขกราฟ</title>
+<meta name="claude:search" content="Parabola is a graphing calculator web app with a run mode for arithmetic, trig, logs, roots, numeric integrals and derivatives, and a graph mode with up to six functions. A person types formulas on a big touch keypad, plots Y1 to Y6, traces curves, zooms, sets the view window and solves for roots, maximum, minimum, intersections and area. It looks like a white handheld calculator with emerald and pink keys and a pale green screen, and works as a phone home screen app.">
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Parabola">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:#00a86b;
+--body:#ffffff;
+--lcd:#e9f6ee;
+--lcdline:#cfe6d8;
+--ink:#04140d;
+--mute:#4d6a5c;
+--key:#eef2f0;
+--keyink:#04140d;
+--fkey:#ffd6e0;
+--fink:#3a0d1d;
+--op:#04140d;
+--opink:#ffffff;
+--em:#00a86b;
+--oshift:#ff9db8;
+--pink:#e8336b;
+--shift:#c8174f;
+--alpha:#00804f;
+--soft:#04140d;
+--softink:#e3fff0;
+--sel:#04140d;
+--selink:#e9f6ee;
+--grid:#d6e9de;
+--axis:#36574a;
+--c0:#00875a;
+--c1:#e0336b;
+--c2:#2f6fd6;
+--c3:#b86e00;
+--c4:#7a3fd1;
+--c5:#4a5560;
+--uiink:var(--ink);--exebg:var(--em);--exeink:#fff;--delbg:var(--pink);--delink:#fff;--dshift:#fff;--shbg:var(--shift);--shink:#fff;--albg:var(--alpha);--alink:#fff;--kshadow:rgba(0,0,0,.12);
+--kh:clamp(34px,5.3dvh,52px);
+--fh:clamp(29px,4.3dvh,42px);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#04140d;--body:#0b2219;--lcd:#0e2f22;--lcdline:#1d4a37;--ink:#e3fff0;--mute:#8fb8a3;--key:#173d2d;--keyink:#eafff3;--fkey:#3d2230;--fink:#ffd6e0;--op:#e3fff0;--opink:#04140d;--oshift:#c8174f;--pink:#ff6f98;--shift:#ff8fb0;--alpha:#4ee0a4;--soft:#020b07;--sel:#e3fff0;--selink:#0e2f22;--grid:#1a4533;--axis:#9cc7b3;--c0:#3fe0a0;--c1:#ff7aa2;--c2:#77a8ff;--c3:#ffb547;--c4:#c19bff;--c5:#c9d4dc}}
+:root[data-theme=dark]{--bg:#04140d;--body:#0b2219;--lcd:#0e2f22;--lcdline:#1d4a37;--ink:#e3fff0;--mute:#8fb8a3;--key:#173d2d;--keyink:#eafff3;--fkey:#3d2230;--fink:#ffd6e0;--op:#e3fff0;--opink:#04140d;--oshift:#c8174f;--pink:#ff6f98;--shift:#ff8fb0;--alpha:#4ee0a4;--soft:#020b07;--sel:#e3fff0;--selink:#0e2f22;--grid:#1a4533;--axis:#9cc7b3;--c0:#3fe0a0;--c1:#ff7aa2;--c2:#77a8ff;--c3:#ffb547;--c4:#c19bff;--c5:#c9d4dc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Graphite skin: colours of a classic dark handheld graphing calculator */
+:root[data-skin=graphite]{color-scheme:dark;
+--bg:#1c1d1f;--body:#2a2c2f;--uiink:#ececec;
+--lcd:#c4cfbd;--lcdline:#a6b3a0;--ink:#1a2119;--mute:#4f5b4c;
+--key:#56595d;--keyink:#ffffff;--fkey:#34363a;--fink:#ffffff;--op:#56595d;--opink:#ffffff;
+--em:#8dc63f;--pink:#b0123f;--shift:#e9b949;--alpha:#ff5a8f;--oshift:#e9b949;--dshift:#1a2119;
+--exebg:#3a3c40;--exeink:#9fd84a;--delbg:#8dc63f;--delink:#16200f;
+--shbg:#34363a;--shink:#e9b949;--albg:#34363a;--alink:#ff5a8f;
+--soft:#17181a;--softink:#f0c45a;--sel:#1a2119;--selink:#c4cfbd;
+--grid:#b0bcaa;--axis:#2c362b;--kshadow:rgba(0,0,0,.45);
+--c0:#0d4a2f;--c1:#a3123f;--c2:#1c3f99;--c3:#7a4800;--c4:#4d1f90;--c5:#2c2c2c}
+:root[data-skin=graphite] .tabs button{color:#c9cbc9}
+:root[data-skin=graphite] .tabs button[aria-selected=true]{background:#45484c;color:#fff}
+:root[data-skin=graphite] #soft button.act{background:#5b4a1c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--uiink);font:16px/1.4 "Schibsted Grotesk","IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+#app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--body);
+ padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:7px}
+@media(min-width:520px){#app{height:min(100dvh,940px);margin-top:max(0px,calc((100dvh - 940px)/2));border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.35)}}
+header{display:flex;align-items:center;gap:8px;height:38px;flex:none}
+.brand{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.brand svg{width:26px;height:26px}
+.tabs{display:flex;margin-left:auto;background:var(--key);border-radius:12px;padding:3px;gap:2px}
+.tabs button{padding:6px 9px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mute);font-family:"IBM Plex Sans Thai","Schibsted Grotesk",sans-serif}
+.tabs button[aria-selected=true]{background:var(--body);color:var(--uiink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+@media(max-width:410px){.brand span{display:none}}
+#skin{width:32px;height:32px;flex:none;border-radius:50%;background:conic-gradient(var(--em) 0 50%,var(--shift) 0 75%,var(--alpha) 0);border:3px solid var(--key)}
+#help{color:var(--uiink);width:32px;height:32px;flex:none;border-radius:50%;background:var(--key);font-weight:800}
+/* screen */
+#screen{color:var(--ink);flex:1;min-height:150px;background:var(--lcd);border-radius:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid var(--lcdline)}
+#bar{display:flex;align-items:center;gap:6px;padding:5px 10px 3px;font-size:12px;color:var(--mute);flex:none;min-height:24px}
+#bar .pill{padding:1px 7px;border-radius:6px;font-weight:700;background:var(--lcdline);color:var(--ink)}
+#bar .pill.on{background:var(--shift);color:#fff}#bar .pill.al{background:var(--alpha);color:#fff}
+#hint{margin-left:auto;font-family:"IBM Plex Sans Thai",sans-serif;color:var(--ink);font-weight:600;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.view{flex:1;display:none;flex-direction:column;overflow:hidden;position:relative}
+.view.on{display:flex}
+/* run */
+#hist{flex:1;overflow-y:auto;padding:4px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+#hist .h{display:flex;flex-direction:column}
+#hist .h .i{font-size:16px;word-break:break-all;color:var(--mute)}
+#hist .h .o{font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
+#hist .h:last-child .i{color:var(--ink)}
+.line{font-size:21px;padding:6px 12px 10px;word-break:break-all;min-height:44px;font-variant-numeric:tabular-nums;flex:none;border-top:1px dashed var(--lcdline)}
+.cur{display:inline-block;width:2px;height:1.1em;background:var(--ink);vertical-align:-.15em;margin:0 -1px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.err{color:var(--pink);font-weight:800}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;font-size:.82em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+sup{font-size:.62em}
+/* list */
+#flist{flex:1;overflow-y:auto;padding:2px 6px}
+.yrow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:9px;min-height:40px}
+.yrow.cur-row{background:var(--sel);color:var(--selink)}
+.yrow.cur-row .cur{background:var(--selink)}
+.chk{width:26px;height:26px;border-radius:7px;border:2.5px solid var(--yc);flex:none;display:grid;place-items:center}
+.chk.on{background:var(--yc)}
+.chk.on::after{content:"";width:9px;height:5px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.yn{font-weight:800;width:34px;flex:none}
+.yx{flex:1;font-size:19px;word-break:break-all}
+.yx .ph{opacity:.4}
+.ybad{font-size:11px;color:var(--pink);font-weight:800;flex:none}
+.yrow.cur-row .ybad{color:#ff9db8}
+/* graph */
+#gwrap{flex:1;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#glabel{position:absolute;left:8px;top:4px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--lcd) 85%,transparent);padding:1px 6px;border-radius:6px;pointer-events:none;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ginfo{position:absolute;left:0;right:0;bottom:0;font-size:15px;padding:5px 10px;background:color-mix(in srgb,var(--lcd) 90%,transparent);border-top:1px solid var(--lcdline);font-variant-numeric:tabular-nums;display:none;gap:4px 14px;flex-wrap:wrap;align-items:baseline}
+#ginfo.on{display:flex}
+#ginfo b{font-weight:800}
+#ginfo .k{margin-left:auto;color:var(--mute);font-size:13px}
+#chooser{color:var(--uiink);position:absolute;left:8px;right:8px;bottom:8px;background:var(--body);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#chooser.on{display:flex}
+#chooser p{margin:0;font-family:"IBM Plex Sans Thai",sans-serif;font-size:14px;font-weight:600}
+#chooser .opts{display:flex;flex-wrap:wrap;gap:6px}
+#chooser .opts button{border:2.5px solid var(--yc);border-radius:10px;padding:7px 10px;font-weight:700;font-size:15px;min-height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chooser .opts button.hi{background:var(--yc);color:#fff}
+/* forms + table */
+.form{flex:1;overflow-y:auto;padding:4px 8px}
+.form h3{margin:2px 4px 6px;font-size:15px}
+.frow{display:flex;align-items:center;padding:6px 8px;border-radius:9px;font-size:19px;min-height:40px}
+.frow .fl{width:70px;font-weight:700;flex:none}
+.frow .fv{flex:1;word-break:break-all;font-variant-numeric:tabular-nums}
+.frow.cur-row{background:var(--sel);color:var(--selink)}.frow.cur-row .cur{background:var(--selink)}
+#tbl{flex:1;overflow:auto;padding:0 4px 4px}
+#tbl table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+#tbl th,#tbl td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--lcdline);white-space:nowrap}
+#tbl th{position:sticky;top:0;background:var(--lcd);font-weight:800}
+#tbl td:first-child,#tbl th:first-child{text-align:left;font-weight:700}
+#tbl .empty{padding:20px;text-align:center;font-family:"IBM Plex Sans Thai",sans-serif;color:var(--mute)}
+/* soft keys */
+#soft{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;flex:none}
+#soft button{height:34px;border-radius:9px;background:var(--soft);color:var(--softink);font-size:12.5px;font-weight:700;line-height:1.05;padding:0 2px;font-family:"Schibsted Grotesk","IBM Plex Sans Thai",sans-serif}
+#soft button:empty{opacity:.25}
+#soft button.act{background:var(--em)}
+/* keypad */
+#pad{display:grid;gap:6px;flex:none}
+.r6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.r5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.k{position:relative;height:var(--fh);border-radius:10px;background:var(--fkey);color:var(--fink);font-weight:700;font-size:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;box-shadow:0 2px 0 var(--kshadow);transition:transform .05s}
+.k:active,.k.down{transform:translateY(1px);box-shadow:none;filter:brightness(.93)}
+.k .s{position:absolute;top:2px;left:5px;font-size:10px;font-weight:700;color:var(--shift);line-height:1}
+.k .a{position:absolute;top:2px;right:6px;font-size:10px;font-weight:800;color:var(--alpha);line-height:1}
+.k.n{height:var(--kh);background:var(--key);color:var(--keyink);font-size:22px;align-items:center;padding-bottom:0;padding-top:4px}
+.k.o{height:var(--kh);background:var(--op);color:var(--opink);font-size:22px;align-items:center;padding:4px 0 0}
+.k.o .s{color:var(--oshift)}
+.k.x{height:var(--kh);background:var(--exebg);color:var(--exeink);font-size:18px;align-items:center;padding:0;font-weight:800}
+.k.d{height:var(--kh);background:var(--delbg);color:var(--delink);font-size:17px;align-items:center;padding:4px 0 0;font-weight:800}
+.k.d .s{color:var(--dshift);opacity:.85}
+.k.c{background:var(--key);color:var(--keyink);align-items:center;padding:0;font-size:13px}
+.k.sh{background:var(--shbg);color:var(--shink)}.k.sh.on{outline:3px solid var(--shift)}
+.k.al{background:var(--albg);color:var(--alink)}.k.al.on{outline:3px solid var(--alpha)}
+.dpad{display:grid;grid-template-rows:1fr 1fr;gap:3px;height:var(--fh)}
+.dpad .k{height:auto;font-size:11px;padding:0;align-items:center}
+.k.sm{font-size:13px}
+body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius:4px;padding:1px 3px;top:1px}
+/* help */
+#helpbox{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:10px}
+#helpbox.on{display:flex}
+#helpbox>div{color:var(--uiink);background:var(--body);border-radius:20px;max-width:460px;width:100%;max-height:85dvh;overflow:auto;padding:18px 20px;font-family:"IBM Plex Sans Thai",sans-serif;font-size:15px;-webkit-user-select:text;user-select:text}
+#helpbox h2{margin:0 0 8px;font-size:22px}
+#helpbox ul{padding-left:18px;margin:6px 0 12px}
+#helpbox li{margin:4px 0}
+#helpbox code{color:var(--ink);background:var(--lcd);padding:1px 5px;border-radius:5px}
+#helpbox button{margin-top:6px;width:100%;height:46px;border-radius:12px;background:var(--em);color:#fff;font-weight:700}
+#swatch{position:absolute;width:0;height:0;overflow:hidden}
+#swatch .c0{color:var(--c0)}#swatch .c1{color:var(--c1)}#swatch .c2{color:var(--c2)}#swatch .c3{color:var(--c3)}#swatch .c4{color:var(--c4)}#swatch .c5{color:var(--c5)}#swatch .cg{color:var(--grid)}#swatch .ca{color:var(--axis)}#swatch .ci{color:var(--ink)}#swatch .cl{color:var(--lcd)}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#00a86b"/><path d="M5 7c4 22 18 22 22 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="23.4" r="2.6" fill="#ffd6e0"/></svg><span>Parabola</span></div>
+  <nav class="tabs" role="tablist">
+   <button role="tab" data-tab="run">คำนวณ</button>
+   <button role="tab" data-tab="graph">กราฟ</button>
+   <button role="tab" data-tab="table">ตาราง</button>
+  </nav>
+  <button id="skin" aria-label="เปลี่ยนธีมสี"></button>
+  <button id="help" aria-label="วิธีใช้">?</button>
+ </header>
+
+ <section id="screen" aria-live="polite">
+  <div id="bar"><span class="pill" id="pMode">RUN</span><span class="pill" id="pAng">RAD</span><span class="pill" id="pSh" hidden>SHIFT</span><span class="pill al" id="pAl" hidden>ALPHA</span><span id="hint"></span></div>
+  <div class="view" id="vRun"><div id="hist"></div><div class="line" id="runLine"></div></div>
+  <div class="view" id="vList"><div id="flist"></div></div>
+  <div class="view" id="vGraph"><div id="gwrap"><canvas id="cv"></canvas><div id="glabel"></div><div id="ginfo"></div>
+   <div id="chooser"><p id="chTitle"></p><div class="opts" id="chOpts"></div></div></div></div>
+  <div class="view" id="vForm"><div class="form" id="form"></div></div>
+  <div class="view" id="vTable"><div id="tbl"></div></div>
+ </section>
+
+ <div id="soft"></div>
+
+ <div id="pad">
+  <div class="r6">
+   <button class="k c sh" data-k="SHIFT">SHIFT</button>
+   <button class="k c al" data-k="ALPHA">ALPHA</button>
+   <button class="k c" data-k="EXIT">EXIT</button>
+   <button class="k c" data-k="L" aria-label="ซ้าย">◀</button>
+   <div class="dpad"><button class="k c" data-k="U" aria-label="ขึ้น">▲</button><button class="k c" data-k="D" aria-label="ลง">▼</button></div>
+   <button class="k c" data-k="R" aria-label="ขวา">▶</button>
+  </div>
+  <div class="r6" id="fn1"></div>
+  <div class="r6" id="fn2"></div>
+  <div class="r6" id="fn3"></div>
+  <div class="r5" id="num"></div>
+ </div>
+ <div id="swatch"><i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="cg"></i><i class="ca"></i><i class="ci"></i><i class="cl"></i></div>
+</div>
+
+<div id="helpbox" role="dialog" aria-modal="true" aria-labelledby="hTitle"><div>
+ <h2 id="hTitle">วิธีใช้ Parabola</h2>
+ <b>หน้าคำนวณ</b>
+ <ul>
+  <li>พิมพ์สูตรแล้วกด <b>EXE</b> · ผลล่าสุดเก็บใน <code>Ans</code> · กดเครื่องหมายต่อได้ทันที</li>
+  <li><b>SHIFT</b> แล้วกดปุ่ม = ฟังก์ชันสีชมพูมุมซ้ายบน เช่น sin⁻¹, 10ˣ, ∛</li>
+  <li><b>logₐb</b>: พิมพ์ <code>log(2,8)</code> หรือ <code>log2(8)</code> ก็ได้</li>
+  <li><b>∫dx</b>: <code>∫(สูตร, ล่าง, บน)</code> · <b>d/dx</b>: <code>d/dx(สูตร, x)</code></li>
+  <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √ · เก็บตัวแปร: <code>5→A</code> (ALPHA + 7…6 = A…F)</li>
+  <li>▲ ▼ เรียกสูตรเก่ามาแก้</li>
+ </ul>
+ <b>หน้ากราฟ</b>
+ <ul>
+  <li>แตะแถว Y1–Y6 เพื่อแก้สูตร · แตะกล่องสีเพื่อเลือก/ไม่เลือก · <b>วาด</b> เพื่อพล็อต</li>
+  <li>ลากนิ้วเลื่อนกราฟ · ถ่างสองนิ้วซูม · <b>Trace</b> แล้วใช้ ◀ ▶ (▲ ▼ เปลี่ยนเส้น) หรือแตะบนกราฟ</li>
+  <li><b>G-Solv</b>: ROOT ราก · MAX/MIN · Y-ICPT จุดตัดแกน Y · ISCT จุดตัดสองกราฟ · Y-CAL/X-CAL · ∫dx พื้นที่</li>
+  <li><b>ตัวอย่าง</b> (หน้า Y=): ชุดตามรูป หรือ <b>งานโยธา</b> คานช่วงเดียว 6 ม. โมเมนต์ แรงเฉือน ระยะแอ่น</li>
+  <li><b>V-Window</b> ตั้งช่วงแกน · <b>G↔T</b> สลับกราฟกับตาราง</li>
+  <li>ปุ่มวงกลมสีมุมบน = สลับธีม <b>มรกต</b> / <b>กราไฟต์</b> (สีแบบเครื่องคิดเลขจริง)</li>
+ </ul>
+ <button id="hClose">เข้าใจแล้ว</button>
+</div></div>
+
+<script>
+/* ===== Parabola math core: parser, evaluator, numeric methods (no DOM) ===== */
+const Core = (() => {
+  const S = { deg: false, ans: 0, vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 } };
+  const toRad = v => S.deg ? v * Math.PI / 180 : v;
+  const fromRad = v => S.deg ? v * 180 / Math.PI : v;
+
+  class CalcError extends Error { constructor(kind, pos) { super(kind); this.kind = kind; this.pos = pos; } }
+
+  /* ---------- tokenizer ---------- */
+  const NAMES = ['sinh', 'cosh', 'tanh', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sqrt', 'cbrt', 'root', 'abs', 'log', 'ln', 'exp', 'int', 'deriv', 'Ans', 'pi', 'X', 'x', 'e', 'A', 'B', 'C', 'D', 'E', 'F'];
+  NAMES.sort((a, b) => b.length - a.length);
+  const SYM = { '+': '+', '-': '-', '−': '-', '–': '-', '*': '*', '×': '*', '·': '*', '/': '/', '÷': '/', '^': '^', '(': '(', ')': ')', ',': ',', '²': 'sq', '³': 'cube', '!': '!', '→': 'sto', 'π': 'pi', '√': 'sqrt', '∛': 'cbrt', '∫': 'int' };
+
+  function tokenize(src) {
+    const t = []; let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      if (c === ' ') { i++; continue; }
+      // number (with ᴇ exponent)
+      if (/[0-9.]/.test(c) || (c === 'ᴇ')) {
+        let j = i, s = '';
+        while (j < src.length && /[0-9.]/.test(src[j])) s += src[j++];
+        if (src[j] === 'ᴇ') {
+          if (s === '') s = '1';
+          j++; let ex = '';
+          if (src[j] === '−' || src[j] === '-') { ex = '-'; j++; } else if (src[j] === '+') j++;
+          while (j < src.length && /[0-9]/.test(src[j])) ex += src[j++];
+          if (ex === '' || ex === '-') throw new CalcError('Syntax', j);
+          s += 'e' + ex;
+        }
+        if ((s.match(/\./g) || []).length > 1 || s === '.') throw new CalcError('Syntax', i);
+        t.push({ k: 'num', v: parseFloat(s), p: i }); i = j; continue;
+      }
+      if (src.startsWith('d/dx', i)) { t.push({ k: 'id', v: 'deriv', p: i }); i += 4; continue; }
+      if (src.startsWith('⁻¹', i)) { t.push({ k: 'inv', p: i }); i += 2; continue; }
+      if (SYM[c]) {
+        const v = SYM[c];
+        if (['pi', 'sqrt', 'cbrt', 'int'].includes(v)) t.push({ k: 'id', v, p: i });
+        else t.push({ k: v, p: i });
+        i++; continue;
+      }
+      if (/[a-zA-Z]/.test(c)) {
+        const nm = NAMES.find(n => src.startsWith(n, i));
+        if (!nm) throw new CalcError('Syntax', i);
+        let v = nm; i += nm.length;
+        if (['sin', 'cos', 'tan'].includes(v) && src.startsWith('⁻¹', i)) { v = 'a' + v; i += 2; }
+        if (v === 'log') {
+          // log2(x) / log₂(x) style: base written right after "log"
+          let j = i, b = '';
+          const SUB = '₀₁₂₃₄₅₆₇₈₉';
+          while (j < src.length && (/[0-9.]/.test(src[j]) || SUB.includes(src[j]))) { b += SUB.includes(src[j]) ? SUB.indexOf(src[j]) : src[j]; j++; }
+          if (b && src[j] === '(') { t.push({ k: 'id', v: 'logb', base: parseFloat(b), p: i - 3 }); i = j; continue; }
+        }
+        if (v === 'X') v = 'x';
+        t.push({ k: 'id', v, p: i - nm.length }); continue;
+      }
+      throw new CalcError('Syntax', i);
+    }
+    return t;
+  }
+
+  /* ---------- parser -> closures f(x) ---------- */
+  const FUN1 = {
+    sin: v => Math.sin(toRad(v)), cos: v => Math.cos(toRad(v)), tan: v => {
+      const r = toRad(v); const c = Math.cos(r);
+      if (Math.abs(c) < 1e-15) return NaN; return Math.sin(r) / c;
+    },
+    asin: v => fromRad(Math.asin(v)), acos: v => fromRad(Math.acos(v)), atan: v => fromRad(Math.atan(v)),
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+    sqrt: v => v < 0 ? NaN : Math.sqrt(v), cbrt: Math.cbrt, abs: Math.abs,
+    ln: v => v <= 0 ? NaN : Math.log(v), exp: Math.exp,
+    log: v => v <= 0 ? NaN : Math.log10(v)
+  };
+
+  function fact(n) {
+    if (n < 0 || !Number.isInteger(n) || n > 170) return NaN;
+    let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+  }
+  function pow(a, b) {
+    if (a < 0 && !Number.isInteger(b)) {
+      // allow odd roots of negatives, e.g. (-8)^(1/3)
+      const inv = 1 / b, n = Math.round(inv);
+      if (Math.abs(inv - n) < 1e-9 && n % 2 !== 0) return -Math.pow(-a, b);
+      return NaN;
+    }
+    return Math.pow(a, b);
+  }
+  function root(n, v) {
+    if (v < 0) { if (Number.isInteger(n) && n % 2 !== 0) return -Math.pow(-v, 1 / n); return NaN; }
+    return Math.pow(v, 1 / n);
+  }
+
+  function parse(src) {
+    const t = tokenize(src); let i = 0;
+    const peek = () => t[i], next = () => t[i++];
+    const at = k => t[i] && t[i].k === k;
+    const err = () => { throw new CalcError('Syntax', t[i] ? t[i].p : src.length); };
+
+    let sto = null;
+    function startsPrimary(tk) { return tk && (tk.k === 'num' || tk.k === 'id' || tk.k === '('); }
+
+    function expr() { return sum(); }
+    function sum() {
+      let a = term();
+      while (at('+') || at('-')) {
+        const op = next().k, l = a, r = term();
+        a = op === '+' ? (x => l(x) + r(x)) : (x => l(x) - r(x));
+      }
+      return a;
+    }
+    function term() {
+      let a = unary();
+      for (;;) {
+        if (at('*') || at('/')) {
+          const op = next().k, l = a, r = unary();
+          a = op === '*' ? (x => l(x) * r(x)) : (x => l(x) / r(x));
+        } else if (startsPrimary(peek())) { // implicit multiplication: 2x, 2(…), 3sin(…)
+          const l = a, r = unaryNoSign(); a = x => l(x) * r(x);
+        } else break;
+      }
+      return a;
+    }
+    function unary() {
+      if (at('-')) { next(); const a = unary(); return x => -a(x); }
+      if (at('+')) { next(); return unary(); }
+      return power();
+    }
+    function unaryNoSign() { return power(); }
+    function power() {
+      const b = postfix();
+      if (at('^')) { next(); const e = unary(); return x => pow(b(x), e(x)); }
+      return b;
+    }
+    function postfix() {
+      let a = primary();
+      for (;;) {
+        if (at('sq')) { next(); const l = a; a = x => { const v = l(x); return v * v; }; }
+        else if (at('cube')) { next(); const l = a; a = x => { const v = l(x); return v * v * v; }; }
+        else if (at('inv')) { next(); const l = a; a = x => 1 / l(x); }
+        else if (at('!')) { next(); const l = a; a = x => fact(l(x)); }
+        else break;
+      }
+      return a;
+    }
+    function closeParen() { if (at(')')) next(); else if (i < t.length) err(); /* allow missing ) at end */ }
+    function args() {
+      const list = [expr()];
+      while (at(',')) { next(); list.push(expr()); }
+      closeParen(); return list;
+    }
+    function primary() {
+      const tk = next();
+      if (!tk) err();
+      if (tk.k === 'num') { const v = tk.v; return () => v; }
+      if (tk.k === '(') { const a = expr(); closeParen(); return a; }
+      if (tk.k !== 'id') { i--; err(); }
+      const v = tk.v;
+      if (v === 'x') return x => x;
+      if (v === 'pi') return () => Math.PI;
+      if (v === 'e') return () => Math.E;
+      if (v === 'Ans') return () => S.ans;
+      if ('ABCDEF'.includes(v) && v.length === 1) return () => S.vars[v];
+      // functions
+      if (v === 'logb') {
+        if (!at('(')) err(); next();
+        const a = args(); if (a.length !== 1) err();
+        const b = tk.base, f = a[0];
+        return x => { const u = f(x); return (u <= 0 || b <= 0 || b === 1) ? NaN : Math.log(u) / Math.log(b); };
+      }
+      if (!at('(')) {
+        // function without parentheses, e.g. "sin 30"
+        if (FUN1[v]) { const a = power(); const fn = FUN1[v]; return x => fn(a(x)); }
+        err();
+      }
+      next();
+      const a = args();
+      if (v === 'log' && a.length === 2) {
+        const [bb, uu] = a; // log(base, value)  — same order as logₐb
+        return x => { const b = bb(x), u = uu(x); return (u <= 0 || b <= 0 || b === 1) ? NaN : Math.log(u) / Math.log(b); };
+      }
+      if (FUN1[v]) { if (a.length !== 1) err(); const fn = FUN1[v], f = a[0]; return x => fn(f(x)); }
+      if (v === 'root') { if (a.length !== 2) err(); const [n, u] = a; return x => root(n(x), u(x)); }
+      if (v === 'int') {
+        if (a.length !== 3) err();
+        const [f, lo, hi] = a; // integrand uses x as the integration variable; bounds use the outer x
+        return x => integrate(f, lo(x), hi(x));
+      }
+      if (v === 'deriv') {
+        if (a.length !== 2) err();
+        const [f, p] = a;
+        return x => derivative(f, p(x));
+      }
+      err();
+    }
+
+    if (t.length === 0) throw new CalcError('Syntax', 0);
+    const f = expr();
+    if (at('sto')) {
+      next(); const tk = next();
+      if (!tk || tk.k !== 'id' || !('ABCDEF'.includes(tk.v) && tk.v.length === 1)) err();
+      sto = tk.v;
+    }
+    if (i < t.length) err();
+    return { f, sto };
+  }
+
+  function compile(src) { return parse(src).f; }
+
+  function evaluate(src) {
+    const { f, sto } = parse(src);
+    const v = f(0);
+    if (!Number.isFinite(v)) throw new CalcError('Math', 0);
+    const r = Math.abs(v) < 1e-300 ? 0 : v;
+    if (sto) S.vars[sto] = r;
+    S.ans = r;
+    return r;
+  }
+
+  /* ---------- numeric integration: adaptive Gauss–Kronrod 7/15 ---------- */
+  const XK = [0.991455371120812639, 0.949107912342758525, 0.864864423359769073, 0.741531185599394440, 0.586087235467691130, 0.405845151377397167, 0.207784955007898468, 0];
+  const WK = [0.022935322010529225, 0.063092092629978553, 0.104790010322250184, 0.140653259715525919, 0.169004726639267903, 0.190350578064785410, 0.204432940075298892, 0.209482141084727828];
+  const WG = [0.129484966168869693, 0.279705391489276668, 0.381830050505118945, 0.417959183673469388];
+  function gk(f, a, b) {
+    const c = (a + b) / 2, h = (b - a) / 2;
+    const fc = f(c);
+    let k = WK[7] * fc, g = WG[3] * fc;
+    for (let j = 0; j < 7; j++) {
+      const dx = h * XK[j], s = f(c - dx) + f(c + dx);
+      k += WK[j] * s;
+      if (j % 2 === 1) g += WG[(j - 1) / 2] * s;
+    }
+    return [k * h, g * h];
+  }
+  function integrate(f, a, b, tol = 1e-11) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+    if (a === b) return 0;
+    if (a > b) return -integrate(f, b, a, tol);
+    let evals = 0;
+    const rec = (lo, hi, depth, whole) => {
+      const m = (lo + hi) / 2;
+      const [k1, g1] = gk(f, lo, m), [k2, g2] = gk(f, m, hi);
+      evals += 30;
+      const k = k1 + k2, err = Math.abs(k1 - g1) + Math.abs(k2 - g2);
+      if (!Number.isFinite(k)) return NaN;
+      if (err <= Math.max(tol, 1e-13 * Math.abs(k)) || depth > 18 || evals > 60000) return k;
+      return rec(lo, m, depth + 1, k1) + rec(m, hi, depth + 1, k2);
+    };
+    const [k0, g0] = gk(f, a, b);
+    if (Number.isFinite(k0) && Math.abs(k0 - g0) <= Math.max(tol, 1e-14 * Math.abs(k0))) return k0;
+    return rec(a, b, 0, k0);
+  }
+  function derivative(f, x) {
+    const h = 1e-3 * Math.max(1, Math.abs(x));
+    return (-f(x + 2 * h) + 8 * f(x + h) - 8 * f(x - h) + f(x - 2 * h)) / (12 * h);
+  }
+
+  /* ---------- solvers ---------- */
+  function brentRoot(f, a, b, fa, fb) {
+    if (fa === undefined) fa = f(a); if (fb === undefined) fb = f(b);
+    if (fa === 0) return a; if (fb === 0) return b;
+    if (fa * fb > 0) return NaN;
+    let c = a, fc = fa, d = b - a, e = d;
+    for (let it = 0; it < 200; it++) {
+      if (fb * fc > 0) { c = a; fc = fa; d = b - a; e = d; }
+      if (Math.abs(fc) < Math.abs(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+      const tol = 2e-16 * Math.abs(b) + 1e-15, m = (c - b) / 2;
+      if (Math.abs(m) <= tol || fb === 0) return b;
+      if (Math.abs(e) >= tol && Math.abs(fa) > Math.abs(fb)) {
+        let p, q, r; const s = fb / fa;
+        if (a === c) { p = 2 * m * s; q = 1 - s; }
+        else { q = fa / fc; r = fb / fc; p = s * (2 * m * q * (q - r) - (b - a) * (r - 1)); q = (q - 1) * (r - 1) * (s - 1); }
+        if (p > 0) q = -q; else p = -p;
+        if (2 * p < Math.min(3 * m * q - Math.abs(tol * q), Math.abs(e * q))) { e = d; d = p / q; }
+        else { d = m; e = d; }
+      } else { d = m; e = d; }
+      a = b; fa = fb;
+      b += Math.abs(d) > tol ? d : (m > 0 ? tol : -tol);
+      fb = f(b);
+    }
+    return b;
+  }
+  function goldenMin(f, a, b) { // minimise f on [a,b]
+    const g = (Math.sqrt(5) - 1) / 2;
+    let c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d);
+    for (let it = 0; it < 120 && Math.abs(b - a) > 1e-13 * (1 + Math.abs(a)); it++) {
+      if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); }
+      else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); }
+    }
+    return (a + b) / 2;
+  }
+  function sample(f, a, b, n) {
+    const xs = [], ys = [];
+    for (let k = 0; k <= n; k++) { const x = a + (b - a) * k / n; xs.push(x); let y; try { y = f(x); } catch (e) { y = NaN; } ys.push(y); }
+    return { xs, ys };
+  }
+  function uniq(list, scale) {
+    list.sort((p, q) => p - q);
+    const out = [];
+    for (const v of list) if (!out.length || Math.abs(v - out[out.length - 1]) > 1e-7 * scale) out.push(v);
+    return out;
+  }
+  function roots(f, a, b, n = 1200) {
+    const { xs, ys } = sample(f, a, b, n), found = [], scale = Math.max(1, Math.abs(a), Math.abs(b));
+    let ymax = 0; for (const y of ys) if (Number.isFinite(y)) ymax = Math.max(ymax, Math.abs(y));
+    const ztol = 1e-9 * Math.max(1, ymax);
+    for (let k = 0; k < n; k++) {
+      const y0 = ys[k], y1 = ys[k + 1];
+      if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
+      if (y0 === 0) { found.push(xs[k]); continue; }
+      if (y0 * y1 < 0) {
+        const r = brentRoot(f, xs[k], xs[k + 1], y0, y1);
+        const fr = f(r);
+        // reject jumps (e.g. tan asymptotes): the refined value must be tiny
+        if (Number.isFinite(fr) && Math.abs(fr) <= Math.max(ztol, 1e-6 * Math.min(Math.abs(y0), Math.abs(y1)) + 1e-9)) found.push(r);
+      }
+    }
+    if (Number.isFinite(ys[n]) && ys[n] === 0) found.push(xs[n]);
+    // touching roots (double roots): local minimum of |f| that reaches ~0
+    for (let k = 1; k < n; k++) {
+      const a0 = Math.abs(ys[k - 1]), a1 = Math.abs(ys[k]), a2 = Math.abs(ys[k + 1]);
+      if (a1 <= a0 && a1 <= a2 && ys[k - 1] * ys[k + 1] > 0) {
+        const m = goldenMin(x => Math.abs(f(x)), xs[k - 1], xs[k + 1]);
+        if (Math.abs(f(m)) < ztol) found.push(m);
+      }
+    }
+    return uniq(found, scale);
+  }
+  function extrema(f, a, b, kind, n = 1200) { // kind: 'max' | 'min'
+    const sgn = kind === 'max' ? -1 : 1;
+    const g = x => { const v = f(x); return Number.isFinite(v) ? sgn * v : Infinity; };
+    const { xs, ys } = sample(f, a, b, n), out = [];
+    for (let k = 1; k < n; k++) {
+      const y0 = sgn * ys[k - 1], y1 = sgn * ys[k], y2 = sgn * ys[k + 1];
+      if (![y0, y1, y2].every(Number.isFinite)) continue;
+      if (y1 <= y0 && y1 < y2 || y1 < y0 && y1 <= y2) {
+        let x = goldenMin(g, xs[k - 1], xs[k + 1]);
+        // polish with the root of the numeric derivative (golden search alone stops near 1e-8)
+        const h = (xs[1] - xs[0]) / 4, d = t => derivative(f, t);
+        const da = d(x - h), db = d(x + h);
+        if (Number.isFinite(da) && Number.isFinite(db) && da * db < 0) {
+          const xr = brentRoot(d, x - h, x + h, da, db);
+          if (Number.isFinite(xr) && g(xr) <= g(x) + 1e-12 * (1 + Math.abs(g(x)))) x = xr;
+        }
+        out.push(x);
+      }
+    }
+    return uniq(out, Math.max(1, Math.abs(a), Math.abs(b))).map(x => ({ x, y: f(x) }));
+  }
+  function intersections(f, g, a, b) { return roots(x => f(x) - g(x), a, b).map(x => ({ x, y: f(x) })); }
+  function xcal(f, y, a, b) { return roots(x => f(x) - y, a, b); }
+
+  /* ---------- output formatting ---------- */
+  function clean(v) { const r = Number(v.toPrecision(12)); return Object.is(r, -0) ? 0 : r; }
+  function fmt(v, digits = 10) {
+    if (!Number.isFinite(v)) return 'ERROR';
+    if (v === 0 || Object.is(v, -0)) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e10 || a < 1e-3) {
+      let [m, e] = v.toExponential(digits - 1).split('e');
+      m = m.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+      return m.replace('-', '−') + 'ᴇ' + (+e < 0 ? '−' + (-e) : +e);
+    }
+    let s = String(Number(v.toPrecision(digits)));
+    if (s.includes('e')) return fmt(Number(s), digits);
+    return s.replace('-', '−');
+  }
+  function frac(v, maxDen = 99999) {
+    if (!Number.isFinite(v) || Number.isInteger(v)) return null;
+    let h1 = 1, h0 = 0, k1 = 0, k0 = 1, b = v;
+    for (let it = 0; it < 40; it++) {
+      const a = Math.floor(b);
+      const h2 = a * h1 + h0, k2 = a * k1 + k0;
+      if (k2 > maxDen) break;
+      h0 = h1; h1 = h2; k0 = k1; k1 = k2;
+      if (Math.abs(v - h1 / k1) < 1e-11 * Math.max(1, Math.abs(v))) return [h1, k1];
+      const r = b - a; if (r < 1e-14) break; b = 1 / r;
+    }
+    return null;
+  }
+  // exact-looking forms for S⇔D: a/b, or (a/b)π
+  function exactForm(v) {
+    const p = frac(v / Math.PI, 100);
+    if (p || (Number.isInteger(Math.round(v / Math.PI * 1e9) / 1e9) && v !== 0 && Math.abs(v / Math.PI - Math.round(v / Math.PI)) < 1e-11)) {
+      const q = p || [Math.round(v / Math.PI), 1];
+      const n = Math.abs(q[0]), s = q[0] < 0 ? '−' : '';
+      if (n < 10000) return s + (n === 1 ? '' : n) + 'π' + (q[1] === 1 ? '' : '⁄' + q[1]);
+    }
+    const f = frac(v, 9999);
+    if (f) return (f[0] < 0 ? '−' : '') + Math.abs(f[0]) + '⁄' + f[1];
+    const vv = v * v, rn = Math.round(vv);
+    if (Math.abs(vv - rn) < 1e-9 * Math.max(1, vv) && rn > 1 && rn < 100000) {
+      // integer under root: simplify a√b
+      let n = rn, out = 1;
+      for (let d = 2; d * d <= n; d++) while (n % (d * d) === 0) { n /= d * d; out *= d; }
+      if (n > 1) return (v < 0 ? '−' : '') + (out === 1 ? '' : out) + '√' + n;
+    }
+    return null;
+  }
+
+  return { S, CalcError, tokenize, compile, evaluate, integrate, derivative, roots, extrema, intersections, xcal, fmt, frac, exactForm, clean, sample };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const C = Core, S = C.S;
+const $ = id => document.getElementById(id);
+const KEY = 'parabola-v1';
+const YC = ['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'];
+const DEF = () => ({
+  funcs: ['x²+4x−1', '∫(cos(x÷2),0,x)', 'log2(x)', '', '', ''],
+  sel: [true, true, true, true, true, true],
+  win: { xmin: -6.3, xmax: 6.3, xscl: 1, ymin: -6.2, ymax: 6.2, yscl: 1 },
+  tbl: { start: -3, end: 3, step: 1 },
+  hist: [], deg: false, vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 }, ans: 0,
+  view: 'run', row: 0
+});
+let st;
+const ed = { text: '', cur: 0 };
+let shift = false, alpha = false, runErr = null, histNav = -1, softPage = 0, menu = null;
+let tr = null;          // trace {fi, x}
+let gs = null;          // solve result
+let pick = null;        // function chooser
+let pr = null;          // value prompt
+let form = null;        // form state
+let autoAns = true;
+let saveT;
+
+/* ---------- state ---------- */
+function start(data) {
+  let d = data && data.funcs ? data : null;
+  if (!d) try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+  st = Object.assign(DEF(), d || {});
+  st.win = Object.assign(DEF().win, st.win || {});
+  st.tbl = Object.assign(DEF().tbl, st.tbl || {});
+  S.deg = !!st.deg; Object.assign(S.vars, st.vars || {}); S.ans = +st.ans || 0;
+  if (st.skin) applySkin(st.skin);
+  buildPad();
+  if (st.view === 'vwin' || st.view === 'tset') st.view = 'list';
+  setView(st.view === 'graph' ? 'graph' : st.view);
+  window.claude?.hot?.snapshot?.(() => snap());
+  new ResizeObserver(() => drawGraph()).observe($('gwrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => drawGraph());
+  new MutationObserver(() => drawGraph()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+}
+function snap() { st.deg = S.deg; st.vars = { ...S.vars }; st.ans = S.ans; return JSON.parse(JSON.stringify(st)); }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }, 250); }
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function numHTML(str) {
+  // "1.2ᴇ−5" -> 1.2×10^-5 ; "3π⁄4" -> stacked fraction
+  if (str.includes('⁄')) { const [n, d] = str.split('⁄'); const neg = n.startsWith('−'); return (neg ? '−' : '') + `<span class="fr"><span>${esc(neg ? n.slice(1) : n)}</span><span>${esc(d)}</span></span>`; }
+  const m = str.split('ᴇ');
+  return m.length === 2 ? `${esc(m[0])}×10<sup>${esc(m[1])}</sup>` : esc(str);
+}
+function lineHTML(text, cur, showCur = true) {
+  return esc(text.slice(0, cur)) + (showCur ? '<span class="cur"></span>' : '') + esc(text.slice(cur));
+}
+function cleanTo(v, scale) { return Math.abs(v) < 1e-10 * Math.max(1, scale) ? 0 : v; }
+let hintT;
+function hint(msg, ms = 2600) { $('hint').textContent = msg; clearTimeout(hintT); if (ms) hintT = setTimeout(() => { $('hint').textContent = ''; }, ms); }
+function compiled(i) {
+  const src = st.funcs[i];
+  if (!src || !src.trim()) return null;
+  try { return C.compile(src); } catch (e) { return 'err'; }
+}
+function active() { const out = []; for (let i = 0; i < 6; i++) { const f = compiled(i); if (st.sel[i] && f && f !== 'err') out.push({ i, f }); } return out; }
+function valueOf(text) { const f = C.compile(text); const v = f(0); if (!Number.isFinite(v)) throw new C.CalcError('Math', 0); return v; }
+
+/* ---------- keypad ---------- */
+const FN = [
+  [{ l: 'x', i: 'x', h: 'ตัวแปร x' }, { l: 'x²', i: '²', s: 'x⁻¹', si: '⁻¹' }, { l: 'xʸ', i: '^(', s: 'ʸ√x', si: 'root(', sh: 'root(n, x)' }, { l: '√', i: '√(', s: '∛', si: '∛(' }, { l: 'log', i: 'log(', s: '10ˣ', si: '10^(' }, { l: 'ln', i: 'ln(', s: 'eˣ', si: 'e^(' }],
+  [{ l: 'sin', i: 'sin(', s: 'sin⁻¹', si: 'sin⁻¹(' }, { l: 'cos', i: 'cos(', s: 'cos⁻¹', si: 'cos⁻¹(' }, { l: 'tan', i: 'tan(', s: 'tan⁻¹', si: 'tan⁻¹(' }, { l: '(', i: '(', s: '|x|', si: 'abs(' }, { l: ')', i: ')', s: 'x!', si: '!' }, { l: ',', i: ',', s: '→', si: '→', sh: 'เก็บค่า เช่น 5→A' }],
+  [{ l: '∫dx', i: '∫(', h: '∫(สูตร, ล่าง, บน)', cls: 'sm' }, { l: 'd/dx', i: 'd/dx(', h: 'd/dx(สูตร, ค่า x)', cls: 'sm' }, { l: 'logₐb', i: 'log(', h: 'log(ฐาน, ค่า)', s: 'x³', si: '³', cls: 'sm' }, { l: 'π', i: 'π', s: 'e', si: 'e' }, { l: 'Ans', i: 'Ans', cls: 'sm' }, { l: 'S⇔D', act: 'SD', s: 'DEG/RAD', sact: 'ANG', cls: 'sm' }]
+];
+const NUM = [
+  { l: '7', i: '7', a: 'A' }, { l: '8', i: '8', a: 'B' }, { l: '9', i: '9', a: 'C' }, { l: 'DEL', act: 'DEL', c: 'd' }, { l: 'AC', act: 'AC', c: 'd' },
+  { l: '4', i: '4', a: 'D' }, { l: '5', i: '5', a: 'E' }, { l: '6', i: '6', a: 'F' }, { l: '×', i: '×', c: 'o', op: 1 }, { l: '÷', i: '÷', c: 'o', op: 1 },
+  { l: '1', i: '1' }, { l: '2', i: '2' }, { l: '3', i: '3' }, { l: '+', i: '+', c: 'o', op: 1 }, { l: '−', i: '−', c: 'o', op: 1 },
+  { l: '0', i: '0' }, { l: '.', i: '.' }, { l: '×10ˣ', i: 'ᴇ', cls: 'sm2' }, { l: '(−)', i: '−' }, { l: 'EXE', act: 'EXE', c: 'x' }
+];
+const KD = {};
+function keyBtn(d, cls, id) {
+  KD[id] = d;
+  return `<button class="k ${cls} ${d.cls || ''}" data-k="${id}"${d.s ? ' data-s' : ''} aria-label="${esc(d.l)}">${d.s ? `<span class="s">${esc(d.s)}</span>` : ''}${d.a ? `<span class="a">${d.a}</span>` : ''}${esc(d.l)}</button>`;
+}
+function buildPad() {
+  ['fn1', 'fn2', 'fn3'].forEach((id, r) => { $(id).innerHTML = FN[r].map((d, j) => keyBtn(d, '', 'f' + r + j)).join(''); });
+  $('num').innerHTML = NUM.map((d, j) => keyBtn(d, d.c || 'n', 'n' + j)).join('');
+  $('pad').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    e.preventDefault(); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120);
+    press(b.dataset.k);
+  });
+  $('pad').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.k) { e.preventDefault(); e.stopPropagation(); press(e.target.dataset.k); } });
+  $('pad').addEventListener('click', e => e.preventDefault());
+}
+function setShift(v) { shift = v; document.body.classList.toggle('shift', v); document.querySelector('.k.sh').classList.toggle('on', v); $('pSh').hidden = !v; }
+function setAlpha(v) { alpha = v; document.querySelector('.k.al').classList.toggle('on', v); $('pAl').hidden = !v; }
+
+function editing() {
+  if (pr) return true;
+  return st.view === 'run' || st.view === 'list' || st.view === 'vwin' || st.view === 'tset';
+}
+
+function press(id) {
+  if (id === 'SHIFT') { setShift(!shift); setAlpha(false); return; }
+  if (id === 'ALPHA') { setAlpha(!alpha); setShift(false); return; }
+  const d = KD[id];
+  const sh = shift, al = alpha; setShift(false); setAlpha(false);
+  if (['EXIT', 'L', 'R', 'U', 'D'].includes(id)) return nav(id);
+  if (!d) return;
+  let ins = d.i, act = d.act, h = d.h;
+  if (sh && d.s) { ins = d.si; act = d.sact; h = d.sh; }
+  if (al && d.a) ins = d.a;
+  if (act) return action(act, sh);
+  if (ins == null) return;
+  if (!editing()) { hint(st.view === 'graph' ? 'กด EXIT หรือ Y= เพื่อแก้สูตร' : ''); return; }
+  if (st.view === 'run' && !pr) {
+    if (runErr) { runErr = null; }
+    if (ed.text === '' && d.op && !sh && st.hist.length && autoAns) ins = 'Ans' + ins;
+    else if (ed.text === '' && ['²', '⁻¹', '!', '^(', '³', '→'].includes(ins) && st.hist.length) ins = 'Ans' + ins;
+    histNav = -1;
+  }
+  insert(ins);
+  if (h) hint(h);
+}
+const TOK = ['sin⁻¹(', 'cos⁻¹(', 'tan⁻¹(', 'sinh(', 'cosh(', 'tanh(', 'sin(', 'cos(', 'tan(', 'log(', 'ln(', '√(', '∛(', '∫(', 'd/dx(', 'abs(', 'root(', '10^(', 'e^(', 'Ans', '⁻¹', '^('];
+function insert(s) { ed.text = ed.text.slice(0, ed.cur) + s + ed.text.slice(ed.cur); ed.cur += s.length; edited(); }
+function del() {
+  if (!ed.cur) return;
+  const before = ed.text.slice(0, ed.cur), tk = TOK.find(t => before.endsWith(t)), n = tk ? tk.length : 1;
+  ed.text = before.slice(0, -n) + ed.text.slice(ed.cur); ed.cur -= n; edited();
+}
+function edited() {
+  if (st.view === 'list' && !pr) { st.funcs[st.row] = ed.text; save(); }
+  render();
+}
+function setEd(t) { ed.text = t; ed.cur = t.length; }
+
+/* ---------- actions ---------- */
+function action(a, sh) {
+  if (a === 'DEL') { if (editing()) { if (st.view === 'run' && runErr) { runErr = null; render(); return; } del(); } return; }
+  if (a === 'AC') return allClear();
+  if (a === 'EXE') return exe();
+  if (a === 'SD') return toggleSD();
+  if (a === 'ANG') { S.deg = !S.deg; hint(S.deg ? 'หน่วยมุม: องศา (DEG)' : 'หน่วยมุม: เรเดียน (RAD)'); save(); render(); drawGraph(); return; }
+}
+function allClear() {
+  if (pr) { setEd(''); render(); return; }
+  if (st.view === 'run') { setEd(''); runErr = null; histNav = -1; render(); return; }
+  if (st.view === 'list') { setEd(''); edited(); return; }
+  if (st.view === 'graph') { tr = null; gs = null; pick = null; menu = null; render(); return; }
+  if (form) { setEd(''); render(); }
+}
+function toggleSD() {
+  if (st.view !== 'run' || !st.hist.length) return;
+  const h = st.hist[st.hist.length - 1];
+  if (!h.x && !C.exactForm(h.v)) { hint('ผลนี้ไม่มีรูปเศษส่วน'); return; }
+  h.x = !h.x; save(); render();
+}
+function exe() {
+  if (pr) {
+    try { const v = valueOf(ed.text); const p = pr; pr = null; setEd(''); p.done(v); }
+    catch (e) { hint(e.kind === 'Math' ? 'Math ERROR' : 'Syntax ERROR'); }
+    render(); return;
+  }
+  if (pick) { choose(pick.order[pick.hi]); return; }
+  if (st.view === 'run') {
+    if (runErr) { runErr = null; render(); return; }
+    let src = ed.text;
+    if (!src.trim()) { if (!st.hist.length) return; src = st.hist[st.hist.length - 1].i; }
+    try {
+      const v = C.evaluate(src);
+      st.hist.push({ i: src, v, x: false }); if (st.hist.length > 60) st.hist.shift();
+      setEd(''); histNav = -1;
+    } catch (e) { runErr = e.kind === 'Math' ? 'Math ERROR' : 'Syntax ERROR'; ed.cur = Math.min(e.pos ?? ed.text.length, ed.text.length); }
+    save(); render(); scrollHist(); return;
+  }
+  if (st.view === 'list') { moveRow(1); return; }
+  if (form) { commitField(); moveField(1); return; }
+  if (st.view === 'table') return;
+}
+
+/* ---------- navigation keys ---------- */
+function nav(k) {
+  if (k === 'EXIT') return exitKey();
+  if (pick) { if (k === 'U' || k === 'L') pick.hi = (pick.hi + pick.order.length - 1) % pick.order.length; else pick.hi = (pick.hi + 1) % pick.order.length; render(); return; }
+  if (pr || st.view === 'run' || st.view === 'list' || form) {
+    if (k === 'L') { if (st.view === 'run' && runErr) { runErr = null; } ed.cur = Math.max(0, ed.cur - 1); fixCur(-1); render(); return; }
+    if (k === 'R') { if (st.view === 'run' && runErr) { runErr = null; } ed.cur = Math.min(ed.text.length, ed.cur + 1); fixCur(1); render(); return; }
+    if (pr) return;
+    if (st.view === 'run') return histMove(k === 'U' ? 1 : -1);
+    if (st.view === 'list') return moveRow(k === 'U' ? -1 : 1);
+    if (form) { commitField(); return moveField(k === 'U' ? -1 : 1); }
+  }
+  if (st.view === 'graph') {
+    if (gs && gs.pts && gs.pts.length > 1 && (k === 'L' || k === 'R')) { gs.idx = (gs.idx + (k === 'R' ? 1 : -1) + gs.pts.length) % gs.pts.length; render(); return; }
+    if (tr) {
+      const w = st.win, step = (w.xmax - w.xmin) / 126;
+      if (k === 'L' || k === 'R') { tr.x = +(tr.x + (k === 'R' ? step : -step)).toPrecision(12); keepTraceVisible(); }
+      else { const a = active(); if (a.length) { let j = a.findIndex(o => o.i === tr.fi); j = (j + (k === 'D' ? 1 : -1) + a.length) % a.length; tr.fi = a[j].i; keepTraceVisible(); } }
+      render(); return;
+    }
+    // pan by 1/8 window
+    const w = st.win, dx = (w.xmax - w.xmin) / 8, dy = (w.ymax - w.ymin) / 8;
+    if (k === 'L') { w.xmin -= dx; w.xmax -= dx; } if (k === 'R') { w.xmin += dx; w.xmax += dx; }
+    if (k === 'U') { w.ymin += dy; w.ymax += dy; } if (k === 'D') { w.ymin -= dy; w.ymax -= dy; }
+    tidyWin(); save(); render();
+  }
+  if (st.view === 'table') { const el = $('tbl'); el.scrollBy({ top: k === 'D' ? 40 : k === 'U' ? -40 : 0, left: k === 'R' ? 60 : k === 'L' ? -60 : 0 }); }
+}
+function fixCur(dir) { // jump over multi-char tokens like "sin(" so the cursor never lands inside them
+  const t = ed.text;
+  for (const tok of TOK) {
+    for (let p = t.indexOf(tok); p !== -1; p = t.indexOf(tok, p + 1)) {
+      if (ed.cur > p && ed.cur < p + tok.length) { ed.cur = dir > 0 ? p + tok.length : p; return; }
+    }
+  }
+}
+function exitKey() {
+  if (pr) { pr = null; setEd(''); render(); return; }
+  if (pick) { pick = null; render(); return; }
+  if (menu) { menu = null; softPage = 0; render(); return; }
+  if (st.view === 'graph') { if (gs) { gs = null; render(); return; } if (tr) { tr = null; render(); return; } setView('list'); return; }
+  if (form) { leaveForm(); return; }
+  if (st.view === 'run') { runErr = null; render(); return; }
+  if (st.view === 'table') { setView('list'); }
+}
+function histMove(dir) {
+  if (!st.hist.length) return;
+  histNav = Math.max(-1, Math.min(st.hist.length - 1, histNav + dir));
+  setEd(histNav < 0 ? '' : st.hist[st.hist.length - 1 - histNav].i); runErr = null; render();
+}
+function moveRow(d) { st.row = (st.row + d + 6) % 6; setEd(st.funcs[st.row] || ''); save(); render(); }
+
+/* ---------- views ---------- */
+const VIEWS = { run: 'vRun', list: 'vList', graph: 'vGraph', vwin: 'vForm', tset: 'vForm', table: 'vTable' };
+function setView(v) {
+  if (form && v !== st.view) commitField();
+  menu = null; softPage = 0; pr = null; pick = null;
+  if (v !== 'graph') { tr = null; gs = null; }
+  form = null;
+  st.view = v;
+  if (v === 'run') setEd('');
+  if (v === 'list') setEd(st.funcs[st.row] || '');
+  if (v === 'vwin') openForm('ค่าหน้าต่างกราฟ (V-Window)', [['xmin', 'Xmin'], ['xmax', 'Xmax'], ['xscl', 'X scale'], ['ymin', 'Ymin'], ['ymax', 'Ymax'], ['yscl', 'Y scale']], st.win, () => { tidyWin(); setView('graph'); });
+  if (v === 'tset') openForm('ช่วงค่าในตาราง', [['start', 'เริ่ม'], ['end', 'จบ'], ['step', 'ทีละ']], st.tbl, () => { if (!(st.tbl.step > 0)) st.tbl.step = 1; setView('table'); });
+  for (const [k, id] of Object.entries(VIEWS)) $(id).classList.toggle('on', k === v || (id === 'vForm' && (v === 'vwin' || v === 'tset')));
+  const tab = v === 'run' ? 'run' : v === 'table' || v === 'tset' ? 'table' : 'graph';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  save(); render();
+  if (v === 'graph') requestAnimationFrame(drawGraph);
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  const t = b.dataset.tab;
+  if (t === 'graph') setView(st.view === 'list' ? 'graph' : 'list'); else setView(t);
+});
+
+/* ---------- forms (V-Window, table range) ---------- */
+function openForm(title, fields, obj, onExit) { form = { title, fields, obj, idx: 0, onExit }; loadField(); }
+function loadField() { const v = form.obj[form.fields[form.idx][0]]; setEd(C.fmt(v).replace('ᴇ−', 'ᴇ−')); }
+function commitField() {
+  if (!form) return;
+  const key = form.fields[form.idx][0];
+  try { form.obj[key] = C.clean(valueOf(ed.text)); } catch (e) { hint('ค่าไม่ถูกต้อง'); }
+  save();
+}
+function moveField(d) { form.idx = (form.idx + d + form.fields.length) % form.fields.length; loadField(); render(); }
+function leaveForm() { commitField(); const f = form.onExit; form = null; f(); }
+function presetWin(p) {
+  const P = { init: [-6.3, 6.3, 1, -3.1, 3.1, 1], trig: [-2 * Math.PI, 2 * Math.PI, Math.PI / 2, -1.6, 1.6, 0.5], std: [-10, 10, 1, -10, 10, 1] }[p];
+  ['xmin', 'xmax', 'xscl', 'ymin', 'ymax', 'yscl'].forEach((k, j) => st.win[k] = P[j]);
+  if (form) loadField(); save(); render(); drawGraph();
+}
+function tidyWin() {
+  const w = st.win;
+  if (!(w.xmax > w.xmin)) { const c = Number.isFinite(w.xmin) ? w.xmin : 0; w.xmin = c - 5; w.xmax = c + 5; }
+  if (!(w.ymax > w.ymin)) { const c = Number.isFinite(w.ymin) ? w.ymin : 0; w.ymin = c - 5; w.ymax = c + 5; }
+  if (!(w.xscl >= 0)) w.xscl = 0; if (!(w.yscl >= 0)) w.yscl = 0;
+}
+
+/* ---------- soft keys ---------- */
+function softKeys() {
+  const v = st.view;
+  if (pr) return ['', '', '', '', '', ''].map(() => null);
+  if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', showVars], null, ['กราฟ ▸', () => setView('list')]];
+  if (v === 'list' && menu === 'samples') return [['ตามรูป', () => { menu = null; sampleFns(); }], ['งานโยธา', () => { menu = null; civilFns(); }], null, null, null, ['◁', () => { menu = null; render(); }]];
+  if (v === 'list') return [[st.sel[st.row] ? 'ไม่เลือก' : 'เลือก', () => { st.sel[st.row] = !st.sel[st.row]; save(); render(); }], ['ลบ', () => { setEd(''); edited(); }], ['ตัวอย่าง', () => { menu = 'samples'; render(); hint('เลือกชุดตัวอย่าง'); }], ['ตาราง', () => setView('table')], ['V-Window', () => setView('vwin')], ['วาด ▸', () => setView('graph')]];
+  if (v === 'vwin') return [['INITIAL', () => presetWin('init')], ['TRIG', () => presetWin('trig')], ['STD', () => presetWin('std')], null, null, ['ตกลง', leaveForm]];
+  if (v === 'tset') return [null, null, null, null, null, ['ตกลง', leaveForm]];
+  if (v === 'table') return [['ช่วง', () => setView('tset')], null, null, null, ['Y=', () => setView('list')], ['G↔T', () => setView('graph')]];
+  if (v === 'graph') {
+    if (menu === 'zoom') return softPage === 0
+      ? [['ขยาย ×2', () => zoom(0.5)], ['ย่อ ×2', () => zoom(2)], ['AUTO', zoomAuto], ['STD', () => { presetWin('std'); menu = null; }], ['TRIG', () => { presetWin('trig'); menu = null; }], ['▷', () => { softPage = 1; render(); }]]
+      : [['INITIAL', () => { presetWin('init'); menu = null; }], ['SQUARE', zoomSquare], ['ปัดเลขกลม', zoomRound], null, null, ['◁', () => { softPage = 0; render(); }]];
+    if (menu === 'gsolv') return softPage === 0
+      ? [['ROOT', () => gsStart('root')], ['MAX', () => gsStart('max')], ['MIN', () => gsStart('min')], ['Y-ICPT', () => gsStart('yicpt')], ['ISCT', () => gsStart('isct')], ['▷', () => { softPage = 1; render(); }]]
+      : [['Y-CAL', () => gsStart('ycal')], ['X-CAL', () => gsStart('xcal')], ['∫dx', () => gsStart('int')], null, null, ['◁', () => { softPage = 0; render(); }]];
+    return [['Trace', toggleTrace, !!tr], ['Zoom', () => { menu = 'zoom'; softPage = 0; render(); }], ['V-Window', () => setView('vwin')], ['Y=', () => setView('list')], ['G-Solv', () => { menu = 'gsolv'; softPage = 0; tr = null; render(); }], ['G↔T', () => setView('table')]];
+  }
+  return [];
+}
+let softFns = [];
+function renderSoft() {
+  const ks = softKeys(); softFns = ks.map(k => k && k[1]);
+  $('soft').innerHTML = [0, 1, 2, 3, 4, 5].map(j => { const k = ks[j]; return `<button data-j="${j}" class="${k && k[2] ? 'act' : ''}">${k ? esc(k[0]) : ''}</button>`; }).join('');
+}
+$('soft').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; const f = softFns[+b.dataset.j]; if (f) f(); });
+function showVars() { hint(Object.entries(S.vars).map(([k, v]) => k + '=' + C.fmt(v, 6)).join('  '), 6000); }
+function sampleFns() {
+  st.funcs = ['x²+4x−1', '∫(cos(x÷2),0,x)', 'log2(x)', '', '', ''];
+  st.sel = [true, true, true, true, true, true]; st.row = 0; setEd(st.funcs[0]); save(); render(); hint('ใส่สูตรตัวอย่าง Y1–Y3 แล้ว');
+}
+
+function civilFns() {
+  // simply supported beam, UDL: A = w (t/m or kN/m), B = span L (m)
+  S.vars.A = 2.5; S.vars.B = 6;
+  st.funcs = ['Ax(B−x)÷2', 'A(3−x)', '25x(216−12x²+x³)÷(24×20000)×1000', '', '', ''];
+  st.sel = [true, true, true, true, true, true]; st.row = 0;
+  Object.assign(st.win, { xmin: -0.5, xmax: 6.5, xscl: 1, ymin: -10, ymax: 25, yscl: 5 });
+  Object.assign(st.tbl, { start: 0, end: 6, step: 1 });
+  setEd(st.funcs[0]); save(); render();
+  hint('ใส่ตัวอย่างคานแล้ว: A=2.5, B=6 · Y1 โมเมนต์ Y2 เฉือน Y3 แอ่น (มม.)', 6000);
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  const v = st.view;
+  $('pMode').textContent = { run: 'RUN', list: 'Y=', graph: 'GRAPH', vwin: 'V-WIN', tset: 'TABLE', table: 'TABLE' }[v];
+  $('pAng').textContent = S.deg ? 'DEG' : 'RAD';
+  renderSoft();
+  if (v === 'run') renderRun();
+  if (v === 'list') renderList();
+  if (v === 'vwin' || v === 'tset') renderForm();
+  if (v === 'table') renderTable();
+  if (v === 'graph') { renderGraphUI(); drawGraph(); }
+}
+function renderRun() {
+  $('hist').innerHTML = st.hist.map(h => {
+    const ex = h.x && C.exactForm(h.v);
+    return `<div class="h"><div class="i">${esc(h.i)}</div><div class="o">${numHTML(ex || C.fmt(h.v))}</div></div>`;
+  }).join('') || '<div class="h"><div class="i" style="font-family:\'IBM Plex Sans Thai\',sans-serif">พิมพ์สูตรแล้วกด EXE</div></div>';
+  $('runLine').innerHTML = runErr ? `<span class="err">${runErr}</span> <span style="font-size:14px;color:var(--mute)">· ${esc(ed.text.slice(0, 40))}</span>` : lineHTML(ed.text, ed.cur);
+}
+function scrollHist() { const h = $('hist'); h.scrollTop = h.scrollHeight; }
+function renderList() {
+  $('flist').innerHTML = st.funcs.map((src, i) => {
+    const curRow = i === st.row, f = compiled(i);
+    const body = curRow ? lineHTML(ed.text, ed.cur) : (src ? esc(src) : '<span class="ph">—</span>');
+    return `<div class="yrow${curRow ? ' cur-row' : ''}" data-i="${i}" style="--yc:${YC[i]}"><span class="chk${st.sel[i] ? ' on' : ''}" data-chk="${i}" role="checkbox" aria-checked="${st.sel[i]}" aria-label="เลือก Y${i + 1}"></span><span class="yn">Y${i + 1}=</span><span class="yx">${body}</span>${f === 'err' && !curRow ? '<span class="ybad">ERR</span>' : ''}${f === 'err' && curRow && ed.text.length ? '<span class="ybad">ยังไม่ครบ</span>' : ''}</div>`;
+  }).join('');
+}
+$('flist').addEventListener('click', e => {
+  const c = e.target.closest('[data-chk]');
+  if (c) { const i = +c.dataset.chk; st.sel[i] = !st.sel[i]; save(); render(); return; }
+  const r = e.target.closest('[data-i]'); if (!r) return;
+  st.row = +r.dataset.i; setEd(st.funcs[st.row] || ''); save(); render();
+});
+function renderForm() {
+  $('form').innerHTML = `<h3>${esc(form.title)}</h3>` + form.fields.map(([k, l], j) => `<div class="frow${j === form.idx ? ' cur-row' : ''}" data-f="${j}"><span class="fl">${esc(l)}</span><span class="fv">${j === form.idx ? lineHTML(ed.text, ed.cur) : numHTML(C.fmt(form.obj[k]))}</span></div>`).join('');
+}
+$('form').addEventListener('click', e => { const r = e.target.closest('[data-f]'); if (!r || !form) return; commitField(); form.idx = +r.dataset.f; loadField(); render(); });
+function renderTable() {
+  const a = active(), t = st.tbl;
+  if (!a.length) { $('tbl').innerHTML = '<div class="empty">ยังไม่มีสูตรที่เลือกในหน้า Y=</div>'; return; }
+  const rows = [];
+  if (t.step > 0) for (let k = 0; k <= 300; k++) { const x = C.clean(t.start + k * t.step); if (x > t.end + 1e-12) break; rows.push(x); }
+  $('tbl').innerHTML = `<table><thead><tr><th>X</th>${a.map(o => `<th style="color:${YC[o.i]}">Y${o.i + 1}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr><td>${numHTML(C.fmt(x, 8))}</td>${a.map(o => { let y; try { y = o.f(x); } catch (e) { y = NaN; } return `<td>${Number.isFinite(y) ? numHTML(C.fmt(y, 8)) : 'ERROR'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- graph UI ---------- */
+function nameY(i) { return `<b style="color:${YC[i]}">Y${i + 1}</b>`; }
+function renderGraphUI() {
+  const info = $('ginfo'), lab = $('glabel'), w = st.win, sc = Math.max(Math.abs(w.xmin), Math.abs(w.xmax));
+  let html = '', label = '';
+  if (pr) { html = `<b>${esc(pr.label)}</b> <span>${lineHTML(ed.text, ed.cur)}</span><span class="k">EXE ตกลง</span>`; }
+  else if (gs) {
+    label = gs.fj != null ? `Y${gs.fi + 1} กับ Y${gs.fj + 1}` : `Y${gs.fi + 1}=${st.funcs[gs.fi]}`;
+    const N = { root: 'ROOT', max: 'MAX', min: 'MIN', yicpt: 'Y-ICPT', isct: 'ISCT', ycal: 'Y-CAL', xcal: 'X-CAL', int: '∫dx' }[gs.kind];
+    if (gs.kind === 'int') html = `<b>∫dx</b> <span>= ${numHTML(C.fmt(gs.area))}</span><span>จาก ${numHTML(C.fmt(gs.a))} ถึง ${numHTML(C.fmt(gs.b))}</span>`;
+    else if (!gs.pts.length) html = `<b>${N}</b> <span>ไม่พบคำตอบในหน้าต่างนี้</span>`;
+    else { const p = gs.pts[gs.idx]; html = `<b>${N}</b> <span>x=${numHTML(C.fmt(cleanTo(p.x, sc)))}</span><span>y=${numHTML(C.fmt(cleanTo(p.y, Math.max(Math.abs(w.ymin), Math.abs(w.ymax)))))}</span>${gs.pts.length > 1 ? `<span class="k">◀ ▶ ${gs.idx + 1}/${gs.pts.length}</span>` : ''}`; }
+  } else if (tr) {
+    const f = compiled(tr.fi); let y = NaN; try { y = f(tr.x); } catch (e) {}
+    label = `Y${tr.fi + 1}=${st.funcs[tr.fi]}`;
+    html = `${nameY(tr.fi)} <span>x=${numHTML(C.fmt(cleanTo(tr.x, sc)))}</span><span>y=${Number.isFinite(y) ? numHTML(C.fmt(y)) : '—'}</span><span class="k">◀ ▶ ▲ ▼</span>`;
+  }
+  info.innerHTML = html; info.classList.toggle('on', !!html);
+  const li = gs ? gs.fi : tr ? tr.fi : null;
+  lab.textContent = label; lab.style.color = li != null ? YC[li] : ''; lab.style.display = label ? '' : 'none';
+  // chooser
+  const ch = $('chooser');
+  if (pick) {
+    ch.classList.add('on');
+    $('chTitle').textContent = pick.need === 2 ? (pick.chosen.length ? 'เลือกกราฟเส้นที่สอง' : 'เลือกกราฟเส้นแรก') : 'เลือกกราฟที่ต้องการ';
+    $('chOpts').innerHTML = pick.order.map((i, j) => `<button data-pick="${i}" class="${j === pick.hi ? 'hi' : ''}" style="--yc:${YC[i]}">Y${i + 1}: ${esc(st.funcs[i])}</button>`).join('');
+  } else ch.classList.remove('on');
+}
+$('chOpts').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) choose(+b.dataset.pick); });
+
+/* ---------- trace & zoom ---------- */
+function toggleTrace() {
+  if (tr) { tr = null; render(); return; }
+  const a = active(); if (!a.length) { hint('ยังไม่มีกราฟที่เลือก'); return; }
+  gs = null; menu = null;
+  const w = st.win; tr = { fi: a[0].i, x: C.clean((w.xmin + w.xmax) / 2) }; render();
+}
+function keepTraceVisible() {
+  const w = st.win, span = w.xmax - w.xmin;
+  if (tr.x < w.xmin) { w.xmin = tr.x - span * 0.1; w.xmax = w.xmin + span; }
+  if (tr.x > w.xmax) { w.xmax = tr.x + span * 0.1; w.xmin = w.xmax - span; }
+  const f = compiled(tr.fi); let y; try { y = f(tr.x); } catch (e) {}
+  const hs = w.ymax - w.ymin;
+  if (Number.isFinite(y) && (y < w.ymin || y > w.ymax)) { w.ymin = y - hs / 2; w.ymax = y + hs / 2; }
+  save();
+}
+function zoom(fac, cx, cy) {
+  const w = st.win;
+  cx ??= (w.xmin + w.xmax) / 2; cy ??= (w.ymin + w.ymax) / 2;
+  w.xmin = cx + (w.xmin - cx) * fac; w.xmax = cx + (w.xmax - cx) * fac;
+  w.ymin = cy + (w.ymin - cy) * fac; w.ymax = cy + (w.ymax - cy) * fac;
+  w.xscl = niceStep((w.xmax - w.xmin) / 12); w.yscl = niceStep((w.ymax - w.ymin) / 10);
+  save(); render();
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return C.clean((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p); }
+function zoomAuto() {
+  const a = active(), w = st.win; if (!a.length) return;
+  const ys = [];
+  for (const o of a) { const s = C.sample(o.f, w.xmin, w.xmax, 300); for (const y of s.ys) if (Number.isFinite(y)) ys.push(y); }
+  if (!ys.length) { hint('ไม่มีค่าในช่วงนี้'); return; }
+  ys.sort((p, q) => p - q);
+  const lo = ys[Math.floor(ys.length * 0.02)], hi = ys[Math.ceil(ys.length * 0.98) - 1];
+  const pad = (hi - lo) * 0.1 || 1;
+  w.ymin = C.clean(lo - pad); w.ymax = C.clean(hi + pad); w.yscl = niceStep((w.ymax - w.ymin) / 10);
+  menu = null; save(); render();
+}
+function zoomSquare() {
+  const cv = $('cv'), w = st.win, r = cv.clientHeight / cv.clientWidth, cy = (w.ymin + w.ymax) / 2, h = (w.xmax - w.xmin) * r;
+  w.ymin = cy - h / 2; w.ymax = cy + h / 2; w.yscl = w.xscl; menu = null; save(); render();
+}
+function zoomRound() {
+  const w = st.win;
+  for (const k of ['xmin', 'xmax', 'ymin', 'ymax']) { const s = k[0] === 'x' ? w.xscl || 1 : w.yscl || 1; w[k] = C.clean(Math.round(w[k] / s * 10) / 10 * s); }
+  tidyWin(); menu = null; save(); render();
+}
+
+/* ---------- G-Solv ---------- */
+function gsStart(kind) {
+  const a = active(); menu = null; softPage = 0; tr = null; gs = null;
+  if (!a.length) { hint('ยังไม่มีกราฟที่เลือก'); render(); return; }
+  const need = kind === 'isct' ? 2 : 1;
+  if (need === 2 && a.length < 2) { hint('ต้องเลือกอย่างน้อย 2 กราฟ'); render(); return; }
+  pick = { kind, need, chosen: [], order: a.map(o => o.i), hi: 0 };
+  if (need === 1 && a.length === 1) { choose(a[0].i); return; }
+  if (need === 2 && a.length === 2) { pick.chosen = [a[0].i]; choose(a[1].i); return; }
+  render();
+}
+function choose(i) {
+  if (!pick) return;
+  pick.chosen.push(i);
+  if (pick.chosen.length < pick.need) { pick.order = pick.order.filter(j => j !== i); pick.hi = 0; render(); return; }
+  const { kind, chosen } = pick; pick = null;
+  solve(kind, chosen);
+}
+function solve(kind, ch) {
+  const w = st.win, fi = ch[0], f = compiled(fi);
+  const done = (pts, extra = {}) => { gs = { kind, fi, pts, idx: 0, ...extra }; render(); };
+  if (kind === 'root') return done(C.roots(f, w.xmin, w.xmax).map(x => ({ x, y: 0 })));
+  if (kind === 'max' || kind === 'min') return done(C.extrema(f, w.xmin, w.xmax, kind));
+  if (kind === 'yicpt') { const y = f(0); return done(Number.isFinite(y) ? [{ x: 0, y }] : []); }
+  if (kind === 'isct') { const g = compiled(ch[1]); return done(C.intersections(f, g, w.xmin, w.xmax), { fj: ch[1] }); }
+  if (kind === 'ycal') return ask('X=', C.fmt(C.clean((w.xmin + w.xmax) / 2)), x => { const y = f(x); if (x < w.xmin || x > w.xmax) { const s = w.xmax - w.xmin; w.xmin = x - s / 2; w.xmax = x + s / 2; } if (Number.isFinite(y) && (y < w.ymin || y > w.ymax)) { const s = w.ymax - w.ymin; w.ymin = y - s / 2; w.ymax = y + s / 2; } done(Number.isFinite(y) ? [{ x, y }] : []); });
+  if (kind === 'xcal') return ask('Y=', '0', y => done(C.xcal(f, y, w.xmin, w.xmax).map(x => ({ x, y }))));
+  if (kind === 'int') {
+    const rs = C.roots(f, w.xmin, w.xmax);
+    const a0 = rs.length >= 2 ? rs[0] : w.xmin / 2, b0 = rs.length >= 2 ? rs[1] : w.xmax / 2;
+    return ask('ขอบล่าง a=', C.fmt(C.clean(a0)), a => ask('ขอบบน b=', C.fmt(C.clean(b0)), b => {
+      const area = C.integrate(f, a, b);
+      gs = { kind, fi, pts: [], idx: 0, a, b, area }; render();
+    }));
+  }
+}
+function ask(label, def, done) { pr = { label, done }; setEd(def); render(); }
+
+/* ---------- drawing ---------- */
+function swatch(cls) { return getComputedStyle(document.querySelector('#swatch .' + cls)).color; }
+function drawGraph() {
+  if (!st || st.view !== 'graph') return;
+  const cv = $('cv'), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const w = st.win, X = x => (x - w.xmin) / (w.xmax - w.xmin) * W, Y = y => (w.ymax - y) / (w.ymax - w.ymin) * H;
+  const cGrid = swatch('cg'), cAxis = swatch('ca'), cInk = swatch('ci'), cLcd = swatch('cl');
+  const cols = [0, 1, 2, 3, 4, 5].map(i => swatch('c' + i));
+  // grid at scale
+  ctx.lineWidth = 1; ctx.strokeStyle = cGrid; ctx.beginPath();
+  if (w.xscl > 0 && W * w.xscl / (w.xmax - w.xmin) >= 8) for (let x = Math.ceil(w.xmin / w.xscl) * w.xscl; x <= w.xmax; x += w.xscl) { const px = Math.round(X(x)) + .5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
+  if (w.yscl > 0 && H * w.yscl / (w.ymax - w.ymin) >= 8) for (let y = Math.ceil(w.ymin / w.yscl) * w.yscl; y <= w.ymax; y += w.yscl) { const py = Math.round(Y(y)) + .5; ctx.moveTo(0, py); ctx.lineTo(W, py); }
+  ctx.stroke();
+  // axes
+  const ax = Math.round(Math.min(Math.max(X(0), 0), W)) + .5, ay = Math.round(Math.min(Math.max(Y(0), 0), H)) + .5;
+  ctx.strokeStyle = cAxis; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(W, ay); ctx.moveTo(ax, 0); ctx.lineTo(ax, H); ctx.stroke();
+  // labels
+  ctx.fillStyle = cAxis; ctx.font = '11px "Schibsted Grotesk",system-ui,sans-serif';
+  const lx = niceStep((w.xmax - w.xmin) / Math.max(3, W / 70)), ly = niceStep((w.ymax - w.ymin) / Math.max(3, H / 50));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let x = Math.ceil(w.xmin / lx) * lx; x <= w.xmax; x += lx) { if (Math.abs(x) < lx / 2) continue; const px = X(x); ctx.fillRect(px - .5, ay - 3, 1, 6); ctx.fillText(C.fmt(C.clean(x), 4).replace('ᴇ', 'e'), px, Math.min(ay + 5, H - 14)); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let y = Math.ceil(w.ymin / ly) * ly; y <= w.ymax; y += ly) { if (Math.abs(y) < ly / 2) continue; const py = Y(y); ctx.fillRect(ax - 3, py - .5, 6, 1); const t = C.fmt(C.clean(y), 4).replace('ᴇ', 'e'); const tw = ctx.measureText(t).width; ctx.fillText(t, ax + 5 + tw > W ? ax - 6 - tw : ax + 5, py); }
+  const a = active();
+  // integral shading
+  if (gs && gs.kind === 'int' && Number.isFinite(gs.area)) {
+    const f = compiled(gs.fi), lo = Math.min(gs.a, gs.b), hi = Math.max(gs.a, gs.b), n = Math.max(2, Math.ceil((X(hi) - X(lo)) * 1.5));
+    ctx.beginPath(); ctx.moveTo(X(lo), Y(0));
+    for (let k = 0; k <= n; k++) { const x = lo + (hi - lo) * k / n; let y = f(x); if (!Number.isFinite(y)) y = 0; ctx.lineTo(X(x), Math.max(-H, Math.min(2 * H, Y(y)))); }
+    ctx.lineTo(X(hi), Y(0)); ctx.closePath(); ctx.globalAlpha = .28; ctx.fillStyle = cols[gs.fi]; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // curves
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const o of a) {
+    const hl = (tr && tr.fi === o.i) || (gs && (gs.fi === o.i || gs.fj === o.i));
+    ctx.strokeStyle = cols[o.i]; ctx.lineWidth = hl ? 3 : 2.2;
+    ctx.beginPath();
+    const n = Math.ceil(W * 1.5); let pen = false, px = 0, py = 0, pyv = 0;
+    for (let k = 0; k <= n; k++) {
+      const x = w.xmin + (w.xmax - w.xmin) * k / n; let y; try { y = o.f(x); } catch (e) { y = NaN; }
+      if (!Number.isFinite(y)) { pen = false; continue; }
+      const sx = X(x), sy = Y(y);
+      if (pen && Math.abs(sy - py) > H * 0.6) {
+        // possible asymptote: check the midpoint lies between neighbours
+        let ym; try { ym = o.f(x - (w.xmax - w.xmin) / n / 2); } catch (e) { ym = NaN; }
+        if (!Number.isFinite(ym) || ym < Math.min(y, pyv) - 1e-9 || ym > Math.max(y, pyv) + 1e-9) pen = false;
+      }
+      const cy = Math.max(-4 * H, Math.min(5 * H, sy));
+      if (pen) ctx.lineTo(sx, cy); else ctx.moveTo(sx, cy);
+      pen = true; px = sx; py = sy; pyv = y;
+    }
+    ctx.stroke();
+  }
+  // markers
+  const mark = (x, y, col) => {
+    const sx = X(x), sy = Y(y); if (!Number.isFinite(sx) || !Number.isFinite(sy)) return;
+    ctx.strokeStyle = cInk; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = cLcd; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.fill(); ctx.stroke();
+  };
+  if (tr) { const f = compiled(tr.fi); let y; try { y = f(tr.x); } catch (e) {} if (Number.isFinite(y)) mark(tr.x, y, cols[tr.fi]); }
+  if (gs && gs.pts && gs.pts.length) gs.pts.forEach((p, j) => { if (j !== gs.idx) { ctx.fillStyle = cols[gs.fi]; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3.5, 0, 7); ctx.fill(); } });
+  if (gs && gs.pts && gs.pts.length) { const p = gs.pts[gs.idx]; mark(p.x, p.y, cols[gs.fi]); }
+}
+
+/* ---------- touch: pan, pinch, tap-to-trace ---------- */
+{
+  const cv = $('cv'), pts = new Map(); let last = null, moved = false, pinch = null;
+  const toWorld = (cx, cy) => { const r = cv.getBoundingClientRect(), w = st.win; return [w.xmin + (cx - r.left) / r.width * (w.xmax - w.xmin), w.ymax - (cy - r.top) / r.height * (w.ymax - w.ymin)]; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; } });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const w = st.win, r = cv.getBoundingClientRect();
+    if (pts.size >= 2 && pinch) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d > 10) { const [cx, cy] = toWorld((a.x + b.x) / 2, (a.y + b.y) / 2); zoom(pinch.d / d, cx, cy); pinch.d = d; }
+      moved = true; return;
+    }
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true;
+    if (tr) { tr.x = C.clean(toWorld(e.clientX, e.clientY)[0]); render(); last = { x: e.clientX, y: e.clientY }; return; }
+    const sx = dx / r.width * (w.xmax - w.xmin), sy = dy / r.height * (w.ymax - w.ymin);
+    w.xmin -= sx; w.xmax -= sx; w.ymin += sy; w.ymax += sy; last = { x: e.clientX, y: e.clientY };
+    render();
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (!moved && pts.size === 0) {
+      const [x] = toWorld(e.clientX, e.clientY);
+      if (!tr && !gs && !pick && !pr) { const a = active(); if (a.length) tr = { fi: a[0].i, x }; }
+      else if (tr) tr.x = x;
+      if (tr) tr.x = +tr.x.toPrecision(6);
+      render();
+    }
+    save();
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const [cx, cy] = toWorld(e.clientX, e.clientY); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, cx, cy); }, { passive: false });
+}
+
+/* ---------- physical keyboard ---------- */
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($('helpbox').classList.contains('on')) { if (e.key === 'Escape') $('helpbox').classList.remove('on'); return; }
+  const k = e.key, MAP = { Enter: 'EXE', '=': 'EXE', Backspace: 'DEL', Escape: 'EXIT', Delete: 'AC', ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' };
+  const INS = { '*': '×', '/': '÷', '-': '−', '+': '+', '^': '^(', '(': '(', ')': ')', ',': ',', '.': '.', x: 'x', X: 'x', p: 'π', '!': '!', s: 'sin(', c: 'cos(', t: 'tan(', l: 'ln(', g: 'log(', r: '√(', e: 'e', a: 'Ans', i: '∫(' };
+  if (MAP[k]) { e.preventDefault(); const id = MAP[k]; if (['EXE', 'DEL', 'AC'].includes(id)) action(id); else press(id); return; }
+  if (/^[0-9]$/.test(k) || INS[k]) {
+    e.preventDefault();
+    if (!editing()) return;
+    let s = INS[k] || k;
+    if (st.view === 'run' && !pr) { if (runErr) runErr = null; if (ed.text === '' && '×÷−+'.includes(s) && st.hist.length) s = 'Ans' + s; }
+    insert(s);
+  }
+});
+
+/* ---------- skins ---------- */
+const SKINS = [['emerald', 'ธีมมรกต', '#00a86b'], ['graphite', 'ธีมกราไฟต์ (สีแบบเครื่องจริง)', '#1c1d1f']];
+function applySkin(name, announce) {
+  const sk = SKINS.find(k => k[0] === name) || SKINS[0];
+  if (sk[0] === 'emerald') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = sk[0];
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', sk[2]);
+  try { localStorage.setItem(KEY + '-skin', sk[0]); } catch (e) {}
+  if (st) { st.skin = sk[0]; save(); }
+  if (announce) hint(sk[1]);
+  drawGraph();
+}
+$('skin').onclick = () => { const cur = document.documentElement.dataset.skin || 'emerald'; const j = SKINS.findIndex(k => k[0] === cur); applySkin(SKINS[(j + 1) % SKINS.length][0], true); };
+{ let sk = null; try { sk = localStorage.getItem(KEY + '-skin'); } catch (e) {} if (sk) applySkin(sk); }
+
+/* ---------- help ---------- */
+$('help').onclick = () => $('helpbox').classList.add('on');
+$('hClose').onclick = () => $('helpbox').classList.remove('on');
+$('helpbox').addEventListener('click', e => { if (e.target.id === 'helpbox') $('helpbox').classList.remove('on'); });
+
+/* ---------- boot ---------- */
+const hot = window.claude?.hot;
+if (hot && hot.ready) hot.ready(d => start(d)); else start(hot?.data ?? null);
+try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
