@@ -236,7 +236,8 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>SHIFT</b> แล้วกดปุ่ม = ฟังก์ชันสีชมพูมุมซ้ายบน เช่น sin⁻¹, 10ˣ, ∛</li>
   <li><b>logₐb</b>: พิมพ์ <code>log(2,8)</code> หรือ <code>log2(8)</code> ก็ได้</li>
   <li><b>∫dx</b>: <code>∫(สูตร, ล่าง, บน)</code> · <b>d/dx</b>: <code>d/dx(สูตร, x)</code></li>
-  <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √ · เก็บตัวแปร: <code>5→A</code> (ALPHA + 7…6 = A…F)</li>
+  <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √</li>
+  <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,)</li>
   <li>▲ ▼ เรียกสูตรเก่ามาแก้</li>
  </ul>
  <b>หน้ากราฟ</b>
@@ -941,7 +942,8 @@ function tidyWin() {
 function softKeys() {
   const v = st.view;
   if (pr) return ['', '', '', '', '', ''].map(() => null);
-  if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', showVars], null, ['กราฟ ▸', () => setView('list')]];
+  if (v === 'run' && menu === 'vars') return ['A', 'B', 'C', 'D', 'E', 'F'].map(L => ['→' + L + ' (' + C.fmt(S.vars[L], 4) + ')', () => storeVar(L)]);
+  if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', () => { menu = 'vars'; render(); hint('พิมพ์ค่า แล้วแตะ →A…→F เพื่อเก็บ · EXIT ปิด', 6000); }], null, ['กราฟ ▸', () => setView('list')]];
   if (v === 'list' && menu === 'samples') return [['ตามรูป', () => { menu = null; sampleFns(); }], ['งานโยธา', () => { menu = null; civilFns(); }], null, null, null, ['◁', () => { menu = null; render(); }]];
   if (v === 'list') return [[st.sel[st.row] ? 'ไม่เลือก' : 'เลือก', () => { st.sel[st.row] = !st.sel[st.row]; save(); render(); }], ['ลบ', () => { setEd(''); edited(); }], ['ตัวอย่าง', () => { menu = 'samples'; render(); hint('เลือกชุดตัวอย่าง'); }], ['ตาราง', () => setView('table')], ['V-Window', () => setView('vwin')], ['วาด ▸', () => setView('graph')]];
   if (v === 'vwin') return [['INITIAL', () => presetWin('init')], ['TRIG', () => presetWin('trig')], ['STD', () => presetWin('std')], null, null, ['ตกลง', leaveForm]];
@@ -964,6 +966,12 @@ function renderSoft() {
   $('soft').innerHTML = [0, 1, 2, 3, 4, 5].map(j => { const k = ks[j]; return `<button data-j="${j}" class="${k && k[2] ? 'act' : ''}">${k ? esc(k[0]) : ''}</button>`; }).join('');
 }
 $('soft').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; const f = softFns[+b.dataset.j]; if (f) f(); });
+function storeVar(L) {
+  const src = ed.text.trim() ? ed.text : (st.hist.length ? 'Ans' : '');
+  if (!src) { hint('พิมพ์ตัวเลขก่อน แล้วค่อยแตะ →' + L); return; }
+  runErr = null; setEd(src + '→' + L); menu = null; exe();
+  if (!runErr) hint(L + ' = ' + C.fmt(S.vars[L]) + ' · ใช้ในสูตรด้วย ALPHA', 5000);
+}
 function showVars() { hint(Object.entries(S.vars).map(([k, v]) => k + '=' + C.fmt(v, 6)).join('  '), 6000); }
 function sampleFns() {
   st.funcs = ['x²+4x−1', '∫(cos(x÷2),0,x)', 'log2(x)', '', '', ''];
