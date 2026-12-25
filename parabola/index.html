@@ -90,6 +90,9 @@ header{display:flex;align-items:center;gap:8px;height:38px;flex:none}
 #bar{display:flex;align-items:center;gap:6px;padding:5px 10px 3px;font-size:12px;color:var(--mute);flex:none;min-height:24px}
 #bar .pill{padding:1px 7px;border-radius:6px;font-weight:700;background:var(--lcdline);color:var(--ink)}
 #bar .pill.on{background:var(--shift);color:#fff}#bar .pill.al{background:var(--alpha);color:#fff}
+#hint.vars{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;white-space:normal;overflow:visible}
+#hint .vb{padding:3px 8px;border-radius:7px;background:var(--lcdline);color:var(--ink);font-weight:800;font-size:13px;min-height:28px;font-variant-numeric:tabular-nums}
+#hint .vb:active{background:var(--sel);color:var(--selink)}
 #hint{margin-left:auto;font-family:"IBM Plex Sans Thai",sans-serif;color:var(--ink);font-weight:600;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .view{flex:1;display:none;flex-direction:column;overflow:hidden;position:relative}
 .view.on{display:flex}
@@ -237,7 +240,7 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>logₐb</b>: พิมพ์ <code>log(2,8)</code> หรือ <code>log2(8)</code> ก็ได้</li>
   <li><b>∫dx</b>: <code>∫(สูตร, ล่าง, บน)</code> · <b>d/dx</b>: <code>d/dx(สูตร, x)</code></li>
   <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √</li>
-  <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,)</li>
+  <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,) · <b>แตะ A=… บนจอ</b> (หลังกด ตัวแปร) เพื่อแก้ค่าโดยตรง</li>
   <li>▲ ▼ เรียกสูตรเก่ามาแก้</li>
  </ul>
  <b>หน้ากราฟ</b>
@@ -693,6 +696,7 @@ function start(data) {
   if (st.skin) applySkin(st.skin);
   buildPad();
   if (st.view === 'vwin' || st.view === 'tset') st.view = 'list';
+  if (st.view === 'vars') st.view = 'run';
   setView(st.view === 'graph' ? 'graph' : st.view);
   window.claude?.hot?.snapshot?.(() => snap());
   new ResizeObserver(() => drawGraph()).observe($('gwrap'));
@@ -715,7 +719,7 @@ function lineHTML(text, cur, showCur = true) {
 }
 function cleanTo(v, scale) { return Math.abs(v) < 1e-10 * Math.max(1, scale) ? 0 : v; }
 let hintT;
-function hint(msg, ms = 2600) { $('hint').textContent = msg; clearTimeout(hintT); if (ms) hintT = setTimeout(() => { $('hint').textContent = ''; }, ms); }
+function hint(msg, ms = 2600) { $('hint').classList.remove('vars'); $('hint').textContent = msg; clearTimeout(hintT); if (ms) hintT = setTimeout(() => { $('hint').textContent = ''; }, ms); }
 function compiled(i) {
   const src = st.funcs[i];
   if (!src || !src.trim()) return null;
@@ -757,7 +761,7 @@ function setAlpha(v) { alpha = v; document.querySelector('.k.al').classList.togg
 
 function editing() {
   if (pr) return true;
-  return st.view === 'run' || st.view === 'list' || st.view === 'vwin' || st.view === 'tset';
+  return st.view === 'run' || st.view === 'list' || st.view === 'vwin' || st.view === 'tset' || st.view === 'vars';
 }
 
 function press(id) {
@@ -878,7 +882,7 @@ function fixCur(dir) { // jump over multi-char tokens like "sin(" so the cursor 
 function exitKey() {
   if (pr) { pr = null; setEd(''); render(); return; }
   if (pick) { pick = null; render(); return; }
-  if (menu) { menu = null; softPage = 0; render(); return; }
+  if (menu) { const wasVars = menu === 'vars'; menu = null; softPage = 0; render(); if (wasVars) hint('', 0); return; }
   if (st.view === 'graph') { if (gs) { gs = null; render(); return; } if (tr) { tr = null; render(); return; } setView('list'); return; }
   if (form) { leaveForm(); return; }
   if (st.view === 'run') { runErr = null; render(); return; }
@@ -892,7 +896,7 @@ function histMove(dir) {
 function moveRow(d) { st.row = (st.row + d + 6) % 6; setEd(st.funcs[st.row] || ''); save(); render(); }
 
 /* ---------- views ---------- */
-const VIEWS = { run: 'vRun', list: 'vList', graph: 'vGraph', vwin: 'vForm', tset: 'vForm', table: 'vTable' };
+const VIEWS = { run: 'vRun', list: 'vList', graph: 'vGraph', vwin: 'vForm', tset: 'vForm', vars: 'vForm', table: 'vTable' };
 function setView(v) {
   if (form && v !== st.view) commitField();
   menu = null; softPage = 0; pr = null; pick = null;
@@ -902,9 +906,10 @@ function setView(v) {
   if (v === 'run') setEd('');
   if (v === 'list') setEd(st.funcs[st.row] || '');
   if (v === 'vwin') openForm('ค่าหน้าต่างกราฟ (V-Window)', [['xmin', 'Xmin'], ['xmax', 'Xmax'], ['xscl', 'X scale'], ['ymin', 'Ymin'], ['ymax', 'Ymax'], ['yscl', 'Y scale']], st.win, () => { tidyWin(); setView('graph'); });
+  if (v === 'vars') openForm('ค่าตัวแปร A–F (พิมพ์ค่าใหม่ แล้วกด EXE)', ['A', 'B', 'C', 'D', 'E', 'F'].map(k => [k, k]), S.vars, () => setView('run'));
   if (v === 'tset') openForm('ช่วงค่าในตาราง', [['start', 'เริ่ม'], ['end', 'จบ'], ['step', 'ทีละ']], st.tbl, () => { if (!(st.tbl.step > 0)) st.tbl.step = 1; setView('table'); });
-  for (const [k, id] of Object.entries(VIEWS)) $(id).classList.toggle('on', k === v || (id === 'vForm' && (v === 'vwin' || v === 'tset')));
-  const tab = v === 'run' ? 'run' : v === 'table' || v === 'tset' ? 'table' : 'graph';
+  for (const [k, id] of Object.entries(VIEWS)) $(id).classList.toggle('on', k === v || (id === 'vForm' && (v === 'vwin' || v === 'tset' || v === 'vars')));
+  const tab = v === 'run' || v === 'vars' ? 'run' : v === 'table' || v === 'tset' ? 'table' : 'graph';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   save(); render();
   if (v === 'graph') requestAnimationFrame(drawGraph);
@@ -943,11 +948,12 @@ function softKeys() {
   const v = st.view;
   if (pr) return ['', '', '', '', '', ''].map(() => null);
   if (v === 'run' && menu === 'vars') return ['A', 'B', 'C', 'D', 'E', 'F'].map(L => ['→' + L + ' (' + C.fmt(S.vars[L], 4) + ')', () => storeVar(L)]);
-  if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', () => { menu = 'vars'; render(); hint('พิมพ์ค่า แล้วแตะ →A…→F เพื่อเก็บ · EXIT ปิด', 6000); }], null, ['กราฟ ▸', () => setView('list')]];
+  if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', () => { menu = 'vars'; render(); varsBar(); }], null, ['กราฟ ▸', () => setView('list')]];
   if (v === 'list' && menu === 'samples') return [['ตามรูป', () => { menu = null; sampleFns(); }], ['งานโยธา', () => { menu = null; civilFns(); }], null, null, null, ['◁', () => { menu = null; render(); }]];
   if (v === 'list') return [[st.sel[st.row] ? 'ไม่เลือก' : 'เลือก', () => { st.sel[st.row] = !st.sel[st.row]; save(); render(); }], ['ลบ', () => { setEd(''); edited(); }], ['ตัวอย่าง', () => { menu = 'samples'; render(); hint('เลือกชุดตัวอย่าง'); }], ['ตาราง', () => setView('table')], ['V-Window', () => setView('vwin')], ['วาด ▸', () => setView('graph')]];
   if (v === 'vwin') return [['INITIAL', () => presetWin('init')], ['TRIG', () => presetWin('trig')], ['STD', () => presetWin('std')], null, null, ['ตกลง', leaveForm]];
   if (v === 'tset') return [null, null, null, null, null, ['ตกลง', leaveForm]];
+  if (v === 'vars') return [['ล้างเป็น 0', () => { setEd('0'); render(); }], null, null, null, null, ['ตกลง', leaveForm]];
   if (v === 'table') return [['ช่วง', () => setView('tset')], null, null, null, ['Y=', () => setView('list')], ['G↔T', () => setView('graph')]];
   if (v === 'graph') {
     if (menu === 'zoom') return softPage === 0
@@ -972,6 +978,16 @@ function storeVar(L) {
   runErr = null; setEd(src + '→' + L); menu = null; exe();
   if (!runErr) hint(L + ' = ' + C.fmt(S.vars[L]) + ' · ใช้ในสูตรด้วย ALPHA', 5000);
 }
+function varsBar() {
+  const h = $('hint'); clearTimeout(hintT);
+  h.classList.add('vars');
+  h.innerHTML = ['A', 'B', 'C', 'D', 'E', 'F'].map(L => `<button class="vb" data-var="${L}" aria-label="แก้ค่า ${L}">${L}=${esc(C.fmt(S.vars[L], 5))}</button>`).join('');
+}
+function openVar(L) {
+  menu = null; setView('vars');
+  form.idx = ['A', 'B', 'C', 'D', 'E', 'F'].indexOf(L); loadField(); render();
+}
+$('hint').addEventListener('click', e => { const b = e.target.closest('[data-var]'); if (b) openVar(b.dataset.var); });
 function showVars() { hint(Object.entries(S.vars).map(([k, v]) => k + '=' + C.fmt(v, 6)).join('  '), 6000); }
 function sampleFns() {
   st.funcs = ['x²+4x−1', '∫(cos(x÷2),0,x)', 'log2(x)', '', '', ''];
@@ -992,12 +1008,12 @@ function civilFns() {
 /* ---------- rendering ---------- */
 function render() {
   const v = st.view;
-  $('pMode').textContent = { run: 'RUN', list: 'Y=', graph: 'GRAPH', vwin: 'V-WIN', tset: 'TABLE', table: 'TABLE' }[v];
+  $('pMode').textContent = { run: 'RUN', list: 'Y=', graph: 'GRAPH', vwin: 'V-WIN', tset: 'TABLE', vars: 'VARS', table: 'TABLE' }[v];
   $('pAng').textContent = S.deg ? 'DEG' : 'RAD';
   renderSoft();
   if (v === 'run') renderRun();
   if (v === 'list') renderList();
-  if (v === 'vwin' || v === 'tset') renderForm();
+  if (v === 'vwin' || v === 'tset' || v === 'vars') renderForm();
   if (v === 'table') renderTable();
   if (v === 'graph') { renderGraphUI(); drawGraph(); }
 }
