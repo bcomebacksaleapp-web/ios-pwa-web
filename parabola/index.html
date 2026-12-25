@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-skin="graphite">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Parabola เครื่องคิดเลขกราฟ</title>
 <meta name="claude:search" content="Parabola is a graphing calculator web app with a run mode for arithmetic, trig, logs, roots, numeric integrals and derivatives, and a graph mode with up to six functions. A person types formulas on a big touch keypad, plots Y1 to Y6, traces curves, zooms, sets the view window and solves for roots, maximum, minimum, intersections and area. It looks like a white handheld calculator with emerald and pink keys and a pale green screen, and works as a phone home screen app.">
-<meta name="theme-color" content="#00a86b">
+<meta name="theme-color" content="#1c1d1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -246,7 +246,7 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>G-Solv</b>: ROOT ราก · MAX/MIN · Y-ICPT จุดตัดแกน Y · ISCT จุดตัดสองกราฟ · Y-CAL/X-CAL · ∫dx พื้นที่</li>
   <li><b>ตัวอย่าง</b> (หน้า Y=): ชุดตามรูป หรือ <b>งานโยธา</b> คานช่วงเดียว 6 ม. โมเมนต์ แรงเฉือน ระยะแอ่น</li>
   <li><b>V-Window</b> ตั้งช่วงแกน · <b>G↔T</b> สลับกราฟกับตาราง</li>
-  <li>ปุ่มวงกลมสีมุมบน = สลับธีม <b>มรกต</b> / <b>กราไฟต์</b> (สีแบบเครื่องคิดเลขจริง)</li>
+  <li>ปุ่มวงกลมสีมุมบน = สลับธีม <b>กราไฟต์</b> (ค่าเริ่มต้น สีแบบเครื่องคิดเลขจริง) / <b>มรกต</b></li>
  </ul>
  <button id="hClose">เข้าใจแล้ว</button>
 </div></div>
@@ -1273,7 +1273,7 @@ function applySkin(name, announce) {
   drawGraph();
 }
 $('skin').onclick = () => { const cur = document.documentElement.dataset.skin || 'emerald'; const j = SKINS.findIndex(k => k[0] === cur); applySkin(SKINS[(j + 1) % SKINS.length][0], true); };
-{ let sk = null; try { sk = localStorage.getItem(KEY + '-skin'); } catch (e) {} if (sk) applySkin(sk); }
+{ let sk = null; try { sk = localStorage.getItem(KEY + '-skin'); } catch (e) {} applySkin(sk || 'graphite'); }
 
 /* ---------- help ---------- */
 $('help').onclick = () => $('helpbox').classList.add('on');
