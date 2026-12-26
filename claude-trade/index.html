@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B1F2A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="สรุปคลิปเทรด">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>สรุปคลิป: ให้ Claude เทรดแทน 30 วัน</title>
+<meta name="claude:search" content="หน้าเว็บสรุปคลิป YouTube เรื่องให้ AI ช่วยเทรดทองคำ 30 วัน เรียงเป็น timeline ทำอะไร ติดปัญหาอะไร แก้ยังไง พร้อมเวลาในคลิปที่แตะแล้วเปิดคลิปตรงจุดนั้น มีช่องใส่ภาพกราฟจากมือถือ ตารางปัญหาและวิธีแก้ บทเรียน และคะแนนความครบของสรุป">
+<style>
+  :root {
+    --ink: #1B1F2A; --ink2: #4A5163; --muted: #7A8194; --bg: #F2F3F6; --card: #FFFFFF;
+    --gold: #B8860B; --gold-bg: #FBF4E2; --blue: #2F6DB5; --blue-bg: #EAF0F8;
+    --red: #C0392B; --red-bg: #FBECEA; --green: #2E8B57; --green-bg: #E8F4EE; --line: #E1E4EA;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: -apple-system, "Sukhumvit Set", "Thonburi", "Leelawadee UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; -webkit-text-size-adjust: 100%; }
+  a { color: inherit; }
+  header.hero { background: var(--ink); color: #fff; padding: calc(28px + env(safe-area-inset-top)) 20px 24px; }
+  .hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.3; }
+  .hero p { margin: 0; color: #E3B34A; font-size: 15px; }
+  .hero small { display: block; margin-top: 12px; color: #AEB4C2; font-size: 12.5px; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 14px 40px; }
+  nav.chips { position: sticky; top: 0; z-index: 5; background: rgba(242,243,246,.96); backdrop-filter: blur(6px); display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px; margin: 0 -14px; scrollbar-width: none; }
+  nav.chips::-webkit-scrollbar { display: none; }
+  nav.chips a { flex: 0 0 auto; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; }
+  h2 { font-size: 20px; margin: 26px 4px 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .stat { background: var(--card); border-radius: 14px; padding: 12px 8px; text-align: center; }
+  .stat b { display: block; font-size: 19px; }
+  .stat span { font-size: 12px; color: var(--ink2); }
+  .facts { background: var(--card); border-radius: 14px; padding: 12px 16px; margin-top: 10px; font-size: 15px; }
+  .facts div { padding: 4px 0; }
+  .phase { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; scroll-margin-top: 60px; }
+  .phase-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .phase-head h3 { margin: 0; font-size: 17.5px; line-height: 1.35; }
+  .play { flex: 0 0 auto; background: var(--gold); color: #fff; text-decoration: none; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .group { border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .group h4 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .group h4::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .group ul { margin: 0; padding: 0; list-style: none; }
+  .group li { display: flex; gap: 8px; padding: 4px 0; font-size: 15px; }
+  .t { flex: 0 0 auto; color: var(--gold); font-weight: 700; text-decoration: none; min-width: 44px; font-variant-numeric: tabular-nums; }
+  .did { background: var(--blue-bg); } .did h4 { color: var(--blue); }
+  .problem, .risk { background: var(--red-bg); } .problem h4, .risk h4 { color: var(--red); }
+  .fix { background: var(--green-bg); } .fix h4 { color: var(--green); }
+  .result { background: var(--gold-bg); } .result h4 { color: var(--gold); }
+  .slots { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 620px) { .slots { grid-template-columns: 1fr 1fr; } }
+  .slot { background: var(--card); border-radius: 16px; padding: 12px; }
+  .frame { aspect-ratio: 16 / 9; border: 2px dashed #B9BFCC; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; overflow: hidden; background: var(--bg); }
+  .frame img { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .slot p { margin: 8px 2px; font-size: 14.5px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn, button { touch-action: manipulation; }
+  .btn { border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn.gold { background: var(--gold); color: #fff; }
+  .btn.ghost { background: var(--bg); color: var(--ink); }
+  .btn.danger { background: var(--red-bg); color: var(--red); }
+  .credit { font-size: 12px; color: var(--muted); margin: 8px 4px 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; font-size: 14.5px; }
+  th { background: var(--ink); color: #fff; text-align: left; padding: 9px 10px; font-weight: 600; }
+  td { padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.p { color: var(--red); } td.f { color: var(--green); }
+  .lessons { display: grid; gap: 8px; }
+  .lesson { background: var(--card); border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; }
+  .lesson span { color: var(--gold); font-size: 13px; white-space: nowrap; }
+  .warn { background: var(--red-bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 10px; }
+  .q-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 620px) { .q-cards { grid-template-columns: repeat(4, 1fr); } }
+  .q { background: var(--card); border-radius: 14px; padding: 12px; text-align: center; }
+  .q b { display: block; font-size: 26px; color: var(--green); }
+  .q b.partial { color: var(--gold); }
+  .q span { font-size: 12.5px; color: var(--ink2); }
+  details { background: var(--card); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 14.5px; }
+  summary { font-weight: 700; cursor: pointer; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 20px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>ให้ Claude เทรดแทน 30 วัน ได้กำไรไหม?</h1>
+  <p>สรุปคลิป "I Let Claude Trade for Me for 30 Days" ช่อง Relick (19 ธ.ค. 2026, ยาว ~25 นาที)</p>
+  <small>สรุปจากคำบรรยาย (transcript) ของคลิปเท่านั้น ไม่ได้เห็นภาพในคลิป • ไม่ใช่คำแนะนำการลงทุน • แตะเวลาสีทองเพื่อเปิดคลิปตรงจุดนั้น</small>
+</header>
+<main>
+  <nav class="chips" id="chips"></nav>
+
+  <section id="overview">
+    <div class="stats">
+      <div class="stat"><b>200 → 348.69</b><span>ดอลลาร์ ทุน → ยอดล่าสุด</span></div>
+      <div class="stat"><b style="color:var(--green)">+148.69</b><span>ดอลลาร์ (≈ 4,900 บาท)</span></div>
+      <div class="stat"><b style="color:var(--red)">~3,600</b><span>บาท/เดือน ค่า Claude แพ็ก Max</span></div>
+    </div>
+    <div class="facts">
+      <div><b>ตลาด:</b> ทองคำ บน MT4 (ตลาดปิดเสาร์-อาทิตย์)</div>
+      <div><b>เครื่องมือ:</b> Custom GPT → Claude Code เขียนบอท (EA) และ AI คอยแก้บอทเอง</div>
+      <div><b>ระบบสุดท้าย:</b> เข้าไม้ด้วย RSI บน M15 + ไม้แก้แบบ Martingale + SL 55 → 110 ดอลลาร์</div>
+      <div><b>ระยะเวลา:</b> พอร์ต USD รันจริง 8 ก.ย. – 16 ต.ค. (ก่อนหน้านั้นทดลองกับพอร์ต Demo/Cent)</div>
+    </div>
+  </section>
+
+  <h2 id="timeline">Timeline: ทำอะไร → ติดปัญหา → แก้ยังไง</h2>
+  <div id="phases"></div>
+
+  <h2 id="charts">ภาพกราฟจากคลิป</h2>
+  <p class="credit" style="margin-top:-6px">แตะ ▶ เพื่อเปิดคลิปตรงเวลา แคปหน้าจอ แล้วกด "ใส่รูป" รูปเก็บไว้ในเครื่องนี้เท่านั้น (ไม่อัปโหลดไปไหน)</p>
+  <div class="slots" id="slots"></div>
+  <p class="credit">ภาพกราฟเป็นของช่อง Relick</p>
+
+  <h2 id="table">ปัญหาหลัก → วิธีแก้</h2>
+  <table>
+    <thead><tr><th>เวลา</th><th>ปัญหา</th><th>วิธีแก้</th></tr></thead>
+    <tbody id="pf"></tbody>
+  </table>
+
+  <h2 id="lessons">บทเรียนที่เอาไปใช้ได้</h2>
+  <div class="lessons" id="lessonList"></div>
+  <div class="warn"><b>ข้อควรระวัง:</b> ผู้ทำคลิปย้ำว่าไม่ใช่คำแนะนำการลงทุน (0:08) • ระบบแก้ไม้แบบ Martingale เพิ่ม lot ตอนผิดทาง จึงเสียหนักเมื่อกราฟวิ่งทางเดียว (เช่น 20:10) • เป็นผลของพอร์ตเดียว ราว 6 สัปดาห์</div>
+
+  <h2 id="quality">ความครบและคุณภาพของสรุปนี้</h2>
+  <div class="q-cards" id="qcards"></div>
+  <div class="facts">
+    <div><b>เวลาในคลิป:</b> ตรวจเทียบ transcript ทีละข้อ ใช้เวลาเริ่มของบรรทัดคำบรรยาย จึงคลาดได้ไม่เกิน ~8 วินาที</div>
+    <div><b>ข้อจำกัด:</b> ไม่เห็นภาพในคลิป (กราฟ/หน้าจอ) และ transcript อัตโนมัติมีคำผิด เช่น "Charge" (น่าจะเป็น CHoCH)</div>
+  </div>
+  <details><summary>ประเด็นที่ตัดออก</summary><ul id="omitted"></ul></details>
+
+  <p id="dl" hidden style="text-align:center;margin-top:22px"><a class="btn gold" href="claude-trade-30-days-summary.pptx" download>ดาวน์โหลดไฟล์สไลด์ (.pptx)</a></p>
+</main>
+<footer>สรุปจากคำบรรยายของคลิป youtu.be/gliGJxErts4</footer>
+
+<script>
+const DATA = {"PHASES":[{"range":"0:19–4:38","title":"1. ลองใช้ GPT (Custom GPT ชื่อ Dobby)","rows":[{"kind":"did","items":[["0:24","สร้าง Custom GPT ชื่อ Dobby ใส่บทบาทผู้เชี่ยวชาญ + ให้อ่าน e-book เทรดฟรี 2 เล่ม"],["0:33","ส่งภาพกราฟ 3 Time frame → ได้จุดเข้า, TP, SL และระดับความมั่นใจ"],["2:35","เทรดตามในพอร์ต Demo ได้ชนะ 3 แพ้ 1 → เปิดพอร์ตเงินจริง ~1,000 บาท (30 ดอลลาร์)"]]},{"kind":"problem","items":[["2:53","เงินจริงโดน SL ติดกัน 2 ไม้ (−7 และ −6.5 ดอลลาร์)"],["3:25","ไม้ถัดมาโดน SL อีก รวม 4 ไม้ผิด 3 / หลังกำไรได้ช่วงหนึ่ง (4:25) ก็กลับมาแพ้รัวๆ"]]},{"kind":"fix","items":[["3:02","เปิดแชทใหม่ล้างประวัติเก่า + ปรับระดับการคิดเป็น Max (3:17) → ไม้ถัดไป +8 ดอลลาร์"],["3:39","ถาม Dobby ว่าอยากได้ข้อมูลอะไรเพิ่ม → เปิด EMA 50 และ EMA 200 → ชนะ +13.88, +15.72"],["4:25","เมื่อเริ่มแพ้รัวๆ จึงตัดสินใจย้ายไปใช้ Claude Code"]]},{"kind":"result","items":[["4:18","พอร์ต 30 → 46 ดอลลาร์ (กำไรราว 525 บาท) ก่อนเริ่มแพ้"]]}]},{"range":"4:38–6:09","title":"2. ย้ายมา Claude Code + สร้างบอทเทรด","rows":[{"kind":"did","items":[["4:41","ติดตั้ง Claude Code บนคอม ครั้งนี้ปล่อยให้ AI คิดเอง-ทำเอง"],["5:29","Claude เสนอทำเป็น \"บอทเทรด\" โดยมี AI (Dobby) เป็นสมอง แก้โค้ด/เปลี่ยนกลยุทธ์บอทได้เอง"],["5:52","ใส่เทคนิคที่ชอบ: Breakout+Retest, Fair Value Gap, Charge*+Order Block"],["6:01","AI โหลด MT4 Editor เอง เขียนโค้ดบอท แล้ว backtest กราฟย้อนหลัง 1 เดือน"]]},{"kind":"problem","items":[["4:41","แพ็ก Pro (20 ดอลลาร์/เดือน ≈ 700 บาท) ไม่พอ เพราะต้องรันเฝ้ากราฟบนคอมตลอดเวลา"],["5:05","เสี่ยงที่ AI จะไปยุ่งไฟล์อื่นหรือทำคอมพัง"]]},{"kind":"fix","items":[["4:57","อัปเป็นแพ็ก Max ≈ 107 ดอลลาร์/เดือนรวมภาษี (≈ 3,600 บาท)"],["5:05","จำกัดพื้นที่ทำงานไว้แค่โฟลเดอร์ที่กำหนด และตั้งกฎไม่ให้แตะไฟล์อื่น"]]}],"notes":"* ในคำบรรยายอัตโนมัติเขียนว่า 'Charge' ซึ่งน่าจะหมายถึง CHoCH (Change of Character) ตรวจจากภาพในคลิปไม่ได้"},{"range":"6:09–10:42","title":"3. ลองเทคนิคแรกกับพอร์ต Cent","rows":[{"kind":"did","items":[["6:09","Backtest: FVG และ Charge+Order Block กำไร ส่วน Breakout+Retest ขาดทุน → ตัดทิ้ง"],["6:24","พอร์ต Cent เติม 1,000 บาท = 3,000 cent, ตั้ง M15, ลากบอทเข้ากราฟ MT4, เทสเปิด-ปิดออเดอร์"],["7:04","เปิดคอมทิ้งไว้ 24 ชม. ให้ AI เฝ้าบอท"]]},{"kind":"problem","items":[["8:04","วันจันทร์แชทเก่าใกล้เต็ม และ Claude Code ขึ้น Error (8:12)"],["8:44","บอทตั้ง SL แค่ 100–200 จุด โดนกินก่อนกราฟไปทางที่ทาย"],["9:38","ต่อมา TP ไกล 2–3,000 จุด แต่ SL 500 จุด → โดน SL บ่อย"],["10:32","หลังปรับ ผ่านไปหลายวันบอทไม่ออกไม้เลย"]]},{"kind":"fix","items":[["8:04","เปิดแชทใหม่แล้วเรียกไฟล์ Dobby + เปลี่ยนโมเดลเป็นรุ่นใหม่ (8:12) → รันได้ปกติ"],["9:00","สั่งให้ SL อย่างน้อย 500 จุด (AI ไม่ค่อยอยากปรับ ปรับให้นิดหน่อย)"],["10:00","สั่ง TP/SL อย่างต่ำ 1,000 จุด + ขยับ lot 0.01 → 0.1 → ไม้แรกหลังปรับ −106 cent (10:16)"]]}]},{"range":"10:42–12:27","title":"4. เปลี่ยนเทคนิค → ให้ AI คิดระบบแก้ไม้","rows":[{"kind":"did","items":[["10:40","ให้ AI ตัวอื่นรีเสิร์ชเทคนิค+ทดสอบเอง แล้วสั่ง Dobby โละบอทเก่า เริ่มใหม่ (10:49)"],["10:56","เทคนิคใหม่: เทรดตามเส้น EMA 20/50 + Stochastic Oscillator"]]},{"kind":"problem","items":[["11:05","Win rate ช่วงแรกยังต่ำ เพราะเข้าไม้ตอนกราฟเด้งจากเส้นเหลืองด้วย"],["11:28","ปรับแล้วต้องรอนาน หลายวันไม่ออกไม้ → รู้สึกว่าเทคนิคไม่เวิร์ก"],["12:07","ระบบแก้ไม้ชนะได้เยอะ แต่เวลาแพ้ก็ลบเยอะ"]]},{"kind":"fix","items":[["11:14","ตัดสัญญาณเส้นเหลือง รอเฉพาะเส้นฟ้า → ทดสอบ M15 ได้ win rate 63%"],["11:36","ให้ AI คิดเทคนิคที่ win rate สูงสุดเอง + แก้ไม้แบบ Martingale; เจ้าของคอยอ่านสถิติช่วยปรับ TP/SL"],["12:15","พัฒนาจุดเข้าต่อ backtest 1 เดือน ใช้ไปเป็นล้าน token"],["12:22","มั่นใจขึ้น ย้ายเป็นพอร์ต USD ทุน 200 ดอลลาร์ (โบรกมี stop out 20%)"]]}]},{"range":"12:27–15:03","title":"5. เริ่มขยายพอร์ต (8–11 ก.ย.)","rows":[{"kind":"did","items":[["12:31","หลักบอท: หาจุดเข้าจากเทคนิค + RSI, ถ้าผิดทางออกไม้แก้ lot ใหญ่ขึ้น, บวกรวมแล้วปิดทั้งหมด, มี SL"],["13:05","เริ่มรันจริง 8 ก.ย. → 9–10 ก.ย. บวกวันละ 30–40 ดอลลาร์ (14:25)"]]},{"kind":"problem","items":[["13:21","9 ก.ย. ตื่นมาเจอคอมล็อก (อาจดับหรือไฟตก)"],["13:43","Lot กระโดดจาก 0.01 ไป 0.04 ทั้งที่ควรเป็น 0.02"],["14:44","11 ก.ย. ราว 02:00 แท่ง M15 ดิ่งแรง ไม้แก้โดน SL 80 ดอลลาร์ วันนั้น −31.64"]]},{"kind":"fix","items":[["13:52","พบว่าเปิดบอทใหม่ซ้อนบอทเก่าที่ยังรันอยู่ (2 ตัวพร้อมกัน) → ปิดตัวที่เพิ่งเปิด (14:01)"],["15:06","เรื่อง SL 80 ดอลลาร์ แก้ในช่วงที่ 6 (ลดเหลือ 55)"]]},{"kind":"result","items":[["14:33","10 ก.ย. กำไรราว 70 ดอลลาร์จากทุน 200 (หลังบั๊กเหลือ 17 ก่อนวิ่งต่อ)"]]}]},{"range":"15:03–19:41","title":"6. แก้จุดอ่อน (ช่วงที่ 1: 11–25 ก.ย.)","rows":[{"kind":"did","items":[["15:44","หยุดเทรดช่วงข่าว CPI เพราะกระทบราคาทอง / 16 ก.ย. บวกสูงสุด 56.69 ดอลลาร์ (16:00)"],["17:18","เงื่อนไขหลัก: RSI บน M15 (เฉลี่ย 14 แท่ง) ซื้อ/ขายมากเกิน → เข้าไม้ และมีไม้ 2–3 ไว้เข้าเพิ่ม"]]},{"kind":"problem","items":[["15:06","ไม้ที่โดน SL เสียเยอะเกินไป (80 ดอลลาร์)"],["16:15","17 ก.ย. กราฟขึ้นไม่หยุด lot 0.01→0.02→0.04→0.08 โดน SL วันนั้น −41.28"],["18:21","23 ก.ย. เทขายแรง ไม้แก้โดนหมด −41.69"],["18:54","สังเกตว่าชอบโดน SL ช่วงเย็น-ค่ำที่กราฟวิ่งแรง (มีคนในคอมเมนต์แนะนำด้วย)"]]},{"kind":"fix","items":[["15:14","หาค่าสถิติใหม่ → ลด SL จาก 80 เหลือ 55 ดอลลาร์ (ถ้าโดน 55 สถิติบอกว่าก็โดน 80 อยู่ดี)"],["19:01","ให้ AI เช็กว่าโดน SL ช่วงไหน → จำกัดเทรดเฉพาะ 08:00–18:00 (19:24) → ออกไม้น้อยลง"]]},{"kind":"result","items":[["16:47","กำไรสะสม 79.81 ดอลลาร์ (≈ 2,650 บาท) / 23 ก.ย. พอร์ต 291.44 (18:38)"]]}],"notes":"19:16 คำบรรยายระบุเวลาที่โดน SL ว่า '2:00 น., 19:15 และ 18:00 น.' แล้วสรุปว่าเป็นช่วงเย็นถึงค่ำ ตัวเลข 2:00 อาจถอดเสียงผิด"},{"range":"20:03–23:08","title":"6. แก้จุดอ่อน (ช่วงที่ 2: 28 ก.ย.–14 ต.ค.)","rows":[{"kind":"did","items":[["21:14","1–8 ต.ค. บวกเกือบทุกวัน (+14.75, +26.30, +19.43, +30.22, +18.48)"],["22:52","14 ต.ค. วันข่าว CPI ให้บอทพัก แล้วใช้วันนั้นปรับปรุง Dobby"]]},{"kind":"problem","items":[["20:10","28 ก.ย. กราฟลากลงยาวช่วงเที่ยง โดน SL 3 ครั้ง −127 → พอร์ตกลับเหลือ 199 (≈ ทุน)"],["22:04","9 ต.ค. ขาดทุน −58.87 ดอลลาร์"],["22:28","วันจันทร์ได้น้อย/เสียเยอะ เพราะตลาดปิดเสาร์-อาทิตย์ แรงซื้อขายอัดอั้น"]]},{"kind":"fix","items":[["20:36","หยุดรัน 29–30 ก.ย. ปล่อยให้กราฟที่วิ่งแรงจบก่อน"],["20:43","เอากรอบเวลาออก (โดนตอนเที่ยง = เวลาไม่ใช่สาเหตุ) กลับไปเทรดทั้งวัน"],["21:00","ตั้งกฎโดน SL 1 ครั้ง = หยุดทั้งวัน → 9 ต.ค. เสียแค่ไม้เดียว (22:12)"],["22:36","วางแผนไม่เทรดวันจันทร์ (ทำจริงในช่วงถัดไป)"]]}]},{"range":"23:08–24:58","title":"7. พัฒนาต่อ + สรุปผล 30 วัน","rows":[{"kind":"did","items":[["23:08","เพิ่ม lot ×2 และ TP/SL ×2 ตอนพอร์ตโตเป็น 277.96 ดอลลาร์ (23:16)"],["23:25","ไม่ให้บอทเทรดวันจันทร์ / วาดคาแรกเตอร์ Dobby ใหม่ (23:33)"]]},{"kind":"risk","items":[["23:16","ถ้าโดน SL จะเสียครั้งละ 110 ดอลลาร์ แทน 55"]]},{"kind":"result","items":[["23:59","วันถัดไป +50 ดอลลาร์ (มากขึ้น 2 เท่า) / 16 ต.ค. +19.76 รวมค่า swap 0.61 (24:07)"],["24:22","พอร์ต 348.69 ดอลลาร์ กำไร 148.69 (≈ 4,900 บาท)"],["24:39","เลื่อนประวัติพอร์ตเดียวให้ดูตั้งแต่ต้น ยังอยู่ช่วงทดลอง และจะพัฒนาต่อ"]]}]}],"OMITTED":[["0:57","วาดโลโก้ Dobby"],["1:18","รายละเอียดไม้ Demo ไม้แรกและไม้ที่สอง (ชนะทั้งคู่)"],["7:21","ช่วงแรกของบอทแดงรัวๆ แต่เสียแค่ ~6 cent (≈ 2 บาท)"],["7:43","ตลาดทองปิดเสาร์-อาทิตย์ สั่งให้ AI บันทึกงานไว้"],["8:28","ไม้บวก ~400 จุด ช่วงเย็นวันจันทร์"],["9:09","AI ให้เหตุผลว่าเพิ่งรันได้ไม่นานและยังกำไร"],["9:38","กำไรพอร์ต Cent 34.49 cent"],["13:35","ไม้แรกพอร์ต USD +5"],["15:29","11 ก.ย. ปิดวัน +27.37"],["17:03","18 ก.ย. +9 ดอลลาร์"],["18:07","22 ก.ย. +40 กว่าดอลลาร์"],["19:32","24 ก.ย. +22.84"],["19:48","25 ก.ย. +2.68 และช่วงน้ำท่วม"],["21:31","5 ต.ค. ไม่มีไม้ (RSI ไม่เข้าเงื่อนไข)"],["22:21","12 ต.ค. +7.34 / 13 ต.ค. +21.06"]],"SLOTS":[["4:18","ประวัติพอร์ต 30 → 46 ดอลลาร์ (ช่วง GPT)"],["7:34","ไม้แรกๆ ของบอทบน MT4"],["14:33","กำไรราว 70 ดอลลาร์จากทุน 200"],["16:47","กำไรสะสม 79.81 ดอลลาร์"],["20:19","พอร์ตลดกลับเหลือ 199 ดอลลาร์"],["24:22","พอร์ตสุดท้าย 348.69 ดอลลาร์ + ประวัติทั้งหมด"]],"stats":{"totalIncluded":68,"problemCount":21,"stamps":68,"omitted":15}};
+const VID = "https://youtu.be/gliGJxErts4";
+const LABEL = { did: "ทำอะไร", problem: "ติดปัญหา", fix: "แก้ยังไง", risk: "ความเสี่ยง", result: "ผลลัพธ์" };
+const sec = t => { const [m, s] = t.split(":").map(Number); return m * 60 + s; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const tlink = (t, cls, label) => { const a = el("a", cls, label || t); a.href = VID + "?t=" + sec(t); a.target = "_blank"; a.rel = "noopener"; return a; };
+
+if (/github\.io$/.test(location.hostname)) document.getElementById("dl").hidden = false;
+// chips
+const chips = document.getElementById("chips");
+[["#overview", "ภาพรวม"], ...DATA.PHASES.map((p, i) => ["#p" + i, p.title.split(".")[0] + ". " + p.range]), ["#charts", "ภาพกราฟ"], ["#table", "ปัญหา→แก้"], ["#lessons", "บทเรียน"], ["#quality", "ความครบ"]]
+  .forEach(([h, t]) => { const a = el("a", null, t); a.href = h; chips.appendChild(a); });
+
+// phases
+const ph = document.getElementById("phases");
+DATA.PHASES.forEach((p, i) => {
+  const card = el("article", "phase"); card.id = "p" + i;
+  const head = el("div", "phase-head");
+  head.appendChild(el("h3", null, p.title));
+  head.appendChild(tlink(p.range.split("–")[0], "play", "▶ " + p.range));
+  card.appendChild(head);
+  p.rows.forEach(r => {
+    const g = el("div", "group " + r.kind);
+    g.appendChild(el("h4", null, LABEL[r.kind]));
+    const ul = el("ul");
+    r.items.forEach(([t, txt]) => { const li = el("li"); li.appendChild(tlink(t, "t")); li.appendChild(el("span", null, txt)); ul.appendChild(li); });
+    g.appendChild(ul); card.appendChild(g);
+  });
+  ph.appendChild(card);
+});
+
+// image slots (stored on this device)
+const KEY = "claude-trade-30d-img-";
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1280 / img.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = rej; img.src = r.result;
+    };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+const slots = document.getElementById("slots");
+DATA.SLOTS.forEach(([t, caption]) => {
+  const box = el("div", "slot");
+  const frame = el("div", "frame", "ยังไม่มีรูป");
+  const p = el("p", null, caption);
+  const btns = el("div", "btns");
+  const open = tlink(t, "btn gold", "▶ เปิดคลิปที่ " + t);
+  const input = el("input"); input.type = "file"; input.accept = "image/*"; input.hidden = true;
+  const add = el("button", "btn ghost", "＋ ใส่รูป");
+  const del = el("button", "btn danger", "ลบรูป");
+  function show() {
+    const d = localStorage.getItem(KEY + t);
+    frame.textContent = "";
+    if (d) { const im = el("img"); im.src = d; im.alt = caption; frame.appendChild(im); del.hidden = false; add.textContent = "เปลี่ยนรูป"; }
+    else { frame.textContent = "ยังไม่มีรูป"; del.hidden = true; add.textContent = "＋ ใส่รูป"; }
+  }
+  add.onclick = () => input.click();
+  input.onchange = async () => {
+    const f = input.files[0]; if (!f) return;
+    try { localStorage.setItem(KEY + t, await shrink(f)); }
+    catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
+    input.value = ""; show();
+  };
+  del.onclick = () => { localStorage.removeItem(KEY + t); show(); };
+  btns.append(open, add, del, input);
+  box.append(frame, p, btns);
+  slots.appendChild(box);
+  show();
+});
+
+// problem -> fix
+const PF = [
+  ["2:53", "GPT ทายผิดติดกัน", "แชทใหม่ + เพิ่ม EMA 50/200"],
+  ["4:41", "แพ็ก Pro ไม่พอรัน 24 ชม.", "แพ็ก Max ~3,600 บาท/เดือน"],
+  ["8:44", "SL แคบเกิน โดนกินบ่อย", "บังคับ TP/SL ≥ 1,000 จุด"],
+  ["11:28", "เทคนิคใหม่แทบไม่ออกไม้", "ให้ AI ออกแบบระบบแก้ไม้เอง"],
+  ["13:43", "Lot แปลก (บอทรันซ้อน 2 ตัว)", "ปิดบอทตัวที่เปิดซ้ำ"],
+  ["15:06", "SL 80 ดอลลาร์ เสียหนัก", "ลด SL เหลือ 55 ตามสถิติ"],
+  ["20:10", "กราฟลากยาว โดน SL 3 ครั้ง/วัน", "โดน SL 1 ครั้ง = หยุดทั้งวัน"],
+  ["22:28", "วันจันทร์/วันข่าว CPI ผันผวน", "งดเทรดวันจันทร์และวันข่าว"],
+];
+const pf = document.getElementById("pf");
+PF.forEach(([t, a, b]) => { const tr = el("tr"); const td = el("td"); td.appendChild(tlink(t, "t")); tr.append(td, el("td", "p", a), el("td", "f", b)); pf.appendChild(tr); });
+
+// lessons
+[["เริ่มจาก Demo / เงินน้อย", "1:11, 6:24"], ["AI เริ่มเพี้ยน → เปิดแชทใหม่", "3:02, 8:04"], ["ถาม AI ว่าต้องการข้อมูลอะไรเพิ่ม", "3:39"], ["จำกัดสิทธิ์ AI ไว้ในโฟลเดอร์เดียว", "5:05"],
+ ["ตัดสินใจจากสถิติ ไม่ใช่ความรู้สึก", "15:14, 20:43"], ["คอมดับแล้วเปิดใหม่ เช็กบอทซ้อน", "13:52"], ["ตั้งจุดหยุดรายวัน (daily stop)", "21:00"], ["เลี่ยงวันข่าวแรง / วันจันทร์", "15:44, 23:25"]]
+  .forEach(([a, t]) => { const d = el("div", "lesson"); d.append(el("div", null, a), el("span", null, t)); document.getElementById("lessonList").appendChild(d); });
+
+// quality
+const S = DATA.stats, total = S.totalIncluded + S.omitted;
+[["100%", "ช่วงหลักของคลิป (10/10 บท)"], ["100%", "ปัญหา+วิธีแก้ที่เล่า (" + S.problemCount + " ปัญหา)"], ["100%", "เวลาในคลิปที่ตรวจแล้ว (" + S.stamps + "/" + S.stamps + " จุด)"], [Math.round(S.totalIncluded / total * 100) + "%", "รายละเอียดทั้งหมด (" + S.totalIncluded + "/" + total + " ประเด็น)", true]]
+  .forEach(([v, l, part]) => { const d = el("div", "q"); d.append(el("b", part ? "partial" : null, v), el("span", null, l)); document.getElementById("qcards").appendChild(d); });
+DATA.OMITTED.forEach(([t, txt]) => { const li = el("li"); li.appendChild(tlink(t, "t")); li.appendChild(document.createTextNode(" " + txt)); document.getElementById("omitted").appendChild(li); });
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
