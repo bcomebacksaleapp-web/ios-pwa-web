@@ -845,6 +845,14 @@ function numHTML(str) {
 function lineHTML(text, cur, showCur = true) {
   return esc(text.slice(0, cur)) + (showCur ? '<span class="cur"></span>' : '') + esc(text.slice(cur));
 }
+function grp(v, d = 10) { // digit grouping for display only: 100000000 -> 100,000,000
+  const t = C.fmt(v, d); if (t.includes('ᴇ')) return t;
+  const [i, f] = t.split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f ? '.' + f : '');
+}
+function shortV(v) { // compact value for small soft-key labels
+  if (Math.abs(v) >= 1e5) { let [m, e] = v.toExponential(3).split('e'); m = m.replace(/\.?0+$/, ''); return m.replace('-', '−') + 'ᴇ' + (+e); }
+  return C.fmt(v, 4);
+}
 function cleanTo(v, scale) { return Math.abs(v) < 1e-10 * Math.max(1, scale) ? 0 : v; }
 let hintT;
 function hint(msg, ms = 2600) { $('hint').classList.remove('vars'); $('hint').textContent = msg; clearTimeout(hintT); if (ms) hintT = setTimeout(() => { $('hint').textContent = ''; }, ms); }
@@ -1075,7 +1083,7 @@ function tidyWin() {
 function softKeys() {
   const v = st.view;
   if (pr) return ['', '', '', '', '', ''].map(() => null);
-  if (v === 'run' && menu === 'vars') return ['A', 'B', 'C', 'D', 'E', 'F'].map(L => ['→' + L + ' (' + C.fmt(S.vars[L], 4) + ')', () => storeVar(L)]);
+  if (v === 'run' && menu === 'vars') return ['A', 'B', 'C', 'D', 'E', 'F'].map(L => ['→' + L + ' (' + shortV(S.vars[L]) + ')', () => storeVar(L)]);
   if (v === 'run') return [['ล้างประวัติ', () => { st.hist = []; histNav = -1; save(); render(); }], ['S⇔D', toggleSD], [S.deg ? 'DEG→RAD' : 'RAD→DEG', () => action('ANG')], ['ตัวแปร', () => { menu = 'vars'; render(); varsBar(); }], null, ['กราฟ ▸', () => setView('list')]];
   if (v === 'list' && menu === 'samples') return [['ตามรูป', () => { menu = null; sampleFns(); }], ['งานโยธา', () => { menu = null; civilFns(); }], null, null, null, ['◁', () => { menu = null; render(); }]];
   if (v === 'list') return [[st.sel[st.row] ? 'ไม่เลือก' : 'เลือก', () => { st.sel[st.row] = !st.sel[st.row]; save(); render(); }], ['ลบ', () => { setEd(''); edited(); }], ['ตัวอย่าง', () => { menu = 'samples'; render(); hint('เลือกชุดตัวอย่าง'); }], ['ตาราง', () => setView('table')], ['V-Window', () => setView('vwin')], ['วาด ▸', () => setView('graph')]];
@@ -1104,12 +1112,12 @@ function storeVar(L) {
   const src = ed.text.trim() ? ed.text : (st.hist.length ? 'Ans' : '');
   if (!src) { hint('พิมพ์ตัวเลขก่อน แล้วค่อยแตะ →' + L); return; }
   runErr = null; setEd(src + '→' + L); menu = null; exe();
-  if (!runErr) hint(L + ' = ' + C.fmt(S.vars[L]) + ' · ใช้ในสูตรด้วย ALPHA', 5000);
+  if (!runErr) hint(L + ' = ' + grp(S.vars[L]) + ' · ใช้ในสูตรด้วย ALPHA', 5000);
 }
 function varsBar() {
   const h = $('hint'); clearTimeout(hintT);
   h.classList.add('vars');
-  h.innerHTML = ['A', 'B', 'C', 'D', 'E', 'F'].map(L => `<button class="vb" data-var="${L}" aria-label="แก้ค่า ${L}">${L}=${esc(C.fmt(S.vars[L], 5))}</button>`).join('');
+  h.innerHTML = ['A', 'B', 'C', 'D', 'E', 'F'].map(L => `<button class="vb" data-var="${L}" aria-label="แก้ค่า ${L}">${L}=${esc(grp(S.vars[L]))}</button>`).join('');
 }
 function openVar(L) {
   menu = null; setView('vars');
@@ -1178,7 +1186,7 @@ $('flist').addEventListener('click', e => {
   st.row = +r.dataset.i; setEd(st.funcs[st.row] || ''); save(); render();
 });
 function renderForm() {
-  $('form').innerHTML = `<h3>${esc(form.title)}</h3>` + form.fields.map(([k, l], j) => `<div class="frow${j === form.idx ? ' cur-row' : ''}" data-f="${j}"><span class="fl">${esc(l)}</span><span class="fv">${j === form.idx ? lineHTML(ed.text, ed.cur) : numHTML(C.fmt(form.obj[k]))}</span></div>`).join('');
+  $('form').innerHTML = `<h3>${esc(form.title)}</h3>` + form.fields.map(([k, l], j) => `<div class="frow${j === form.idx ? ' cur-row' : ''}" data-f="${j}"><span class="fl">${esc(l)}</span><span class="fv">${j === form.idx ? lineHTML(ed.text, ed.cur) : numHTML(form === null ? '' : (st.view === 'vars' ? grp(form.obj[k]) : C.fmt(form.obj[k])))}</span></div>`).join('');
 }
 $('form').addEventListener('click', e => { const r = e.target.closest('[data-f]'); if (!r || !form) return; commitField(); form.idx = +r.dataset.f; loadField(); render(); });
 function renderTable() {
