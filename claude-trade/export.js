@@ -31,7 +31,18 @@
     pres.layout = "LAYOUT_16x9"; // 10 x 5.625
     pres.title = "สรุปคลิป: ให้ Claude เทรดแทน 30 วัน";
     let n = 0;
-    const add = (bg) => { n++; const s = pres.addSlide(); s.background = { color: bg || C.white }; if (n > 1) footer(s, n); return s; };
+    // every object gets a name that is unique in the whole deck: some viewers (iPhone preview) reuse a
+    // drawing from another slide when two objects share a name, which showed stray boxes on other slides
+    let uid = 0;
+    const named = (slide, sn) => ["addShape", "addText", "addImage", "addTable"].forEach(fn => {
+      const orig = slide[fn].bind(slide);
+      slide[fn] = (a, b, c) => {
+        const tag = "s" + sn + "-" + fn.slice(3).toLowerCase() + "-" + (++uid);
+        if (fn === "addShape" || fn === "addText" || fn === "addTable") { b = Object.assign({}, b, { objectName: tag }); return orig(a, b, c); }
+        return orig(Object.assign({}, a, { objectName: tag }));
+      };
+    });
+    const add = (bg) => { n++; const s = pres.addSlide(); named(s, n); s.background = { color: bg || C.white }; if (n > 1) footer(s, n); return s; };
 
     // 1. title
     {
@@ -54,7 +65,7 @@
       const facts = [["ตลาด: ", "ทองคำ บน MT4 (ตลาดปิดเสาร์-อาทิตย์)"], ["เครื่องมือ: ", "Custom GPT → Claude Code เขียนบอท (EA) และ AI คอยแก้บอทเอง"],
         ["ระบบสุดท้าย: ", "เข้าไม้ด้วย RSI บน M15 + ไม้แก้แบบ Martingale + SL 55 → 110 ดอลลาร์"], ["ระยะเวลา: ", "พอร์ต USD รันจริง 8 ก.ย. – 16 ต.ค. (ก่อนหน้านั้นทดลองกับพอร์ต Demo/Cent)"]];
       const runs = [];
-      facts.forEach(([a, b], i) => { runs.push({ text: a, options: { bold: true, bullet: true } }); runs.push({ text: b, options: { breakLine: i < facts.length - 1 } }); });
+      facts.forEach(([a, b], i) => { runs.push({ text: "• " + a, options: { bold: true } }); runs.push({ text: b, options: { breakLine: i < facts.length - 1 } }); });
       s.addText(runs, { x: 0.45, y: 2.8, w: 9.1, h: 2.2, fontFace: FONT, fontSize: 14, color: C.ink, paraSpaceAfter: 6, valign: "top", margin: 0 });
     }
     // 3. phases
@@ -129,9 +140,9 @@
           s.addText(v, { x, y: 1.05, w: 2.18, h: 0.8, fontFace: FONT, fontSize: 28, bold: true, color: col, align: "center", valign: "middle", margin: 0 });
           s.addText(l, { x: x + 0.08, y: 1.85, w: 2.02, h: 0.7, fontFace: FONT, fontSize: 11, color: C.ink2, align: "center", valign: "top", margin: 0 });
         });
-      s.addText([{ text: "เวลาในคลิป: ", options: { bold: true, bullet: true } }, { text: "ตรวจเทียบ transcript ทีละข้อ คลาดได้ไม่เกิน ~8 วินาที", options: { breakLine: true } },
-        { text: "ข้อจำกัด: ", options: { bold: true, bullet: true } }, { text: 'ไม่เห็นภาพในคลิป และ transcript อัตโนมัติมีคำผิด เช่น "Charge" (น่าจะเป็น CHoCH)', options: { breakLine: true } },
-        { text: "ภาพในสไลด์: ", options: { bold: true, bullet: true } }, { text: images.length + " ภาพที่คุณใส่ในหน้าเว็บ" }],
+      s.addText([{ text: "• เวลาในคลิป: ", options: { bold: true } }, { text: "ตรวจเทียบ transcript ทีละข้อ คลาดได้ไม่เกิน ~8 วินาที", options: { breakLine: true } },
+        { text: "• ข้อจำกัด: ", options: { bold: true } }, { text: 'ไม่เห็นภาพในคลิป และ transcript อัตโนมัติมีคำผิด เช่น "Charge" (น่าจะเป็น CHoCH)', options: { breakLine: true } },
+        { text: "• ภาพในสไลด์: ", options: { bold: true } }, { text: images.length + " ภาพที่คุณใส่ในหน้าเว็บ" }],
         { x: 0.45, y: 2.85, w: 9.1, h: 2.1, fontFace: FONT, fontSize: 13, color: C.ink, paraSpaceAfter: 6, valign: "top", margin: 0 });
     }
     return pres;
