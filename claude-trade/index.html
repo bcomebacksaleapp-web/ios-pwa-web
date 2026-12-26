@@ -153,7 +153,8 @@
   </div>
   <details><summary>ประเด็นที่ตัดออก</summary><ul id="omitted"></ul></details>
 
-  <p id="dl" hidden style="text-align:center;margin-top:22px"><a class="btn gold" href="claude-trade-30-days-summary.pptx" download>ดาวน์โหลดไฟล์สไลด์ (.pptx)</a></p>
+  <p style="text-align:center;margin-top:22px"><button class="btn gold" id="exportPpt">⬇ ส่งออกสไลด์ (.pptx) รวมรูปที่ใส่</button><br><small id="exportMsg" style="color:var(--muted, #7a8194)"></small></p>
+  <p id="dl" hidden style="text-align:center;margin-top:8px"><a class="btn gold" href="claude-trade-30-days-summary.pptx" download>ไฟล์สไลด์ต้นฉบับ (ยังไม่มีรูป)</a></p>
 </main>
 <footer>สรุปจากคำบรรยายของคลิป youtu.be/gliGJxErts4</footer>
 
@@ -345,8 +346,9 @@ const pf = document.getElementById("pf");
 PF.forEach(([t, a, b]) => { const tr = el("tr"); const td = el("td"); td.appendChild(tlink(t, "t")); tr.append(td, el("td", "p", a), el("td", "f", b)); pf.appendChild(tr); });
 
 // lessons
-[["เริ่มจาก Demo / เงินน้อย", "1:11, 6:24"], ["AI เริ่มเพี้ยน → เปิดแชทใหม่", "3:02, 8:04"], ["ถาม AI ว่าต้องการข้อมูลอะไรเพิ่ม", "3:39"], ["จำกัดสิทธิ์ AI ไว้ในโฟลเดอร์เดียว", "5:05"],
- ["ตัดสินใจจากสถิติ ไม่ใช่ความรู้สึก", "15:14, 20:43"], ["คอมดับแล้วเปิดใหม่ เช็กบอทซ้อน", "13:52"], ["ตั้งจุดหยุดรายวัน (daily stop)", "21:00"], ["เลี่ยงวันข่าวแรง / วันจันทร์", "15:44, 23:25"]]
+const LESSONS = [["เริ่มจาก Demo / เงินน้อย", "1:11, 6:24"], ["AI เริ่มเพี้ยน → เปิดแชทใหม่", "3:02, 8:04"], ["ถาม AI ว่าต้องการข้อมูลอะไรเพิ่ม", "3:39"], ["จำกัดสิทธิ์ AI ไว้ในโฟลเดอร์เดียว", "5:05"],
+ ["ตัดสินใจจากสถิติ ไม่ใช่ความรู้สึก", "15:14, 20:43"], ["คอมดับแล้วเปิดใหม่ เช็กบอทซ้อน", "13:52"], ["ตั้งจุดหยุดรายวัน (daily stop)", "21:00"], ["เลี่ยงวันข่าวแรง / วันจันทร์", "15:44, 23:25"]];
+LESSONS
   .forEach(([a, t]) => { const d = el("div", "lesson"); d.append(el("div", null, a), el("span", null, t)); document.getElementById("lessonList").appendChild(d); });
 
 // quality
@@ -359,6 +361,36 @@ DATA.OMITTED.forEach(([t, txt]) => { const li = el("li"); li.appendChild(tlink(t
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
+
+// export the deck in the browser, with the chart pictures saved on this device
+const dims = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok([im.naturalWidth, im.naturalHeight]); im.onerror = no; im.src = src; });
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+document.getElementById("exportPpt").onclick = async () => {
+  const btn = document.getElementById("exportPpt"), msg = document.getElementById("exportMsg");
+  btn.disabled = true; msg.textContent = "กำลังสร้างไฟล์...";
+  try {
+    if (!window.PptxGenJS) await loadScript("https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js");
+    if (!window.buildDeck) await loadScript("export.js");
+    const images = [];
+    for (const [t, caption] of DATA.SLOTS) {
+      const d = imgGet(KEY + t); if (!d) continue;
+      const [w, h] = await dims(d); images.push({ t, caption, data: d, w, h });
+    }
+    const pres = window.buildDeck(window.PptxGenJS, { DATA, PF, LESSONS, images });
+    const blob = await pres.write({ outputType: "blob" });
+    const name = "claude-trade-30-days-summary.pptx";
+    const file = new File([blob], name, { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); }
+      catch (e) { if (e.name !== "AbortError") throw e; }
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    msg.textContent = "สร้างไฟล์แล้ว มีรูปที่ใส่ไว้ " + images.length + " รูป";
+  } catch (e) { msg.textContent = "สร้างไฟล์ไม่สำเร็จ ลองเชื่อมเน็ตแล้วกดใหม่อีกครั้ง"; }
+  btn.disabled = false;
+};
 </script>
 </body>
 </html>
