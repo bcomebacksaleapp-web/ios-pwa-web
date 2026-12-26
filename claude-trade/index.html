@@ -20,6 +20,7 @@
     --red: #C0392B; --red-bg: #FBECEA; --green: #2E8B57; --green-bg: #E8F4EE; --line: #E1E4EA;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { scroll-behavior: smooth; }
   body { margin: 0; font-family: -apple-system, "Sukhumvit Set", "Thonburi", "Leelawadee UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; -webkit-text-size-adjust: 100%; }
   a { color: inherit; }
@@ -107,6 +108,48 @@
     <div class="btns"><button class="btn ghost" id="mascotDel" hidden>ลบรูป</button></div>
     <p class="hint">ใส่รูปอะไรก็ได้ของคุณเองเป็นมาสคอต รูปจะขยับเอง แตะอีกทีให้กระโดด รูปเก็บไว้ในเครื่องนี้เท่านั้น</p>
     <input type="file" accept="image/*" id="mascotFile" hidden>
+  </div>
+</header>
+<main>
+  <nav class="chips" id="chips"></nav>
+
+  <section id="overview">
+    <div class="stats">
+      <div class="stat"><b>200 → 348.69</b><span>ดอลลาร์ ทุน → ยอดล่าสุด</span></div>
+      <div class="stat"><b style="color:var(--green)">+148.69</b><span>ดอลลาร์ (≈ 4,900 บาท)</span></div>
+      <div class="stat"><b style="color:var(--red)">~3,600</b><span>บาท/เดือน ค่า Claude แพ็ก Max</span></div>
+    </div>
+    <div class="facts">
+      <div><b>ตลาด:</b> ทองคำ บน MT4 (ตลาดปิดเสาร์-อาทิตย์)</div>
+      <div><b>เครื่องมือ:</b> Custom GPT → Claude Code เขียนบอท (EA) และ AI คอยแก้บอทเอง</div>
+      <div><b>ระบบสุดท้าย:</b> เข้าไม้ด้วย RSI บน M15 + ไม้แก้แบบ Martingale + SL 55 → 110 ดอลลาร์</div>
+      <div><b>ระยะเวลา:</b> พอร์ต USD รันจริง 8 ก.ย. – 16 ต.ค. (ก่อนหน้านั้นทดลองกับพอร์ต Demo/Cent)</div>
+    </div>
+  </section>
+
+  <h2 id="timeline">Timeline: ทำอะไร → ติดปัญหา → แก้ยังไง</h2>
+  <div id="phases"></div>
+
+  <h2 id="charts">ภาพกราฟจากคลิป</h2>
+  <p class="credit" style="margin-top:-6px">แตะ ▶ เพื่อเปิดคลิปตรงเวลา แคปหน้าจอ แล้วกด "ใส่รูป" รูปเก็บไว้ในเครื่องนี้เท่านั้น (ไม่อัปโหลดไปไหน)</p>
+  <div class="slots" id="slots"></div>
+  <p class="credit">ภาพกราฟเป็นของช่อง Relick</p>
+
+  <h2 id="table">ปัญหาหลัก → วิธีแก้</h2>
+  <table>
+    <thead><tr><th>เวลา</th><th>ปัญหา</th><th>วิธีแก้</th></tr></thead>
+    <tbody id="pf"></tbody>
+  </table>
+
+  <h2 id="lessons">บทเรียนที่เอาไปใช้ได้</h2>
+  <div class="lessons" id="lessonList"></div>
+  <div class="warn"><b>ข้อควรระวัง:</b> ผู้ทำคลิปย้ำว่าไม่ใช่คำแนะนำการลงทุน (0:08) • ระบบแก้ไม้แบบ Martingale เพิ่ม lot ตอนผิดทาง จึงเสียหนักเมื่อกราฟวิ่งทางเดียว (เช่น 20:10) • เป็นผลของพอร์ตเดียว ราว 6 สัปดาห์</div>
+
+  <h2 id="quality">ความครบและคุณภาพของสรุปนี้</h2>
+  <div class="q-cards" id="qcards"></div>
+  <div class="facts">
+    <div><b>เวลาในคลิป:</b> ตรวจเทียบ transcript ทีละข้อ ใช้เวลาเริ่มของบรรทัดคำบรรยาย จึงคลาดได้ไม่เกิน ~8 วินาที</div>
+    <div><b>ข้อจำกัด:</b> ไม่เห็นภาพในคลิป (กราฟ/หน้าจอ) และ transcript อัตโนมัติมีคำผิด เช่น "Charge" (น่าจะเป็น CHoCH)</div>
   </div>
   <details><summary>ประเด็นที่ตัดออก</summary><ul id="omitted"></ul></details>
 
