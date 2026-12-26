@@ -102,6 +102,10 @@ header{display:flex;align-items:center;gap:8px;height:38px;flex:none}
 #hist .h .i{font-size:16px;word-break:break-all;color:var(--mute)}
 #hist .h .o{font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
 #hist .h:last-child .i{color:var(--ink)}
+.u{font-size:.58em;font-weight:700;margin-left:6px;color:var(--mute)}
+.rec{font:600 12.5px/1.35 "IBM Plex Sans Thai","Schibsted Grotesk",sans-serif;color:var(--mute);margin-top:2px}
+.rec b{color:var(--ink);font-family:"Schibsted Grotesk",sans-serif}
+.line .rec{font-size:12px}
 .line{font-size:21px;padding:6px 12px 10px;word-break:break-all;min-height:44px;font-variant-numeric:tabular-nums;flex:none;border-top:1px dashed var(--lcdline)}
 .cur{display:inline-block;width:2px;height:1.1em;background:var(--ink);vertical-align:-.15em;margin:0 -1px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
@@ -242,6 +246,7 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √</li>
   <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,) · <b>แตะ A=… บนจอ</b> (หลังกด ตัวแปร) เพื่อแก้ค่าโดยตรง</li>
   <li>▲ ▼ เรียกสูตรเก่ามาแก้</li>
+  <li><b>จำสูตรอัตโนมัติ:</b> พิมพ์สูตรด้วยตัวแปร A–F เช่น <code>A×B²÷8</code> แอปจะบอกว่าเป็นสูตรอะไร (M = wL²/8) และใส่หน่วยท้ายคำตอบ เรียงตัวแปรสลับกันได้ ใช้ตัวอักษรไหนก็ได้ · หน่วยที่ใช้: งานคาน kN, m · ระยะแอ่นและหน้าตัด N, mm, MPa · ถ้าใส่เป็นตัน ผลจะเป็นตัน (t·m)</li>
  </ul>
  <b>หน้ากราฟ</b>
  <ul>
@@ -252,6 +257,8 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>V-Window</b> ตั้งช่วงแกน · <b>G↔T</b> สลับกราฟกับตาราง</li>
   <li>ปุ่มวงกลมสีมุมบน = สลับธีม <b>กราไฟต์</b> (ค่าเริ่มต้น สีแบบเครื่องคิดเลขจริง) / <b>มรกต</b></li>
  </ul>
+ <b>สูตรที่แอปจำได้</b>
+ <ul id="tplList"></ul>
  <button id="hClose">เข้าใจแล้ว</button>
 </div></div>
 
@@ -607,6 +614,91 @@ const Core = (() => {
   function intersections(f, g, a, b) { return roots(x => f(x) - g(x), a, b).map(x => ({ x, y: f(x) })); }
   function xcal(f, y, a, b) { return roots(x => f(x) - y, a, b); }
 
+
+  /* ---------- formula pattern recognition (monomials of variables A–F) ---------- */
+  // Each template: result symbol, formula text, Thai name, result unit, input units, coefficient, power of π, exponents.
+  const TPL = [
+    { out: 'M', f: 'wL²/8', th: 'โมเมนต์สูงสุด คานช่วงเดียว น้ำหนักแผ่', u: 'kN·m', ins: { w: 'kN/m', L: 'm' }, c: 1 / 8, e: { w: 1, L: 2 } },
+    { out: 'M', f: 'wL²/12', th: 'โมเมนต์ที่ปลายยึดแน่น น้ำหนักแผ่', u: 'kN·m', ins: { w: 'kN/m', L: 'm' }, c: 1 / 12, e: { w: 1, L: 2 } },
+    { out: 'M', f: 'wL²/2', th: 'โมเมนต์ที่โคน คานยื่น น้ำหนักแผ่', u: 'kN·m', ins: { w: 'kN/m', L: 'm' }, c: 1 / 2, e: { w: 1, L: 2 } },
+    { out: 'M', f: 'wL²/10', th: 'โมเมนต์โดยประมาณ คานต่อเนื่อง', u: 'kN·m', ins: { w: 'kN/m', L: 'm' }, c: 1 / 10, e: { w: 1, L: 2 } },
+    { out: 'V', f: 'wL/2', th: 'แรงเฉือน/แรงปฏิกิริยา คานช่วงเดียว น้ำหนักแผ่', u: 'kN', ins: { w: 'kN/m', L: 'm' }, c: 1 / 2, e: { w: 1, L: 1 } },
+    { out: 'M', f: 'PL/4', th: 'โมเมนต์สูงสุด คานช่วงเดียว แรงจุดกลางคาน', u: 'kN·m', ins: { P: 'kN', L: 'm' }, c: 1 / 4, e: { P: 1, L: 1 } },
+    { out: 'M', f: 'PL/8', th: 'โมเมนต์ คานปลายยึดแน่น แรงจุดกลางคาน', u: 'kN·m', ins: { P: 'kN', L: 'm' }, c: 1 / 8, e: { P: 1, L: 1 } },
+    { out: 'M', f: 'PL', th: 'โมเมนต์ที่โคน คานยื่น แรงจุดที่ปลาย', u: 'kN·m', ins: { P: 'kN', L: 'm' }, c: 1, e: { P: 1, L: 1 } },
+    { out: 'A', f: 'b·h', th: 'พื้นที่สี่เหลี่ยม', u: 'm²', ins: { b: 'm', h: 'm' }, c: 1, e: { b: 1, h: 1 } },
+    { out: 'V', f: 'b·h·L', th: 'ปริมาตร (ฐานราก คาน คอนกรีต)', u: 'm³', ins: { b: 'm', h: 'm', L: 'm' }, c: 1, e: { b: 1, h: 1, L: 1 } },
+    { out: 'δ', f: '5wL⁴/384EI', th: 'ระยะแอ่นสูงสุด คานช่วงเดียว น้ำหนักแผ่', u: 'mm', ins: { w: 'N/mm', L: 'mm', E: 'MPa', I: 'mm⁴' }, c: 5 / 384, e: { w: 1, L: 4, E: -1, I: -1 } },
+    { out: 'δ', f: 'PL³/48EI', th: 'ระยะแอ่นสูงสุด คานช่วงเดียว แรงจุดกลางคาน', u: 'mm', ins: { P: 'N', L: 'mm', E: 'MPa', I: 'mm⁴' }, c: 1 / 48, e: { P: 1, L: 3, E: -1, I: -1 } },
+    { out: 'δ', f: 'wL⁴/8EI', th: 'ระยะแอ่นที่ปลาย คานยื่น น้ำหนักแผ่', u: 'mm', ins: { w: 'N/mm', L: 'mm', E: 'MPa', I: 'mm⁴' }, c: 1 / 8, e: { w: 1, L: 4, E: -1, I: -1 } },
+    { out: 'δ', f: 'PL³/3EI', th: 'ระยะแอ่นที่ปลาย คานยื่น แรงจุดที่ปลาย', u: 'mm', ins: { P: 'N', L: 'mm', E: 'MPa', I: 'mm⁴' }, c: 1 / 3, e: { P: 1, L: 3, E: -1, I: -1 } },
+    { out: 'P', f: 'π²EI/L²', th: 'แรงโก่งเดาะออยเลอร์ (L = ความยาวประสิทธิผล KL)', u: 'N', ins: { E: 'MPa', I: 'mm⁴', L: 'mm' }, c: 1, pi: 2, e: { E: 1, I: 1, L: -2 } },
+    { out: 'P', f: 'π²EI/(KL)²', th: 'แรงโก่งเดาะออยเลอร์', u: 'N', ins: { E: 'MPa', I: 'mm⁴', K: '–', L: 'mm' }, c: 1, pi: 2, e: { E: 1, I: 1, K: -2, L: -2 } },
+    { out: 'I', f: 'bh³/12', th: 'โมเมนต์ความเฉื่อย หน้าตัดสี่เหลี่ยม', u: 'mm⁴', ins: { b: 'mm', h: 'mm' }, c: 1 / 12, e: { b: 1, h: 3 } },
+    { out: 'S', f: 'bh²/6', th: 'โมดูลัสหน้าตัด สี่เหลี่ยม', u: 'mm³', ins: { b: 'mm', h: 'mm' }, c: 1 / 6, e: { b: 1, h: 2 } },
+    { out: 'A', f: 'πd²/4', th: 'พื้นที่หน้าตัดวงกลม', u: 'mm²', ins: { d: 'mm' }, c: 1 / 4, pi: 1, e: { d: 2 } },
+    { out: 'V', f: 'πd²h/4', th: 'ปริมาตรทรงกระบอก (เสากลม เสาเข็ม)', u: 'm³', ins: { d: 'm', h: 'm' }, c: 1 / 4, pi: 1, e: { d: 2, h: 1 } },
+    { out: 'W', f: 'd²/162', th: 'น้ำหนักเหล็กเส้นต่อเมตร', u: 'kg/m', ins: { d: 'mm' }, c: 1 / 162, e: { d: 2 } }
+  ];
+  function monomial(src) {
+    let t; try { t = tokenize(src); } catch (e) { return null; }
+    let i = 0;
+    const at = k => t[i] && t[i].k === k;
+    const mul = (a, b, s = 1) => { const v = { ...a.v }; for (const k in b.v) v[k] = (v[k] || 0) + s * b.v[k]; return { c: s > 0 ? a.c * b.c : a.c / b.c, pi: a.pi + s * b.pi, v }; };
+    const powm = (a, n) => { const v = {}; for (const k in a.v) v[k] = a.v[k] * n; return { c: Math.pow(a.c, n), pi: a.pi * n, v }; };
+    function product() {
+      let a = factor(); if (!a) return null;
+      for (;;) {
+        if (at('*') || at('/')) { const div = t[i++].k === '/'; const b = factor(); if (!b) return null; a = mul(a, b, div ? -1 : 1); }
+        else if (t[i] && (t[i].k === 'num' || t[i].k === 'id' || t[i].k === '(')) { const b = factor(); if (!b) return null; a = mul(a, b); }
+        else return a;
+      }
+    }
+    function factor() {
+      const tk = t[i++]; if (!tk) return null;
+      let a;
+      if (tk.k === 'num') a = { c: tk.v, pi: 0, v: {} };
+      else if (tk.k === 'id' && tk.v === 'pi') a = { c: 1, pi: 1, v: {} };
+      else if (tk.k === 'id' && 'ABCDEF'.includes(tk.v) && tk.v.length === 1) a = { c: 1, pi: 0, v: { [tk.v]: 1 } };
+      else if (tk.k === '(') { a = product(); if (!a || !at(')')) return null; i++; }
+      else return null;
+      for (;;) {
+        if (at('sq')) { i++; a = powm(a, 2); }
+        else if (at('cube')) { i++; a = powm(a, 3); }
+        else if (at('inv')) { i++; a = powm(a, -1); }
+        else if (at('^')) {
+          i++; let paren = false, neg = 1;
+          if (at('(')) { paren = true; i++; }
+          if (at('-')) { neg = -1; i++; }
+          if (!at('num') || !Number.isInteger(t[i].v)) return null;
+          const n = neg * t[i++].v;
+          if (paren) { if (!at(')')) return null; i++; }
+          a = powm(a, n);
+        } else return a;
+      }
+    }
+    const m = product();
+    if (!m || i < t.length) return null;
+    for (const k in m.v) if (m.v[k] === 0) delete m.v[k];
+    return m;
+  }
+  function permutations(arr) { if (arr.length <= 1) return [arr]; const out = []; arr.forEach((x, j) => permutations([...arr.slice(0, j), ...arr.slice(j + 1)]).forEach(p => out.push([x, ...p]))); return out; }
+  function recognize(src) {
+    const m = monomial(src); if (!m) return [];
+    const letters = Object.keys(m.v); if (!letters.length) return [];
+    const hits = [];
+    for (const tp of TPL) {
+      const syms = Object.keys(tp.e);
+      if (syms.length !== letters.length || (tp.pi || 0) !== m.pi) continue;
+      if (Math.abs(m.c - tp.c) > 1e-9 * Math.abs(tp.c)) continue;
+      const perm = permutations(syms).find(p => p.every((sy, j) => tp.e[sy] === m.v[letters[j]]));
+      if (!perm) continue;
+      const map = {}; letters.forEach((L, j) => { map[L] = perm[j]; });
+      hits.push({ tp, map });
+    }
+    return hits;
+  }
+
   /* ---------- output formatting ---------- */
   function clean(v) { const r = Number(v.toPrecision(12)); return Object.is(r, -0) ? 0 : r; }
   function fmt(v, digits = 10) {
@@ -655,7 +747,7 @@ const Core = (() => {
     return null;
   }
 
-  return { S, CalcError, tokenize, compile, evaluate, integrate, derivative, roots, extrema, intersections, xcal, fmt, frac, exactForm, clean, sample };
+  return { S, CalcError, TPL, monomial, recognize, tokenize, compile, evaluate, integrate, derivative, roots, extrema, intersections, xcal, fmt, frac, exactForm, clean, sample };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -1017,12 +1109,23 @@ function render() {
   if (v === 'table') renderTable();
   if (v === 'graph') { renderGraphUI(); drawGraph(); }
 }
+function recInfo(src) {
+  // which known formula a typed pattern is, and its unit
+  const hits = C.recognize(src); if (!hits.length) return null;
+  if (hits.length === 1) {
+    const { tp, map } = hits[0];
+    const vars = Object.entries(map).map(([L, sy]) => `${L}=${sy}${tp.ins[sy] && tp.ins[sy] !== '–' ? ' (' + tp.ins[sy] + ')' : ''}`).join(', ');
+    return { unit: tp.u, html: `<b>${esc(tp.out)} = ${esc(tp.f)}</b> · ${esc(tp.th)} · ${esc(vars)}` };
+  }
+  return { unit: null, html: hits.map(h => `<b>${esc(h.tp.out)} = ${esc(h.tp.f)}</b> ${esc(h.tp.th)} (${esc(h.tp.u)})`).join(' หรือ ') };
+}
 function renderRun() {
   $('hist').innerHTML = st.hist.map(h => {
-    const ex = h.x && C.exactForm(h.v);
-    return `<div class="h"><div class="i">${esc(h.i)}</div><div class="o">${numHTML(ex || C.fmt(h.v))}</div></div>`;
+    const ex = h.x && C.exactForm(h.v), r = recInfo(h.i);
+    return `<div class="h"><div class="i">${esc(h.i)}</div><div class="o">${numHTML(ex || C.fmt(h.v))}${r && r.unit ? `<span class="u">${esc(r.unit)}</span>` : ''}</div>${r ? `<div class="rec">${r.html}</div>` : ''}</div>`;
   }).join('') || '<div class="h"><div class="i" style="font-family:\'IBM Plex Sans Thai\',sans-serif">พิมพ์สูตรแล้วกด EXE</div></div>';
-  $('runLine').innerHTML = runErr ? `<span class="err">${runErr}</span> <span style="font-size:14px;color:var(--mute)">· ${esc(ed.text.slice(0, 40))}</span>` : lineHTML(ed.text, ed.cur);
+  const lr = !runErr && ed.text && recInfo(ed.text);
+  $('runLine').innerHTML = runErr ? `<span class="err">${runErr}</span> <span style="font-size:14px;color:var(--mute)">· ${esc(ed.text.slice(0, 40))}</span>` : lineHTML(ed.text, ed.cur) + (lr ? `<div class="rec">ตรงกับสูตร ${lr.html}</div>` : '');
 }
 function scrollHist() { const h = $('hist'); h.scrollTop = h.scrollHeight; }
 function renderList() {
@@ -1300,6 +1403,7 @@ $('skin').onclick = () => { const cur = document.documentElement.dataset.skin ||
 { let sk = null; try { sk = localStorage.getItem(KEY + '-skin'); } catch (e) {} applySkin(sk || 'graphite'); }
 
 /* ---------- help ---------- */
+$('tplList').innerHTML = C.TPL.map(t => `<li><b>${esc(t.out)} = ${esc(t.f)}</b> ${esc(t.th)} → ${esc(t.u)}</li>`).join('');
 $('help').onclick = () => $('helpbox').classList.add('on');
 $('hClose').onclick = () => $('helpbox').classList.remove('on');
 $('helpbox').addEventListener('click', e => { if (e.target.id === 'helpbox') $('helpbox').classList.remove('on'); });
