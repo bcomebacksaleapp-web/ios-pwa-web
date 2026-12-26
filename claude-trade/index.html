@@ -370,7 +370,7 @@ document.getElementById("exportPpt").onclick = async () => {
   btn.disabled = true; msg.textContent = "กำลังสร้างไฟล์...";
   try {
     if (!window.PptxGenJS) await loadScript("https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js");
-    if (!window.buildDeck) await loadScript("export.js");
+    if (!window.buildDeck) await loadScript("export.js?v=10");
     const images = [];
     for (const [t, caption] of DATA.SLOTS) {
       const d = imgGet(KEY + t); if (!d) continue;
@@ -387,7 +387,7 @@ document.getElementById("exportPpt").onclick = async () => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     }
-    msg.textContent = "สร้างไฟล์แล้ว มีรูปที่ใส่ไว้ " + images.length + " รูป";
+    msg.textContent = "สร้างไฟล์แล้ว (รุ่น " + (window.buildDeck.version || "?") + ") มีรูปที่ใส่ไว้ " + images.length + " รูป";
   } catch (e) { msg.textContent = "สร้างไฟล์ไม่สำเร็จ ลองเชื่อมเน็ตแล้วกดใหม่อีกครั้ง"; }
   btn.disabled = false;
 };

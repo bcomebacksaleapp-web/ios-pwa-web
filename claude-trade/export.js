@@ -144,10 +144,12 @@
         { text: "• ข้อจำกัด: ", options: { bold: true } }, { text: 'ไม่เห็นภาพในคลิป และ transcript อัตโนมัติมีคำผิด เช่น "Charge" (น่าจะเป็น CHoCH)', options: { breakLine: true } },
         { text: "• ภาพในสไลด์: ", options: { bold: true } }, { text: images.length + " ภาพที่คุณใส่ในหน้าเว็บ" }],
         { x: 0.45, y: 2.85, w: 9.1, h: 2.1, fontFace: FONT, fontSize: 13, color: C.ink, paraSpaceAfter: 6, valign: "top", margin: 0 });
+      s.addText("ไฟล์รุ่น " + buildDeck.version, { x: 0.45, y: 5.25, w: 3, h: 0.25, fontFace: FONT, fontSize: 9, color: C.muted, margin: 0 });
     }
     return pres;
   }
 
+  buildDeck.version = 10;
   root.buildDeck = buildDeck;
   if (typeof module !== "undefined") module.exports = buildDeck;
 })(typeof window !== "undefined" ? window : globalThis);
