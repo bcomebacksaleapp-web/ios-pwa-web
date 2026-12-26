@@ -131,7 +131,7 @@
   <div id="phases"></div>
 
   <h2 id="charts">ภาพกราฟจากคลิป</h2>
-  <p class="credit" style="margin-top:-6px">แตะ ▶ เพื่อเปิดคลิปตรงเวลา แคปหน้าจอ แล้วกด "ใส่รูป" รูปเก็บไว้ในเครื่องนี้เท่านั้น (ไม่อัปโหลดไปไหน)</p>
+  <p class="credit" style="margin-top:-6px">แตะ ▶ เพื่อเปิดคลิปตรงเวลา แคปหน้าจอ แล้วกด "ใส่รูป" รูปเก็บไว้ในเครื่องนี้ ปิดแล้วเปิดใหม่ก็ยังอยู่ (ไม่อัปโหลดไปไหน)</p>
   <div class="slots" id="slots"></div>
   <p class="credit">ภาพกราฟเป็นของช่อง Relick</p>
 
@@ -208,6 +208,25 @@ function shrink(file) {
     r.onerror = rej; r.readAsDataURL(file);
   });
 }
+
+// image cache: IndexedDB (bigger, lasts), falls back to localStorage; old localStorage images are moved over
+const IMG = {}, REFRESH = [], store = { db: null };
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("claude-trade-cache", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function tx(mode, fn) { if (!store.db) return Promise.reject(new Error("no db")); return new Promise((res, rej) => { const t = store.db.transaction("img", mode); const q = fn(t.objectStore("img")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); }
+const imgGet = k => IMG[k] || null;
+async function imgSet(k, v) { IMG[k] = v; try { await tx("readwrite", st => st.put(v, k)); try { localStorage.removeItem(k); } catch (e) {} } catch (e) { localStorage.setItem(k, v); } }
+async function imgDel(k) { delete IMG[k]; try { await tx("readwrite", st => st.delete(k)); } catch (e) {} try { localStorage.removeItem(k); } catch (e) {} }
+(async () => {
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(KEY)) IMG[k] = localStorage.getItem(k); } } catch (e) {}
+  try {
+    store.db = await idb();
+    const keys = await tx("readonly", st => st.getAllKeys()), vals = await tx("readonly", st => st.getAll());
+    keys.forEach((k, i) => { IMG[k] = vals[i]; });
+    for (const k of Object.keys(IMG)) if (!keys.includes(k)) { await tx("readwrite", st => st.put(IMG[k], k)); try { localStorage.removeItem(k); } catch (e) {} }
+  } catch (e) {}
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  REFRESH.forEach(f => f());
+})();
 const slots = document.getElementById("slots");
 DATA.SLOTS.forEach(([t, caption]) => {
   const box = el("div", "slot");
@@ -219,7 +238,7 @@ DATA.SLOTS.forEach(([t, caption]) => {
   const add = el("button", "btn ghost", "＋ ใส่รูป");
   const del = el("button", "btn danger", "ลบรูป");
   function show() {
-    const d = localStorage.getItem(KEY + t);
+    const d = imgGet(KEY + t);
     frame.textContent = "";
     frame.classList.toggle("has", !!d);
     if (d) { const im = el("img"); im.src = d; im.alt = caption; frame.appendChild(im); del.hidden = false; add.textContent = "เปลี่ยนรูป"; }
@@ -228,22 +247,22 @@ DATA.SLOTS.forEach(([t, caption]) => {
   add.onclick = () => input.click();
   input.onchange = async () => {
     const f = input.files[0]; if (!f) return;
-    try { localStorage.setItem(KEY + t, await shrink(f)); }
+    try { await imgSet(KEY + t, await shrink(f)); }
     catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
     input.value = ""; show();
   };
-  del.onclick = () => { localStorage.removeItem(KEY + t); show(); };
+  del.onclick = async () => { await imgDel(KEY + t); show(); };
   btns.append(open, add, del, input);
   box.append(frame, p, btns);
   slots.appendChild(box);
-  show();
+  show(); REFRESH.push(show);
 });
 
 
 // mascot (image from this device, animated with CSS)
 {
   const K = KEY + "mascot", box = document.getElementById("mbox"), file = document.getElementById("mascotFile"), del = document.getElementById("mascotDel");
-  const get = () => { try { return localStorage.getItem(K); } catch (e) { return null; } };
+  const get = () => imgGet(K);
   function show() {
     const d = get();
     box.classList.toggle("has", !!d); del.hidden = !d; box.textContent = "";
@@ -258,11 +277,11 @@ DATA.SLOTS.forEach(([t, caption]) => {
   box.oncontextmenu = e => { e.preventDefault(); file.click(); };
   file.onchange = async () => {
     const f = file.files[0]; if (!f) return;
-    try { localStorage.setItem(K, await shrink(f)); } catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
+    try { await imgSet(K, await shrink(f)); } catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
     file.value = ""; show();
   };
-  del.onclick = () => { try { localStorage.removeItem(K); } catch (e) {} show(); };
-  show();
+  del.onclick = async () => { await imgDel(K); show(); };
+  show(); REFRESH.push(show);
 }
 
 // problem -> fix
