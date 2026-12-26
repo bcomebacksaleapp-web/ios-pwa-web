@@ -98,7 +98,14 @@ header{display:flex;align-items:center;gap:8px;height:38px;flex:none}
 .view.on{display:flex}
 /* run */
 #hist{flex:1;overflow-y:auto;padding:4px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
-#hist .h{display:flex;flex-direction:column}
+#hist .h{display:flex;flex-direction:column;border-radius:10px;padding:2px 4px;margin:0 -4px;-webkit-touch-callout:none;cursor:pointer}
+#hist .h.press{background:var(--lcdline)}
+#hmenu{position:absolute;left:8px;right:8px;bottom:8px;background:var(--body);color:var(--uiink);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:3}
+#hmenu.on{display:flex}
+#hmenu p{margin:0 2px 2px;font-size:14px;font-weight:700;word-break:break-all}
+#hmenu .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#hmenu button{min-height:44px;border-radius:10px;background:var(--key);color:var(--keyink);font:600 14px "IBM Plex Sans Thai","Schibsted Grotesk",sans-serif;padding:4px 6px}
+#hmenu button.pri{background:var(--exebg);color:var(--exeink)}
 #hist .h .i{font-size:16px;word-break:break-all;color:var(--mute)}
 #hist .h .o{font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
 #hist .h:last-child .i{color:var(--ink)}
@@ -208,7 +215,11 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
 
  <section id="screen" aria-live="polite">
   <div id="bar"><span class="pill" id="pMode">RUN</span><span class="pill" id="pAng">RAD</span><span class="pill" id="pSh" hidden>SHIFT</span><span class="pill al" id="pAl" hidden>ALPHA</span><span id="hint"></span></div>
-  <div class="view" id="vRun"><div id="hist"></div><div class="line" id="runLine"></div></div>
+  <div class="view" id="vRun"><div id="hist"></div><div class="line" id="runLine"></div>
+   <div id="hmenu" role="dialog" aria-label="เมนูสูตร"><p id="hmTitle"></p><div class="g">
+    <button class="pri" data-hm="recalc">คิดใหม่ด้วยค่าล่าสุด</button><button data-hm="edit">แก้ไขสูตร</button>
+    <button data-hm="copyf">คัดลอกสูตร</button><button data-hm="copya">คัดลอกคำตอบ</button>
+    <button data-hm="del">ลบรายการนี้</button><button data-hm="close">ปิด</button></div></div></div>
   <div class="view" id="vList"><div id="flist"></div></div>
   <div class="view" id="vGraph"><div id="gwrap"><canvas id="cv"></canvas><div id="glabel"></div><div id="ginfo"></div>
    <div id="chooser"><p id="chTitle"></p><div class="opts" id="chOpts"></div></div></div></div>
@@ -245,7 +256,7 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>∫dx</b>: <code>∫(สูตร, ล่าง, บน)</code> · <b>d/dx</b>: <code>d/dx(สูตร, x)</code></li>
   <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √</li>
   <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,) · <b>แตะ A=… บนจอ</b> (หลังกด ตัวแปร) เพื่อแก้ค่าโดยตรง</li>
-  <li>▲ ▼ เรียกสูตรเก่ามาแก้</li>
+  <li>▲ ▼ เรียกสูตรเก่ามาแก้ · <b>แตะสูตรในประวัติ</b> = คิดใหม่ด้วยค่าตัวแปรล่าสุด · <b>กดค้าง</b> = เมนูคัดลอกสูตร/คำตอบ แก้ไข หรือลบ</li>
   <li><b>จำสูตรอัตโนมัติ (50 สูตร):</b> พิมพ์สูตรด้วยตัวแปร A–F เช่น <code>A×B²÷8</code> แอปจะบอกว่าเป็นสูตรอะไร (M = wL²/8) และใส่หน่วยท้ายคำตอบ เรียงตัวแปรสลับกันได้ ใช้ตัวอักษรไหนก็ได้ · หน่วยที่ใช้: งานคาน kN, m · ระยะแอ่นและหน้าตัด N, mm, MPa · ถ้าใส่เป็นตัน ผลจะเป็นตัน (t·m)</li>
  </ul>
  <b>หน้ากราฟ</b>
@@ -1016,6 +1027,7 @@ function fixCur(dir) { // jump over multi-char tokens like "sin(" so the cursor 
   }
 }
 function exitKey() {
+  if ($('hmenu').classList.contains('on')) { closeHM(); return; }
   if (pr) { pr = null; setEd(''); render(); return; }
   if (pick) { pick = null; render(); return; }
   if (menu) { const wasVars = menu === 'vars'; menu = null; softPage = 0; render(); if (wasVars) hint('', 0); return; }
@@ -1164,12 +1176,65 @@ function recInfo(src) {
   return { unit: null, html: hits.map(h => `<b>${esc(h.tp.out)} = ${esc(h.tp.f)}</b> ${esc(h.tp.th)} (${esc(h.tp.u)})`).join(' หรือ ') };
 }
 function renderRun() {
-  $('hist').innerHTML = st.hist.map(h => {
+  $('hist').innerHTML = st.hist.map((h, j) => {
     const ex = h.x && C.exactForm(h.v), r = recInfo(h.i);
-    return `<div class="h"><div class="i">${esc(h.i)}</div><div class="o">${numHTML(ex || C.fmt(h.v))}${r && r.unit ? `<span class="u">${esc(r.unit)}</span>` : ''}</div>${r ? `<div class="rec">${r.html}</div>` : ''}</div>`;
+    return `<div class="h" data-h="${j}"><div class="i">${esc(h.i)}</div><div class="o">${numHTML(ex || C.fmt(h.v))}${r && r.unit ? `<span class="u">${esc(r.unit)}</span>` : ''}</div>${r ? `<div class="rec">${r.html}</div>` : ''}</div>`;
   }).join('') || '<div class="h"><div class="i" style="font-family:\'IBM Plex Sans Thai\',sans-serif">พิมพ์สูตรแล้วกด EXE</div></div>';
   const lr = !runErr && ed.text && recInfo(ed.text);
   $('runLine').innerHTML = runErr ? `<span class="err">${runErr}</span> <span style="font-size:14px;color:var(--mute)">· ${esc(ed.text.slice(0, 40))}</span>` : lineHTML(ed.text, ed.cur) + (lr ? `<div class="rec">ตรงกับสูตร ${lr.html}</div>` : '');
+}
+/* ---------- history: tap = recalc with latest variables, long-press = menu ---------- */
+let hmIdx = -1;
+function recalc(j) {
+  const h = st.hist[j]; if (!h) return;
+  try {
+    const v = C.evaluate(h.i);
+    st.hist.push({ i: h.i, v, x: false }); if (st.hist.length > 60) st.hist.shift();
+    hint('คิดใหม่ด้วยค่าตัวแปรล่าสุด', 2000);
+  } catch (e) { hint(e.kind === 'Math' ? 'Math ERROR' : 'Syntax ERROR'); }
+  save(); render(); scrollHist();
+}
+function openHM(j) {
+  hmIdx = j; const h = st.hist[j]; if (!h) return;
+  $('hmTitle').textContent = h.i + ' = ' + C.fmt(h.v).replace('ᴇ', '×10^');
+  $('hmenu').classList.add('on');
+}
+function closeHM() { hmIdx = -1; $('hmenu').classList.remove('on'); }
+function copyText(t, label) {
+  const done = () => hint('คัดลอก' + label + 'แล้ว', 2000);
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+      if (ok) return done();
+    } catch (e) {}
+    hint('เครื่องนี้ไม่ยอมให้คัดลอก จึงใส่ลงช่องพิมพ์ให้แทน', 3500); setEd(ed.text + t); render();
+  };
+  try { navigator.clipboard.writeText(t).then(done, fallback); } catch (e) { fallback(); }
+}
+$('hmenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-hm]'); if (!b) return;
+  const h = st.hist[hmIdx], a = b.dataset.hm, j = hmIdx; closeHM();
+  if (!h || a === 'close') return;
+  if (a === 'recalc') recalc(j);
+  if (a === 'edit') { runErr = null; setEd(h.i); render(); }
+  if (a === 'copyf') copyText(h.i, 'สูตร');
+  if (a === 'copya') copyText(String(C.clean(h.v)), 'คำตอบ');
+  if (a === 'del') { st.hist.splice(j, 1); save(); render(); }
+});
+{
+  let tm = null, sx = 0, sy = 0, el = null, long = false;
+  const hist = $('hist');
+  const cancel = () => { clearTimeout(tm); tm = null; if (el) el.classList.remove('press'); el = null; };
+  hist.addEventListener('pointerdown', e => {
+    const it = e.target.closest('[data-h]'); if (!it || $('hmenu').classList.contains('on')) return;
+    el = it; long = false; sx = e.clientX; sy = e.clientY; it.classList.add('press');
+    tm = setTimeout(() => { long = true; const j = +it.dataset.h; cancel(); openHM(j); }, 500);
+  });
+  hist.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  hist.addEventListener('pointerup', () => { if (tm && el) { const j = +el.dataset.h; cancel(); if (!long) recalc(j); } });
+  hist.addEventListener('pointercancel', cancel);
+  hist.addEventListener('contextmenu', e => { e.preventDefault(); const it = e.target.closest('[data-h]'); if (it) { cancel(); openHM(+it.dataset.h); } });
 }
 function scrollHist() { const h = $('hist'); h.scrollTop = h.scrollHeight; }
 function renderList() {
