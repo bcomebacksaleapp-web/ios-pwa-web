@@ -105,8 +105,8 @@
   <small>สรุปจากคำบรรยาย (transcript) ของคลิปเท่านั้น ไม่ได้เห็นภาพในคลิป • ไม่ใช่คำแนะนำการลงทุน • แตะเวลาสีทองเพื่อเปิดคลิปตรงจุดนั้น</small>
   <div class="mascot">
     <div class="mbox" id="mbox" role="button" aria-label="มาสคอต">แตะเพื่อ<br>ใส่รูปมาสคอต</div>
-    <div class="btns"><button class="btn ghost" id="mascotDel" hidden>ลบรูป</button></div>
-    <p class="hint">ใส่รูปอะไรก็ได้ของคุณเองเป็นมาสคอต รูปจะขยับเอง แตะอีกทีให้กระโดด รูปเก็บไว้ในเครื่องนี้เท่านั้น</p>
+    <div class="btns"><button class="btn gold" id="mascotCut" hidden>✂ ตัดพื้นหลัง</button><button class="btn ghost" id="mascotUndo" hidden>คืนรูปเดิม</button><button class="btn ghost" id="mascotDel" hidden>ลบรูป</button></div>
+    <p class="hint">ใส่รูปอะไรก็ได้ของคุณเองเป็นมาสคอต รูปจะขยับเอง แตะอีกทีให้กระโดด กด "ตัดพื้นหลัง" ได้ถ้าพื้นหลังเป็นสีเรียบ รูปเก็บไว้ในเครื่องนี้เท่านั้น</p>
     <input type="file" accept="image/*" id="mascotFile" hidden>
   </div>
 </header>
@@ -261,13 +261,51 @@ DATA.SLOTS.forEach(([t, caption]) => {
 
 // mascot (image from this device, animated with CSS)
 {
-  const K = KEY + "mascot", box = document.getElementById("mbox"), file = document.getElementById("mascotFile"), del = document.getElementById("mascotDel");
+  const K = KEY + "mascot", KO = K + "-orig", box = document.getElementById("mbox"), file = document.getElementById("mascotFile");
+  const del = document.getElementById("mascotDel"), cut = document.getElementById("mascotCut"), undo = document.getElementById("mascotUndo");
   const get = () => imgGet(K);
   function show() {
     const d = get();
-    box.classList.toggle("has", !!d); del.hidden = !d; box.textContent = "";
+    box.classList.toggle("has", !!d); del.hidden = !d; cut.hidden = !d; undo.hidden = !imgGet(KO); box.textContent = "";
     if (d) { const im = document.createElement("img"); im.src = d; im.alt = "มาสคอต"; box.appendChild(im); }
     else box.innerHTML = "แตะเพื่อ<br>ใส่รูปมาสคอต";
+  }
+  // remove a plain background: flood-fill from the edges over colours close to the corner colours
+  function cutBg(src, tol) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, 900 / Math.max(img.width, img.height));
+        const w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+        const im = g.getImageData(0, 0, w, h), px = im.data;
+        const refs = [0, w - 1, (h - 1) * w, h * w - 1].map(i => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]);
+        const dist = i => Math.min(...refs.map(r => Math.abs(px[i * 4] - r[0]) + Math.abs(px[i * 4 + 1] - r[1]) + Math.abs(px[i * 4 + 2] - r[2])));
+        const seen = new Uint8Array(w * h), q = [];
+        const push = i => { if (!seen[i] && dist(i) <= tol) { seen[i] = 1; q.push(i); } };
+        for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+        while (q.length) {
+          const i = q.pop(), x = i % w;
+          if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < w * (h - 1)) push(i + w);
+        }
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let i = 0; i < w * h; i++) {
+          if (seen[i]) { px[i * 4 + 3] = 0; continue; }
+          const x = i % w, y = (i / w) | 0;
+          const edge = (x > 0 && seen[i - 1]) || (x < w - 1 && seen[i + 1]) || (i >= w && seen[i - w]) || (i < w * (h - 1) && seen[i + w]);
+          if (edge && dist(i) <= tol * 1.8) px[i * 4 + 3] = 140;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        if (x1 < 0) return rej(new Error("empty"));
+        g.putImageData(im, 0, 0);
+        const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        res(o.toDataURL("image/png"));
+      };
+      img.onerror = rej; img.src = src;
+    });
   }
   box.onclick = () => {
     if (!get()) return file.click();
@@ -277,10 +315,18 @@ DATA.SLOTS.forEach(([t, caption]) => {
   box.oncontextmenu = e => { e.preventDefault(); file.click(); };
   file.onchange = async () => {
     const f = file.files[0]; if (!f) return;
-    try { await imgSet(K, await shrink(f)); } catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
+    try { await imgDel(KO); await imgSet(K, await shrink(f)); } catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
     file.value = ""; show();
   };
-  del.onclick = async () => { await imgDel(K); show(); };
+  cut.onclick = async () => {
+    const orig = imgGet(KO) || get(); if (!orig) return;
+    cut.disabled = true; cut.textContent = "กำลังตัด...";
+    try { const out = await cutBg(orig, 60); if (!imgGet(KO)) await imgSet(KO, orig); await imgSet(K, out); }
+    catch (e) { alert("ตัดพื้นหลังไม่ได้ รูปนี้อาจไม่มีพื้นหลังสีเรียบ"); }
+    cut.disabled = false; cut.textContent = "✂ ตัดพื้นหลัง"; show();
+  };
+  undo.onclick = async () => { const o = imgGet(KO); if (o) { await imgSet(K, o); await imgDel(KO); } show(); };
+  del.onclick = async () => { await imgDel(K); await imgDel(KO); show(); };
   show(); REFRESH.push(show);
 }
 
