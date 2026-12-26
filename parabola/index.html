@@ -256,7 +256,7 @@ body.shift .k[data-s] .s{background:var(--shift);color:var(--body);border-radius
   <li><b>∫dx</b>: <code>∫(สูตร, ล่าง, บน)</code> · <b>d/dx</b>: <code>d/dx(สูตร, x)</code></li>
   <li><b>S⇔D</b> สลับผลเป็นเศษส่วน / π / √</li>
   <li><b>เก็บตัวแปร:</b> พิมพ์ค่า เช่น <code>4</code> → กด <b>ตัวแปร</b> → แตะ <b>→A</b> · ใช้ในสูตร: กด <b>ALPHA</b> แล้ว <b>7</b> = A (8=B, 9=C, 4=D, 5=E, 6=F) · หรือพิมพ์ <code>4→A</code> เอง (→ = SHIFT + ,) · <b>แตะ A=… บนจอ</b> (หลังกด ตัวแปร) เพื่อแก้ค่าโดยตรง</li>
-  <li>▲ ▼ เรียกสูตรเก่ามาแก้ · <b>แตะสูตรในประวัติ</b> = คิดใหม่ด้วยค่าตัวแปรล่าสุด · <b>กดค้าง</b> = เมนูคัดลอกสูตร/คำตอบ แก้ไข หรือลบ</li>
+  <li>▲ ▼ เรียกสูตรเก่ามาแก้ · <b>แตะสูตรในประวัติ</b> = คิดใหม่ด้วยค่าตัวแปรล่าสุด · <b>กดค้าง</b> = เมนูคัดลอกสูตร/คำตอบ แก้ไข หรือลบ (แตะที่ว่างเพื่อปิดเมนู)</li>
   <li><b>จำสูตรอัตโนมัติ (50 สูตร):</b> พิมพ์สูตรด้วยตัวแปร A–F เช่น <code>A×B²÷8</code> แอปจะบอกว่าเป็นสูตรอะไร (M = wL²/8) และใส่หน่วยท้ายคำตอบ เรียงตัวแปรสลับกันได้ ใช้ตัวอักษรไหนก็ได้ · หน่วยที่ใช้: งานคาน kN, m · ระยะแอ่นและหน้าตัด N, mm, MPa · ถ้าใส่เป็นตัน ผลจะเป็นตัน (t·m)</li>
  </ul>
  <b>หน้ากราฟ</b>
@@ -1200,6 +1200,12 @@ function openHM(j) {
   $('hmenu').classList.add('on');
 }
 function closeHM() { hmIdx = -1; $('hmenu').classList.remove('on'); }
+// tap anywhere outside the menu closes it (the tap does nothing else on the history)
+document.addEventListener('pointerdown', e => {
+  if (!$('hmenu').classList.contains('on') || e.target.closest('#hmenu')) return;
+  closeHM();
+  if (e.target.closest('#screen')) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 function copyText(t, label) {
   const done = () => hint('คัดลอก' + label + 'แล้ว', 2000);
   const fallback = () => {
