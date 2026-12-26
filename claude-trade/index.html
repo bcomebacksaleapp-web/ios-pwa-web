@@ -52,6 +52,21 @@
   .problem, .risk { background: var(--red-bg); } .problem h4, .risk h4 { color: var(--red); }
   .fix { background: var(--green-bg); } .fix h4 { color: var(--green); }
   .result { background: var(--gold-bg); } .result h4 { color: var(--gold); }
+
+  .mascot { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .dobby { width: 96px; height: 96px; border-radius: 50%; border: 2px dashed #6B7385; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: #AEB4C2; overflow: hidden; cursor: pointer; flex: 0 0 auto; background: #262B38; touch-action: manipulation; }
+  .dobby.has { border: 0; background: none; border-radius: 0; overflow: visible; width: 110px; height: auto; }
+  .dobby img { width: 100%; height: auto; display: block; transform-origin: 50% 90%; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+  .dobby.jump img { animation: jump .6s ease-out; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+  @keyframes jump { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-26px) scale(1.08) rotate(-8deg); } 60% { transform: translateY(0) scale(.95, 1.05); } 100% { transform: translateY(0) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .dobby img, .dobby.jump img { animation: none; } }
+  .dobby { position: relative; }
+  .sock { position: absolute; right: -14px; bottom: 6px; width: 40px; height: auto; transform-origin: 50% 8%; animation: swing 1.6s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+  @keyframes swing { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+  @media (prefers-reduced-motion: reduce) { .sock { animation: none; } }
+  .mascot .btn { font-size: 13px; padding: 8px 12px; }
+  .mascot .hint { font-size: 12px; color: #AEB4C2; width: 100%; margin: 0; }
   .slots { display: grid; grid-template-columns: 1fr; gap: 12px; }
   @media (min-width: 620px) { .slots { grid-template-columns: 1fr 1fr; } }
   .slot { background: var(--card); border-radius: 16px; padding: 12px; }
@@ -91,6 +106,16 @@
   <h1>ให้ Claude เทรดแทน 30 วัน ได้กำไรไหม?</h1>
   <p>สรุปคลิป "I Let Claude Trade for Me for 30 Days" ช่อง Relick (19 ธ.ค. 2026, ยาว ~25 นาที)</p>
   <small>สรุปจากคำบรรยาย (transcript) ของคลิปเท่านั้น ไม่ได้เห็นภาพในคลิป • ไม่ใช่คำแนะนำการลงทุน • แตะเวลาสีทองเพื่อเปิดคลิปตรงจุดนั้น</small>
+  <div class="mascot">
+    <div class="dobby" id="dobby" role="button" aria-label="Dobby">แตะเพื่อ<br>ใส่รูป Dobby</div>
+    <div class="btns">
+      <a class="btn gold" id="dobbyClip1" target="_blank" rel="noopener">▶ Dobby ตัวแรก 0:57</a>
+      <a class="btn gold" id="dobbyClip2" target="_blank" rel="noopener">▶ Dobby ตัวใหม่ 23:33</a>
+      <button class="btn ghost" id="dobbyDel" hidden>ลบรูป</button>
+    </div>
+    <p class="hint">แคปรูป Dobby จากคลิป (ครอปให้เหลือแต่ตัว) แล้วแตะวงกลมเพื่อใส่ ตัวละครจะขยับเองพร้อมถือถุงเท้า แตะอีกทีให้กระโดด • ภาพเป็นของช่อง Relick</p>
+    <input type="file" accept="image/*" id="dobbyFile" hidden>
+  </div>
 </header>
 <main>
   <nav class="chips" id="chips"></nav>
@@ -220,6 +245,35 @@ DATA.SLOTS.forEach(([t, caption]) => {
   slots.appendChild(box);
   show();
 });
+
+
+// Dobby mascot (image from this device, animated with CSS)
+{
+  const SOCK = '<svg class="sock" viewBox="0 0 40 56" aria-hidden="true"><path d="M12 2h16v26c0 6 2 8 7 12 4 3 4 10-1 13-4 2-9 1-13-2l-9-7c-4-3-5-6-5-10V2z" fill="#F4F1EA" stroke="#5B6170" stroke-width="2" stroke-linejoin="round"/><rect x="12" y="2" width="16" height="6" fill="#C0392B"/><rect x="12" y="12" width="16" height="3" fill="#C0392B"/><rect x="12" y="18" width="16" height="3" fill="#C0392B"/><path d="M27 45c3 1 6 0 8-2" fill="none" stroke="#5B6170" stroke-width="2" stroke-linecap="round"/></svg>';
+  const K = KEY + "dobby", box = document.getElementById("dobby"), file = document.getElementById("dobbyFile"), del = document.getElementById("dobbyDel");
+  document.getElementById("dobbyClip1").href = VID + "?t=" + sec("0:57");
+  document.getElementById("dobbyClip2").href = VID + "?t=" + sec("23:33");
+  const get = () => { try { return localStorage.getItem(K); } catch (e) { return null; } };
+  function show() {
+    const d = get();
+    box.classList.toggle("has", !!d); del.hidden = !d; box.textContent = "";
+    if (d) { const im = document.createElement("img"); im.src = d; im.alt = "Dobby"; box.appendChild(im); box.insertAdjacentHTML("beforeend", SOCK); }
+    else box.innerHTML = "แตะเพื่อ<br>ใส่รูป Dobby";
+  }
+  box.onclick = () => {
+    if (!get()) return file.click();
+    box.classList.remove("jump"); void box.offsetWidth; box.classList.add("jump");
+    setTimeout(() => box.classList.remove("jump"), 650);
+  };
+  box.oncontextmenu = e => { e.preventDefault(); file.click(); };
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    try { localStorage.setItem(K, await shrink(f)); } catch (e) { alert("เก็บรูปไม่ได้ อาจเพราะพื้นที่ในเบราว์เซอร์เต็ม"); }
+    file.value = ""; show();
+  };
+  del.onclick = () => { try { localStorage.removeItem(K); } catch (e) {} show(); };
+  show();
+}
 
 // problem -> fix
 const PF = [
