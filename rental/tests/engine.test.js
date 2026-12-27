@@ -274,3 +274,34 @@ test('Office printer: monthly rental + per-page charges, estimate then meter rea
   assert.equal(closed.forecast.pages.amount, 3500 * 0.5 + 500 * 3);
   assert.equal(closed.forecast.rental, 9000 + 2000);  // 90-day minimum still billed + early termination fee
 });
+
+test('Selling price ↔ cost with factor 0.70 (BOQ road job)', () => {
+  assert.equal(E.sellToCost(10200), 7140);
+  assert.equal(E.sellToCost(6600), 4620);
+  assert.equal(E.sellToCost(15000), 10500);
+  assert.equal(E.costToSell(7140), 10200);
+  assert.equal(E.costToSell(4620), 6600);
+  assert.equal(E.costToSell(10500), 15000);
+  assert.equal(E.costToSell(7100), 10200);           // 10,142.86 → rounded up to the hundred
+  assert.equal(E.sellToCost(10000, 1 / 1.3), 7692.31); // markup-on-cost alternative
+  // the user's rule: round the back-calculated cost to its leading digit (7,140 → 7,000)
+  assert.equal(E.costFromSell(10200), 7000);
+  assert.equal(E.costFromSell(6600), 4000);
+  assert.equal(E.costFromSell(15000), 10000);
+  assert.equal(E.costFromSell(6600, 0.7, 'nearest'), 5000);
+  assert.equal(E.costFromSell(10200, 0.7, 'none'), 7140);
+  assert.equal(E.roundCost(950), 900);
+});
+
+test('Road package: backhoe 1 day + dump truck 1 day + backhoe transport 2 trips → plans at cost', () => {
+  const [bh, dt] = E.buildPackage(E.DEFAULT_PACKAGES[0], { site: 'ถนน A', start: '2027-01-04', workDaysPerWeek: 7 });
+  assert.equal(bh.equipType, 'Small Backhoe'); assert.equal(bh.rate, 7000);
+  assert.equal(bh.mob, 5000); assert.equal(bh.demob, 5000);   // transport 15,000 × 0.70 = 10,500 → 10,000, 2 trips
+  assert.equal(dt.equipType, 'Dump Truck'); assert.equal(dt.rate, 4000); assert.equal(dt.mob, 0);
+  const total = E.costsOf(bh, SET).planned.total + E.costsOf(dt, SET).planned.total;
+  assert.equal(total, 21000);
+  const raw = E.buildPackage(E.DEFAULT_PACKAGES[0], { start: '2027-01-04', workDaysPerWeek: 7, round: 'none' });
+  assert.equal(E.costsOf(raw[0], SET).planned.total + E.costsOf(raw[1], SET).planned.total, 22260); // unrounded = 31,800 × 0.70
+  const two = E.buildPackage(E.DEFAULT_PACKAGES[0], { start: '2027-01-04', days: 2, workDaysPerWeek: 7 });
+  assert.equal(E.costsOf(two[0], SET).planned.total, 2 * 7000 + 10000);
+});

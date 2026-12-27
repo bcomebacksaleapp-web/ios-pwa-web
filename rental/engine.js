@@ -24,11 +24,13 @@
   const round2 = x => Math.round(x * 100) / 100;
 
   /* ---------- equipment & billing catalogues ---------- */
+  const E_EQUIP = [];
   const EQUIPMENT = [
     'Hydraulic Pile Machine', 'Generator 80 kW', 'Mobile Crane 25 Ton', 'Mobile Crane 35 Ton',
     'Small Backhoe', 'Large Backhoe', 'Japanese Scaffolding', 'Forklift', 'Boom Lift', 'Scissor Lift',
-    'Container 20 ft', 'Container 40 ft', 'Office Printer (Ricoh)', 'Custom Equipment',
+    'Dump Truck', 'Container 20 ft', 'Container 40 ft', 'Office Printer (Ricoh)', 'Custom Equipment',
   ];
+  E_EQUIP.push(...EQUIPMENT);
   const BILLING = {
     calendar: 'Calendar Day — คิดทุกวันที่อยู่ในสัญญา',
     usage: 'Actual Usage Day — คิดเฉพาะวันที่ใช้งานจริง',
@@ -37,6 +39,69 @@
   };
   const STATUSES = ['Working', 'Idle', 'Breakdown', 'Standby'];
   const DAYS_PER_MONTH = 30;
+
+  /* ---------- selling price ↔ cost ----------
+   * Selling prices in a BOQ already include the company margin and are rounded up.
+   * cost = selling × factor (default 0.70 = 30% margin on the selling price)
+   * selling = cost ÷ factor, rounded UP to the nearest 100 (only hundreds / thousands / ten-thousands digits)
+   * A 30% markup on cost instead would be factor 1/1.30 ≈ 0.77.
+   */
+  const DEFAULT_COST_FACTOR = 0.70;
+  const factorOf = f => (num(f) > 0 && num(f) <= 1 ? num(f) : DEFAULT_COST_FACTOR);
+  const sellToCost = (price, factor) => round2(num(price) * factorOf(factor));
+  const costToSell = (cost, factor) => { const x = num(cost) / factorOf(factor); return Math.ceil(round2(x) / 100) * 100; };
+  /** Round a back-calculated cost to its leading digit: 'down' 7,140→7,000 · 4,620→4,000 · 10,500→10,000; 'nearest' 4,620→5,000; 'none' keeps it */
+  function roundCost(x, mode) {
+    const v = num(x); if (!v || mode === 'none') return round2(v);
+    const place = Math.pow(10, Math.floor(Math.log10(Math.abs(v))));
+    return (mode === 'nearest' ? Math.round(v / place) : Math.floor(v / place + 1e-9)) * place;
+  }
+  /** Selling price → cost used for planning: × factor, then rounded (default round down to the leading digit) */
+  const costFromSell = (price, factor, mode) => roundCost(sellToCost(price, factor), mode || 'down');
+  const MONEY_FIELDS = ['rate', 'hourlyRate', 'lumpSum', 'extRate', 'mob', 'demob', 'earlyReturnFee'];
+
+  /* ---------- packages: a bundle of equipment lines created as plans in one go ---------- */
+  const DEFAULT_PACKAGES = [{
+    id: 'pkg-road', name: 'งานถนน (แย็กพื้น + รถดั๊มพ์ + ขนส่ง)', priceMode: 'sell',
+    note: 'ราคาตาม BOQ (ราคาขายรวมกำไร): Backhoe breaking 10,200/วัน · Dump truck 6,600/วัน · Transportation 15,000/lot (ขน Backhoe ไป-กลับ 2 เที่ยว)',
+    lines: [
+      { kind: 'equip', equip: 'Small Backhoe', label: 'Backhoe breaking', qty: 1, unit: 'DAY', price: 10200 },
+      { kind: 'equip', equip: 'Dump Truck', label: 'Dump truck', qty: 1, unit: 'DAY', price: 6600 },
+      { kind: 'transport', label: 'Transportation ขน Backhoe ไป-กลับ', qty: 1, unit: 'LOT', price: 15000, trips: 2, attachTo: 0 },
+    ],
+  }];
+  /**
+   * Turn a package into rental plans. opts = { site, start, factor, priceMode ('sell'|'cost'), days (override qty of day lines), supplierId }
+   * Transport lines become mob/demob of the line they attach to (split evenly over its trips: 1st trip = mob, rest = demob).
+   */
+  function buildPackage(pkg, opts) {
+    const o = opts || {};
+    const mode = o.priceMode || pkg.priceMode || 'cost';
+    const toCost = v => (mode === 'sell' ? costFromSell(v, o.factor, o.round) : num(v));
+    const lines = pkg.lines || [];
+    const out = lines.map((l, i) => l.kind === 'transport' ? null : {
+      site: o.site || '', start: o.start, activity: (pkg.name || 'Package') + ' · ' + (l.label || l.equip),
+      equipType: E_EQUIP.includes(l.equip) ? l.equip : 'Custom Equipment', customEquip: E_EQUIP.includes(l.equip) ? '' : l.equip,
+      supplierId: o.supplierId || '', planMode: 'days', usageDays: num(o.days) > 0 ? num(o.days) : (num(l.qty) || 1),
+      workDaysPerWeek: o.workDaysPerWeek || 6, hoursPerDay: 8, units: 1, billing: 'usage', ratePer: 'day',
+      rate: toCost(l.price), mob: 0, demob: 0, earlyReturn: 'yes', breakdownCharged: 'yes', standbyCharged: 'no',
+      priceMode: mode, sell: mode === 'sell' ? { rate: num(l.price), mob: 0, demob: 0 } : null,
+      packageId: pkg.id, packageName: pkg.name, lineIndex: i, prodAuto: false,
+    });
+    lines.forEach(l => {
+      if (l.kind !== 'transport') return;
+      const target = out[num(l.attachTo)] || out.find(Boolean);
+      if (!target) return;
+      const total = num(l.price) * (num(l.qty) || 1), trips = Math.max(1, num(l.trips) || 2);
+      const perTripSell = total / trips;
+      const perTrip = round2(toCost(total) / trips);
+      target.mob = round2(target.mob + perTrip);
+      target.demob = round2(target.demob + perTrip * (trips - 1));
+      if (target.sell) { target.sell.mob += perTripSell; target.sell.demob += perTripSell * (trips - 1); }
+      target.transportNote = (l.label || 'Transportation') + ' ' + trips + ' เที่ยว';
+    });
+    return out.filter(Boolean);
+  }
   /** Daily rate; a monthly price (ratePer = 'month') is spread over 30 days */
   const dayRateOf = r => (r.ratePer === 'month' ? num(r.rate) / DAYS_PER_MONTH : num(r.rate));
   /** Per-page (click) charges for printers/copiers: meter readings when entered, otherwise the monthly estimate × months */
@@ -550,7 +615,8 @@
   }
 
   return {
-    EQUIPMENT, BILLING, STATUSES, equipName, dayRateOf, DAYS_PER_MONTH, pageCharge, DEFAULT_RATES, ratesFor, lookupRate, planRange,
+    EQUIPMENT, BILLING, STATUSES, equipName, dayRateOf, DAYS_PER_MONTH, pageCharge,
+    DEFAULT_COST_FACTOR, factorOf, sellToCost, costToSell, roundCost, costFromSell, MONEY_FIELDS, DEFAULT_PACKAGES, buildPackage, DEFAULT_RATES, ratesFor, lookupRate, planRange,
     isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
     makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
     planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,
