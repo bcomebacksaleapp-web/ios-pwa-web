@@ -1,0 +1,475 @@
+/* SiteLink · Equipment Rental Forecast & Optimization — calculation engine
+ * Pure functions, no DOM. Runs in the browser (window.RentalEngine) and in Node (require) for tests.
+ * Dates are 'YYYY-MM-DD' strings and all date math is done in UTC so time zones never shift a day.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.RentalEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- dates ---------- */
+  const DAY = 86400000;
+  const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const toMs = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const toStr = ms => new Date(ms).toISOString().slice(0, 10);
+  const addDays = (s, n) => toStr(toMs(s) + n * DAY);
+  const diffDays = (a, b) => Math.round((toMs(b) - toMs(a)) / DAY); // b - a
+  const calDays = (a, b) => diffDays(a, b) + 1;                     // inclusive
+  const dow = s => new Date(toMs(s)).getUTCDay();                   // 0 = Sunday
+  const maxD = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
+  const minD = (a, b) => (!a ? b : !b ? a : a < b ? a : b);
+  const num = v => (v === '' || v == null || isNaN(+v) ? 0 : +v);
+  const ceilQ = x => Math.ceil(x - 1e-9);
+  const round2 = x => Math.round(x * 100) / 100;
+
+  /* ---------- equipment & billing catalogues ---------- */
+  const EQUIPMENT = [
+    'Hydraulic Pile Machine', 'Generator 80 kW', 'Mobile Crane 25 Ton', 'Mobile Crane 35 Ton',
+    'Small Backhoe', 'Large Backhoe', 'Japanese Scaffolding', 'Forklift', 'Boom Lift', 'Scissor Lift',
+    'Custom Equipment',
+  ];
+  const BILLING = {
+    calendar: 'Calendar Day — คิดทุกวันที่อยู่ในสัญญา',
+    usage: 'Actual Usage Day — คิดเฉพาะวันที่ใช้งานจริง',
+    hourly: 'Hourly Rate — คิดตามชั่วโมง',
+    lump: 'Fixed Lump Sum — ราคาเหมา',
+  };
+  const STATUSES = ['Working', 'Idle', 'Breakdown', 'Standby'];
+  const equipName = r => (r.equipType === 'Custom Equipment' && r.customEquip ? r.customEquip : r.equipType || '');
+
+  /* ---------- working calendar ---------- */
+  function makeCal(r, settings) {
+    const s = settings || {};
+    const wdw = Math.min(7, Math.max(5, Math.round(num(r.workDaysPerWeek) || num(s.workDaysPerWeek) || 6)));
+    const off = new Set([...(s.holidays || []), ...(r.blockedDays || [])].filter(isDate));
+    return { wdw, off };
+  }
+  function isWorkDay(d, cal) {
+    const w = dow(d);
+    if (cal.wdw <= 6 && w === 0) return false; // Sunday off
+    if (cal.wdw <= 5 && w === 6) return false; // Saturday off
+    return !cal.off.has(d);
+  }
+  /** Date of the n-th working day counting from `start` (start counts if it is a working day). */
+  function addWorkDays(start, n, cal) {
+    if (!isDate(start)) return null;
+    if (n <= 0) return null;
+    let d = start, k = 0;
+    for (let i = 0; i < 5000; i++) {
+      if (isWorkDay(d, cal) && ++k === n) return d;
+      d = addDays(d, 1);
+    }
+    return null;
+  }
+  function countWorkDays(a, b, cal) {
+    if (!isDate(a) || !isDate(b) || b < a) return 0;
+    let n = 0;
+    for (let d = a; d <= b; d = addDays(d, 1)) if (isWorkDay(d, cal)) n++;
+    return n;
+  }
+  /** First working day strictly after d */
+  function nextWorkDay(d, cal) { return addWorkDays(addDays(d, 1), 1, cal); }
+
+  /* ---------- plan ---------- */
+  function planOf(r, settings) {
+    const cal = makeCal(r, settings);
+    const mode = r.planMode || 'qty';
+    let days = 0, finish = null;
+    if (mode === 'qty' && num(r.qty) > 0 && num(r.prodPerDay) > 0) {
+      days = ceilQ(num(r.qty) / num(r.prodPerDay));
+      finish = addWorkDays(r.start, days, cal);
+    } else if (mode === 'days' && num(r.usageDays) > 0) {
+      days = Math.round(num(r.usageDays));
+      finish = addWorkDays(r.start, days, cal);
+    } else if (isDate(r.plannedFinish)) {
+      finish = r.plannedFinish;
+      days = countWorkDays(r.start, finish, cal);
+    }
+    const hoursPerDay = num(r.hoursPerDay) || 8;
+    return { cal, mode, days, finish, hoursPerDay };
+  }
+
+  /* ---------- logs ---------- */
+  function sortedLogs(r) {
+    return (r.logs || []).filter(l => isDate(l.date) && !l.del).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+  function logStats(r) {
+    const logs = sortedLogs(r);
+    const st = { logs, completed: 0, working: 0, idle: 0, standby: 0, breakdown: 0, hours: 0, billHours: 0, last: null, lastQtyDay: null, first: null };
+    const minH = num(r.minHoursPerDay);
+    for (const l of logs) {
+      st.last = l.date; st.first = st.first || l.date;
+      const status = l.status || 'Working';
+      if (status === 'Working') {
+        st.working++;
+        st.completed += num(l.qty);
+        if (num(l.qty) > 0) st.lastQtyDay = l.date;
+        st.hours += num(l.hours);
+        st.billHours += Math.max(num(l.hours), minH);
+      } else if (status === 'Idle') st.idle++;
+      else if (status === 'Standby') st.standby++;
+      else if (status === 'Breakdown') st.breakdown++;
+    }
+    return st;
+  }
+
+  /* ---------- forecast ---------- */
+  /**
+   * forecastOf(r, settings, opts) → dynamic forecast from daily progress.
+   * opts.asOf: today (used only for the off-hire notice rule).
+   */
+  function forecastOf(r, settings, opts) {
+    const o = opts || {};
+    const p = planOf(r, settings);
+    const s = logStats(r);
+    const f = { plan: p, stats: s, started: s.logs.length > 0, done: false, warnings: [] };
+    f.plannedProd = num(r.prodPerDay);
+    f.actualProd = s.working > 0 ? s.completed / s.working : 0;
+
+    let remainingDays;
+    if (p.mode === 'qty') {
+      f.remainingQty = Math.max(0, num(r.qty) - s.completed);
+      const prod = f.actualProd > 0 ? f.actualProd : f.plannedProd;
+      if (f.started && f.actualProd <= 0) f.warnings.push('ยังไม่มีปริมาณงานจริง ใช้อัตราตามแผนพยากรณ์');
+      remainingDays = f.remainingQty > 0 ? (prod > 0 ? ceilQ(f.remainingQty / prod) : 0) : 0;
+      f.progress = num(r.qty) > 0 ? Math.min(1, s.completed / num(r.qty)) : 0;
+    } else {
+      f.remainingQty = null;
+      remainingDays = Math.max(0, p.days - s.working);
+      f.progress = p.days > 0 ? Math.min(1, s.working / p.days) : 0;
+    }
+    f.remainingDays = remainingDays;
+
+    if (!f.started) {
+      f.finish = p.finish;
+    } else if (remainingDays === 0 || r.workDone) {
+      f.done = true;
+      f.finish = s.lastQtyDay || s.last;
+    } else {
+      f.finish = addWorkDays(addDays(s.last, 1), remainingDays, p.cal);
+    }
+    f.totalWorkDays = s.working + remainingDays;
+
+    // Recommended off-hire = day the work is forecast to finish (or the actual return date once returned)
+    f.recOffHire = r.actualOffHire || f.finish;
+    const notice = num(r.noticeDays);
+    f.noticeBy = f.recOffHire && notice > 0 ? addDays(f.recOffHire, -notice) : null;
+    // Billing off-hire: cannot be earlier than notice-sent + notice period
+    let billOff = f.recOffHire;
+    if (!r.actualOffHire && notice > 0) {
+      if (isDate(r.noticeSent)) billOff = maxD(billOff, addDays(r.noticeSent, notice));
+      else if (isDate(o.asOf) && f.noticeBy && o.asOf > f.noticeBy) {
+        billOff = maxD(billOff, addDays(o.asOf, notice));
+        f.warnings.push('เลยกำหนดแจ้งคืนแล้ว ค่าเช่าจะนับถึงวันแจ้ง + ' + notice + ' วัน');
+      }
+    }
+    f.billOffHire = billOff;
+    const minDays = num(r.minDays);
+    f.minEnd = minDays > 0 && isDate(r.start) ? addDays(r.start, minDays - 1) : null;
+    if (f.minEnd && f.recOffHire && f.recOffHire < f.minEnd && (r.billing || 'calendar') === 'calendar')
+      f.warnings.push('คืนก่อน ' + f.minEnd + ' ยังจ่ายตามค่าเช่าขั้นต่ำ ' + minDays + ' วัน');
+    f.delayDays = p.finish && f.finish ? diffDays(p.finish, f.finish) : 0; // + late, - early
+    return f;
+  }
+
+  /* ---------- billing ---------- */
+  /**
+   * Rental charge (excluding transport) for one scenario.
+   * sc = { onHire, offHire, usageDays, billHours, breakdownDays, standbyDays, final, contractEnd, plannedDays }
+   */
+  function rentalCharge(r, sc) {
+    const model = r.billing || 'calendar';
+    const units = num(r.units) || 1;
+    const rate = num(r.rate);
+    const minDays = sc.final ? num(r.minDays) : 0;
+    const out = { model, billedDays: 0, billedHours: 0, amount: 0, minApplied: false, earlyFee: 0, extension: 0, lockedByContract: false };
+    const early = sc.final && sc.contractEnd && sc.offHire && sc.offHire < sc.contractEnd;
+    const noEarly = early && r.earlyReturn === 'no';
+
+    if (model === 'lump') {
+      const confirmed = !sc.baseline && r.lumpConfirmed != null && r.lumpConfirmed !== '';
+      out.amount = confirmed ? num(r.lumpConfirmed) : num(r.lumpSum);
+      out.confirmed = confirmed;
+      // Late finish beyond the contract end → extension at the daily rate (estimate until the supplier confirms)
+      if (sc.contractEnd && sc.offHire && sc.offHire > sc.contractEnd) {
+        const extDays = diffDays(sc.contractEnd, sc.offHire);
+        out.extension = extDays * (num(r.extRate) || rate) * units;
+        out.amount += out.extension;
+        out.extDays = extDays;
+      }
+      return out;
+    }
+    if (model === 'calendar') {
+      const off = noEarly ? sc.contractEnd : sc.offHire;
+      let d = sc.onHire && off && off >= sc.onHire ? calDays(sc.onHire, off) : 0;
+      if (r.breakdownCharged === 'no') d -= num(sc.breakdownDays);
+      if (d < minDays) { d = minDays; out.minApplied = true; }
+      out.billedDays = Math.max(0, d);
+      out.amount = out.billedDays * rate * units;
+    } else if (model === 'usage') {
+      let d = num(sc.usageDays) + (r.standbyCharged === 'yes' ? num(sc.standbyDays) : 0);
+      if (noEarly) d = Math.max(d, num(sc.plannedDays));
+      if (d < minDays) { d = minDays; out.minApplied = true; }
+      out.billedDays = d;
+      out.amount = d * rate * units;
+    } else if (model === 'hourly') {
+      let h = num(sc.billHours);
+      const minH = minDays * (num(r.minHoursPerDay) || num(r.hoursPerDay) || 8);
+      if (h < minH) { h = minH; out.minApplied = true; }
+      out.billedHours = h;
+      out.amount = h * num(r.hourlyRate) * units;
+    }
+    if (noEarly) out.lockedByContract = true;
+    if (early && !noEarly && num(r.earlyReturnFee) > 0) { out.earlyFee = num(r.earlyReturnFee); out.amount += out.earlyFee; }
+    return out;
+  }
+
+  /** Effective transport after accepted moves / backhauls. */
+  function transportOf(r, links) {
+    let mob = num(r.mob), demob = num(r.demob);
+    const notes = [];
+    for (const m of links || []) {
+      if (m.del || !m.accepted) continue;
+      if (m.kind === 'move' && m.to === r.id) { mob = num(m.moveCost) + num(m.gapCost); notes.push('ย้ายเครื่องเข้ามา'); }
+      if (m.kind === 'move' && m.from === r.id) { demob = 0; notes.push('ย้ายเครื่องออกไปไซต์ถัดไป'); }
+      if (m.kind === 'backhaul' && m.from === r.id) { demob = Math.max(0, demob - num(m.saving)); notes.push('ขนคืนรวมเที่ยว Backhaul'); }
+    }
+    return { mob, demob, notes };
+  }
+
+  /* ---------- costs ---------- */
+  function costsOf(r, settings, opts) {
+    const o = opts || {};
+    const f = forecastOf(r, settings, o);
+    const p = f.plan, s = f.stats;
+    const units = num(r.units) || 1;
+    const tr = transportOf(r, o.links);
+
+    // 1) Planned (baseline, original transport)
+    const plannedRent = rentalCharge(r, {
+      onHire: r.start, offHire: p.finish, usageDays: p.days, billHours: p.days * Math.max(p.hoursPerDay, num(r.minHoursPerDay)),
+      final: true, contractEnd: p.finish, plannedDays: p.days, baseline: true,
+    });
+    const planned = { rental: plannedRent.amount, transport: num(r.mob) + num(r.demob), detail: plannedRent };
+    planned.total = planned.rental + planned.transport;
+
+    // 2) Actual to date (no minimums; return trip only once returned)
+    const returned = isDate(r.actualOffHire);
+    const toDateOff = returned ? r.actualOffHire : s.last;
+    const actRent = f.started || returned ? rentalCharge(r, {
+      onHire: r.start, offHire: toDateOff, usageDays: s.working, billHours: s.billHours,
+      breakdownDays: s.breakdown, standbyDays: s.standby, final: returned, contractEnd: p.finish, plannedDays: p.days,
+    }) : { amount: 0 };
+    const actual = { rental: f.started || returned ? actRent.amount : 0, transport: (f.started || returned ? tr.mob : 0) + (returned ? tr.demob : 0), detail: actRent };
+    if (r.billing === 'lump' && !returned) actual.rental = 0; // lump paid at the end; not accrued here
+    actual.total = actual.rental + actual.transport;
+
+    // 3) Forecast final
+    const avgH = s.working > 0 ? s.hours / s.working : p.hoursPerDay;
+    const fcRent = rentalCharge(r, {
+      onHire: r.start, offHire: f.billOffHire, usageDays: s.working + f.remainingDays,
+      billHours: s.billHours + f.remainingDays * Math.max(avgH, num(r.minHoursPerDay)),
+      breakdownDays: s.breakdown, standbyDays: s.standby, final: true, contractEnd: p.finish, plannedDays: p.days,
+    });
+    const forecast = { rental: fcRent.amount, transport: tr.mob + tr.demob, detail: fcRent };
+    forecast.total = forecast.rental + forecast.transport;
+
+    // 4) Supplier-confirmed final (only when entered)
+    const confirmed = r.confirmedTotal != null && r.confirmedTotal !== '' ? num(r.confirmedTotal) : null;
+    const basis = confirmed != null ? 'confirmed' : 'forecast';
+    const finalTotal = confirmed != null ? confirmed : forecast.total;
+
+    // Idle cost: days on hire paid for but not working
+    const dayRate = num(r.rate) * units;
+    let idleCost = 0;
+    const model = r.billing || 'calendar';
+    if (model === 'calendar') idleCost = (s.idle + s.standby + (r.breakdownCharged === 'no' ? 0 : s.breakdown)) * dayRate;
+    else if (model === 'usage' && r.standbyCharged === 'yes') idleCost = s.standby * dayRate;
+    else if (model === 'hourly') idleCost = (s.billHours - s.hours) * num(r.hourlyRate) * units; // minimum-hour top-ups
+
+    const rentDiff = planned.rental - forecast.rental;
+    const earlySaving = rentDiff > 0 ? rentDiff : 0;       // already net of any early-return fee
+    const extensionCost = rentDiff < 0 ? -rentDiff : 0;
+    const transportDiff = planned.transport - forecast.transport;
+    const net = planned.total - finalTotal;
+    const budget = num(r.budget) > 0 ? num(r.budget) : planned.total;
+
+    return {
+      forecastInfo: f, planned, actual, forecast, confirmed, basis, finalTotal, budget,
+      idleCost, earlySaving, extensionCost, transportDiff, transportNotes: tr.notes,
+      netSaving: net, savingPct: planned.total > 0 ? round2((net / planned.total) * 100) : 0,
+      utilization: f.started ? s.working / Math.max(1, s.working + s.idle + s.standby + s.breakdown) : null,
+      idleDays: s.idle + s.standby + s.breakdown,
+      lumpNote: model === 'lump' && confirmed == null && r.lumpConfirmed == null && f.delayDays < 0
+        ? 'งานเสร็จเร็วแต่ราคาเหมาไม่ลดอัตโนมัติ จนกว่า Supplier ยืนยันราคาใหม่' : null,
+      status: statusOf(f, finalTotal, budget),
+    };
+  }
+
+  /** green = ahead of plan, blue = on plan, orange = finish later than plan, red = cost over budget */
+  function statusOf(f, total, budget) {
+    if (budget > 0 && total > budget + 0.5) return 'red';
+    if (f.delayDays > 0) return 'orange';
+    if (f.delayDays < 0) return 'green';
+    return 'blue';
+  }
+
+  /* ---------- resource sharing & backhaul ---------- */
+  function windowOf(r, settings, opts) {
+    const f = forecastOf(r, settings, opts);
+    return { id: r.id, start: r.start, end: f.recOffHire || f.finish, f };
+  }
+  const sameEquip = (a, b) => equipName(a).trim().toLowerCase() === equipName(b).trim().toLowerCase();
+
+  /**
+   * Find move / share / backhaul opportunities. Each transport leg (a rental's demob or mob) is used
+   * at most once across the chosen set, so savings are never double counted.
+   */
+  function opportunities(rentals, settings, opts) {
+    const st = settings || {};
+    const o = opts || {};
+    const links = (o.links || []).filter(m => !m.del && m.accepted);
+    const usedLeg = new Set();
+    for (const m of links) { usedLeg.add(m.from + ':demob'); usedLeg.add(m.to + ':mob'); }
+    const live = rentals.filter(r => !r.del && isDate(r.start));
+    const W = new Map(live.map(r => [r.id, windowOf(r, st, o)]));
+    const maxGap = num(st.maxGapDays) || 14;
+    const share = (num(st.backhaulShare) || 50) / 100;
+    const win = num(st.backhaulWindow) || 2;
+    const reloc = st.relocation || {};
+    const list = [];
+
+    for (const a of live) for (const b of live) {
+      if (a.id === b.id || !sameEquip(a, b)) continue;
+      if ((a.site || '') === (b.site || '')) continue;
+      const wa = W.get(a.id), wb = W.get(b.id);
+      if (!wa.end || !wb.start) continue;
+      if (sortedLogs(b).length) continue;           // B already running → cannot receive
+      const gap = diffDays(wa.end, wb.start) - 1;    // idle days between A's off-hire and B's start
+      if (gap < 0 || gap > maxGap) continue;
+      const key = (a.site || '') + '→' + (b.site || '');
+      const moveCost = reloc[key] != null ? num(reloc[key]) : Math.max(num(a.demob), num(b.mob));
+      const unitsA = num(a.units) || 1;
+      const gapCost = (a.billing || 'calendar') === 'calendar' ? gap * num(a.rate) * unitsA : 0;
+      const returnRehire = num(a.demob) + num(b.mob);
+      // If B would otherwise rent at a different rate, keeping A's unit changes B's rental cost too
+      const pb = planOf(b, st);
+      const rateDiff = (b.billing || 'calendar') === (a.billing || 'calendar') && (b.billing || 'calendar') !== 'lump'
+        ? (num(b.rate) - num(a.rate)) * (num(b.units) || 1) * (b.billing === 'usage' ? pb.days : (pb.finish ? calDays(b.start, pb.finish) : 0)) : 0;
+      const saving = returnRehire - (moveCost + gapCost) + rateDiff;
+      if (saving <= 0) continue;
+      list.push({
+        kind: 'move', from: a.id, to: b.id, gap, moveCost, gapCost, returnRehire, rateDiff, saving,
+        estimated: reloc[key] == null, sameSupplier: (a.supplierId || '') === (b.supplierId || ''),
+        legs: [a.id + ':demob', b.id + ':mob'],
+        label: equipName(a) + ': ' + (a.site || '-') + ' → ' + (b.site || '-'),
+      });
+    }
+    // Backhaul: the truck bringing B also takes A back (same supplier, dates within the window)
+    for (const a of live) for (const b of live) {
+      if (a.id === b.id) continue;
+      if (!a.supplierId || a.supplierId !== b.supplierId) continue;
+      const wa = W.get(a.id), wb = W.get(b.id);
+      if (!wa.end || !wb.start || isDate(a.actualOffHire) || sortedLogs(b).length) continue;
+      if (Math.abs(diffDays(wa.end, wb.start)) > win) continue;
+      const saving = Math.round(Math.min(num(a.demob), num(b.mob)) * share);
+      if (saving <= 0) continue;
+      list.push({
+        kind: 'backhaul', from: a.id, to: b.id, saving, estimated: true,
+        legs: [a.id + ':demob', b.id + ':mob'],
+        label: 'Backhaul: คืน ' + equipName(a) + ' (' + (a.site || '-') + ') + ส่ง ' + equipName(b) + ' (' + (b.site || '-') + ')',
+      });
+    }
+    list.sort((x, y) => y.saving - x.saving);
+    let total = 0;
+    for (const op of list) {
+      if (op.legs.some(l => usedLeg.has(l))) { op.conflict = true; continue; }
+      op.legs.forEach(l => usedLeg.add(l));
+      op.chosen = true; total += op.saving;
+    }
+    return { list, total };
+  }
+
+  /** Double booking: one physical unit (unitTag) in two overlapping rentals, or a move whose windows overlap. */
+  function conflicts(rentals, settings, opts) {
+    const st = settings || {}, o = opts || {};
+    const live = rentals.filter(r => !r.del && isDate(r.start));
+    const W = new Map(live.map(r => [r.id, windowOf(r, st, o)]));
+    const out = [];
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j];
+      const ta = (a.unitTag || '').trim().toLowerCase(), tb = (b.unitTag || '').trim().toLowerCase();
+      if (!ta || ta !== tb) continue;
+      const wa = W.get(a.id), wb = W.get(b.id);
+      if (wa.end && wb.end && wa.start <= wb.end && wb.start <= wa.end)
+        out.push({ a: a.id, b: b.id, tag: a.unitTag, msg: 'เครื่อง ' + a.unitTag + ' ถูกจองซ้อนช่วงเวลา' });
+    }
+    for (const m of (o.links || [])) {
+      if (m.del || !m.accepted || m.kind !== 'move') continue;
+      const wa = W.get(m.from), wb = W.get(m.to);
+      if (wa && wb && wa.end && wb.start <= wa.end)
+        out.push({ a: m.from, b: m.to, msg: 'ย้ายเครื่องไม่ทัน: ไซต์เดิมยังใช้งานถึง ' + wa.end + ' แต่ไซต์ใหม่เริ่ม ' + wb.start });
+    }
+    const seenTo = {}, seenFrom = {};
+    for (const m of (o.links || [])) {
+      if (m.del || !m.accepted) continue;
+      if (seenTo[m.to]) out.push({ a: seenTo[m.to], b: m.to, msg: 'มีการรับเครื่องเข้าไซต์เดียวกันซ้ำ' });
+      if (seenFrom[m.from]) out.push({ a: m.from, b: seenFrom[m.from], msg: 'เครื่องเดียวถูกส่งไป 2 ไซต์' });
+      seenTo[m.to] = m.from; seenFrom[m.from] = m.to;
+    }
+    return out;
+  }
+
+  /* ---------- portfolio ---------- */
+  function portfolio(rentals, settings, opts) {
+    const rows = rentals.filter(r => !r.del).map(r => ({ r, c: costsOf(r, settings, opts) }));
+    const sum = k => rows.reduce((a, x) => a + k(x.c), 0);
+    const planned = sum(c => c.planned.total), final = sum(c => c.finalTotal);
+    return {
+      rows, planned, actual: sum(c => c.actual.total), forecast: sum(c => c.forecast.total), final,
+      idleCost: sum(c => c.idleCost), net: planned - final,
+      pct: planned > 0 ? round2(((planned - final) / planned) * 100) : 0,
+      idleDays: sum(c => c.idleDays),
+    };
+  }
+
+  /* ---------- CSV ---------- */
+  function toCSV(rows, cols) {
+    const q = v => {
+      const s = v == null ? '' : Array.isArray(v) ? v.join(';') : String(v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return [cols.join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\r\n');
+  }
+  function parseCSV(text) {
+    const t = String(text || '').replace(/^\uFEFF/, '');
+    const rows = []; let row = [], cell = '', i = 0, inQ = false;
+    while (i < t.length) {
+      const ch = t[i];
+      if (inQ) {
+        if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+        else cell += ch;
+      } else if (ch === '"') inQ = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && t[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += ch;
+      i++;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    const nonEmpty = rows.filter(r => r.some(c => c !== ''));
+    if (!nonEmpty.length) return [];
+    const head = nonEmpty[0].map(h => h.trim());
+    return nonEmpty.slice(1).map(r => Object.fromEntries(head.map((h, k) => [h, r[k] == null ? '' : r[k]])));
+  }
+
+  return {
+    EQUIPMENT, BILLING, STATUSES, equipName,
+    isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
+    makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
+    planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,
+    opportunities, conflicts, portfolio, toCSV, parseCSV,
+  };
+});

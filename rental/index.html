@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14324f">
+<title>SiteLink · เช่าเครื่องจักร</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SiteLink Rental">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>SiteLink</b><span>Equipment Rental Forecast</span></div>
+  <button type="button" id="chip" class="chip" data-s="off">ในเครื่อง</button>
+</header>
+
+<main>
+  <section id="v-dash" class="view"></section>
+  <section id="v-rent" class="view" hidden></section>
+  <section id="v-log" class="view" hidden></section>
+  <section id="v-share" class="view" hidden></section>
+  <section id="v-sup" class="view" hidden></section>
+  <section id="v-set" class="view" hidden></section>
+</main>
+
+<nav class="tabs" aria-label="เมนู">
+  <button type="button" data-tab="dash" class="on"><i>📊</i>ภาพรวม</button>
+  <button type="button" data-tab="rent"><i>🏗️</i>แผนเช่า</button>
+  <button type="button" data-tab="log"><i>📝</i>รายวัน</button>
+  <button type="button" data-tab="share"><i>🔁</i>แชร์/ขนส่ง</button>
+  <button type="button" data-tab="sup"><i>📇</i>ผู้ให้เช่า</button>
+  <button type="button" data-tab="set"><i>⚙️</i>ตั้งค่า</button>
+</nav>
+
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="fileIn" hidden>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
