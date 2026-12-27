@@ -248,3 +248,29 @@ test('Close job with an actual finish date (no daily logs): early → saving, la
   const ret = E.costsOf(piles({ actualFinish: '2027-01-11', actualOffHire: '2027-01-12' }), SET); // returned a day later
   assert.equal(ret.forecast.total, 9 * 2500 + 5000);
 });
+
+test('Container 20 ft: monthly rate, 30-day minimum, usage-days plan, and move between sites', () => {
+  const box = (id, site, start, days, extra) => Object.assign({ id, site, equipType: 'Container 20 ft', supplierId: 'c', start, planMode: 'days', usageDays: days,
+    workDaysPerWeek: 7, billing: 'calendar', rate: 4500, ratePer: 'month', minDays: 30, mob: 3500, demob: 3500, logs: [] }, extra || {});
+  const a = E.costsOf(box('A', 'Site A', '2027-01-01', 60), SET);
+  assert.equal(a.planned.rental, 60 * 150);          // 4,500 / 30 = 150 per day
+  assert.equal(a.planned.total, 9000 + 7000);
+  const short = E.costsOf(box('S', 'Site A', '2027-01-01', 10), SET);
+  assert.equal(short.planned.rental, 30 * 150);      // minimum 30 days
+  const op = E.opportunities([box('A', 'Site A', '2027-01-01', 60), box('B', 'Site B', '2027-03-03', 90)], { workDaysPerWeek: 7, relocation: { 'Site A→Site B': 4000 } });
+  const mv = op.list.find(o => o.kind === 'move');
+  assert.equal(mv.gap, 1); assert.equal(mv.saving, 7000 - (4000 + 150));
+});
+
+test('Office printer: monthly rental + per-page charges, estimate then meter readings, early termination fee', () => {
+  const r = Object.assign(piles({ equipType: 'Office Printer (Ricoh)', planMode: 'days', usageDays: 90, qty: 0, rate: 3000, ratePer: 'month', mob: 0, demob: 0,
+    pageRateBW: 0.5, pageRateColor: 3, estBWPerMonth: 2000, estColorPerMonth: 300, minDays: 90, earlyReturnFee: 2000 }));
+  const c = E.costsOf(r, SET);
+  assert.equal(c.planned.rental, 9000);
+  assert.equal(c.planned.pages.amount, 3 * (2000 * 0.5 + 300 * 3)); // 3 months × 1,900
+  assert.equal(c.planned.total, 9000 + 5700);
+  const closed = E.costsOf(Object.assign({}, r, { actualFinish: E.addDays('2027-01-04', 59), meterBW: 3500, meterColor: 500 }), SET);
+  assert.equal(closed.forecast.pages.fromMeter, true);
+  assert.equal(closed.forecast.pages.amount, 3500 * 0.5 + 500 * 3);
+  assert.equal(closed.forecast.rental, 9000 + 2000);  // 90-day minimum still billed + early termination fee
+});

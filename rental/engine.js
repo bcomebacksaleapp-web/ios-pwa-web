@@ -27,7 +27,7 @@
   const EQUIPMENT = [
     'Hydraulic Pile Machine', 'Generator 80 kW', 'Mobile Crane 25 Ton', 'Mobile Crane 35 Ton',
     'Small Backhoe', 'Large Backhoe', 'Japanese Scaffolding', 'Forklift', 'Boom Lift', 'Scissor Lift',
-    'Custom Equipment',
+    'Container 20 ft', 'Container 40 ft', 'Office Printer (Ricoh)', 'Custom Equipment',
   ];
   const BILLING = {
     calendar: 'Calendar Day — คิดทุกวันที่อยู่ในสัญญา',
@@ -36,6 +36,19 @@
     lump: 'Fixed Lump Sum — ราคาเหมา',
   };
   const STATUSES = ['Working', 'Idle', 'Breakdown', 'Standby'];
+  const DAYS_PER_MONTH = 30;
+  /** Daily rate; a monthly price (ratePer = 'month') is spread over 30 days */
+  const dayRateOf = r => (r.ratePer === 'month' ? num(r.rate) / DAYS_PER_MONTH : num(r.rate));
+  /** Per-page (click) charges for printers/copiers: meter readings when entered, otherwise the monthly estimate × months */
+  function pageCharge(r, days, useMeter) {
+    const bw = num(r.pageRateBW), co = num(r.pageRateColor);
+    if (!bw && !co) return { amount: 0, bwPages: 0, colorPages: 0, fromMeter: false };
+    const hasMeter = useMeter && ((r.meterBW !== '' && r.meterBW != null) || (r.meterColor !== '' && r.meterColor != null));
+    const months = Math.max(0, num(days)) / DAYS_PER_MONTH;
+    const bwPages = hasMeter ? num(r.meterBW) : num(r.estBWPerMonth) * months;
+    const colorPages = hasMeter ? num(r.meterColor) : num(r.estColorPerMonth) * months;
+    return { amount: Math.round(bwPages * bw + colorPages * co), bwPages: Math.round(bwPages), colorPages: Math.round(colorPages), fromMeter: !!hasMeter };
+  }
 
   /* ---------- productivity reference rates (defaults; user can edit / add in Settings) ----------
    * min / typ / max are per machine per 8-hour day (baseHours). measure = band the row applies to:
@@ -247,7 +260,7 @@
   function rentalCharge(r, sc) {
     const model = r.billing || 'calendar';
     const units = num(r.units) || 1;
-    const rate = num(r.rate);
+    const rate = dayRateOf(r);
     const minDays = sc.final ? num(r.minDays) : 0;
     const out = { model, billedDays: 0, billedHours: 0, amount: 0, minApplied: false, earlyFee: 0, extension: 0, lockedByContract: false };
     const early = sc.final && sc.contractEnd && sc.offHire && sc.offHire < sc.contractEnd;
@@ -317,8 +330,9 @@
       onHire: r.start, offHire: p.finish, usageDays: p.days, billHours: p.days * Math.max(p.hoursPerDay, num(r.minHoursPerDay)),
       final: true, contractEnd: p.finish, plannedDays: p.days, baseline: true,
     });
-    const planned = { rental: plannedRent.amount, transport: num(r.mob) + num(r.demob), detail: plannedRent };
-    planned.total = planned.rental + planned.transport;
+    const planned = { rental: plannedRent.amount, transport: num(r.mob) + num(r.demob), detail: plannedRent,
+      pages: pageCharge(r, p.finish && isDate(r.start) ? calDays(r.start, p.finish) : 0, false) };
+    planned.total = planned.rental + planned.transport + planned.pages.amount;
 
     // 2) Actual to date (no minimums; return trip only once returned)
     const returned = isDate(r.actualOffHire) || isDate(r.actualFinish); // closed job: off-hire assumed on the finish date
@@ -329,7 +343,9 @@
     }) : { amount: 0 };
     const actual = { rental: f.started || returned ? actRent.amount : 0, transport: (f.started || returned ? tr.mob : 0) + (returned ? tr.demob : 0), detail: actRent };
     if (r.billing === 'lump' && !returned) actual.rental = 0; // lump paid at the end; not accrued here
-    actual.total = actual.rental + actual.transport;
+    actual.pages = pageCharge(r, toDateOff && isDate(r.start) && toDateOff >= r.start ? calDays(r.start, toDateOff) : 0, true);
+    if (!f.started && !returned && !actual.pages.fromMeter) actual.pages.amount = 0;
+    actual.total = actual.rental + actual.transport + actual.pages.amount;
 
     // 3) Forecast final
     const avgH = s.working > 0 ? s.hours / s.working : p.hoursPerDay;
@@ -339,8 +355,9 @@
       billHours: s.billHours + (f.remainingDays + closedUsage) * Math.max(avgH, num(r.minHoursPerDay)),
       breakdownDays: s.breakdown, standbyDays: s.standby, final: true, contractEnd: p.finish, plannedDays: p.days,
     });
-    const forecast = { rental: fcRent.amount, transport: tr.mob + tr.demob, detail: fcRent };
-    forecast.total = forecast.rental + forecast.transport;
+    const forecast = { rental: fcRent.amount, transport: tr.mob + tr.demob, detail: fcRent,
+      pages: pageCharge(r, f.billOffHire && isDate(r.start) ? calDays(r.start, f.billOffHire) : 0, returned) };
+    forecast.total = forecast.rental + forecast.transport + forecast.pages.amount;
 
     // 4) Supplier-confirmed final (only when entered)
     const confirmed = r.confirmedTotal != null && r.confirmedTotal !== '' ? num(r.confirmedTotal) : null;
@@ -348,7 +365,7 @@
     const finalTotal = confirmed != null ? confirmed : forecast.total;
 
     // Idle cost: days on hire paid for but not working
-    const dayRate = num(r.rate) * units;
+    const dayRate = dayRateOf(r) * units;
     let idleCost = 0;
     const model = r.billing || 'calendar';
     if (model === 'calendar') idleCost = (s.idle + s.standby + (r.breakdownCharged === 'no' ? 0 : s.breakdown)) * dayRate;
@@ -418,12 +435,12 @@
       const key = (a.site || '') + '→' + (b.site || '');
       const moveCost = reloc[key] != null ? num(reloc[key]) : Math.max(num(a.demob), num(b.mob));
       const unitsA = num(a.units) || 1;
-      const gapCost = (a.billing || 'calendar') === 'calendar' ? gap * num(a.rate) * unitsA : 0;
+      const gapCost = (a.billing || 'calendar') === 'calendar' ? gap * dayRateOf(a) * unitsA : 0;
       const returnRehire = num(a.demob) + num(b.mob);
       // If B would otherwise rent at a different rate, keeping A's unit changes B's rental cost too
       const pb = planOf(b, st);
       const rateDiff = (b.billing || 'calendar') === (a.billing || 'calendar') && (b.billing || 'calendar') !== 'lump'
-        ? (num(b.rate) - num(a.rate)) * (num(b.units) || 1) * (b.billing === 'usage' ? pb.days : (pb.finish ? calDays(b.start, pb.finish) : 0)) : 0;
+        ? (dayRateOf(b) - dayRateOf(a)) * (num(b.units) || 1) * (b.billing === 'usage' ? pb.days : (pb.finish ? calDays(b.start, pb.finish) : 0)) : 0;
       const saving = returnRehire - (moveCost + gapCost) + rateDiff;
       if (saving <= 0) continue;
       list.push({
@@ -533,7 +550,7 @@
   }
 
   return {
-    EQUIPMENT, BILLING, STATUSES, equipName, DEFAULT_RATES, ratesFor, lookupRate, planRange,
+    EQUIPMENT, BILLING, STATUSES, equipName, dayRateOf, DAYS_PER_MONTH, pageCharge, DEFAULT_RATES, ratesFor, lookupRate, planRange,
     isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
     makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
     planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,

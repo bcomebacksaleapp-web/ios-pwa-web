@@ -223,9 +223,10 @@
           <div id="autoHint" class="sm"></div>
         </div>
         <div class="m-days"><label>จำนวนวันใช้งาน</label><input name="usageDays" type="number" inputmode="numeric" value="${v('usageDays')}"></div>
+        <div class="printer"><div class="two">${num_('pageRateBW', 'ค่าพิมพ์ขาวดำ / แผ่น')}${num_('pageRateColor', 'ค่าพิมพ์สี / แผ่น')}${num_('estBWPerMonth', 'ประมาณขาวดำ แผ่น/เดือน')}${num_('estColorPerMonth', 'ประมาณสี แผ่น/เดือน')}</div></div>
         <div class="m-dates"><label>วันเสร็จตามแผน</label><input name="plannedFinish" type="date" value="${v('plannedFinish')}"></div>
         <div class="two"><div><label>วันเริ่ม</label><input name="start" type="date" value="${v('start')}" required></div>
-          ${num_('rate', 'ค่าเช่า / วัน', 'b-day')}${num_('hourlyRate', 'ค่าเช่า / ชม.', 'b-hourly')}</div>
+          <div class="b-day"><label>ค่าเช่า</label><div class="qtyrow"><input name="rate" type="number" inputmode="decimal" step="any" value="${v('rate')}"><select name="ratePer">${sel('ratePer', [['day', '/ วัน'], ['month', '/ เดือน']])}</select></div></div>${num_('hourlyRate', 'ค่าเช่า / ชม.', 'b-hourly')}</div>
         <div id="planHint" class="sm plansum"></div>
         <div id="defHint" class="sm mute"></div>
       </div>
@@ -252,6 +253,7 @@
       ${r.id ? `<details class="more" ${r.actualFinish || r.actualOffHire || r.noticeSent || r.confirmedTotal !== undefined && r.confirmedTotal !== '' ? 'open' : ''}><summary>สถานะจริงและยอดยืนยันจาก Supplier</summary>
         <div class="two"><div><label>วันปิดงาน (งานเสร็จจริง)</label><input name="actualFinish" type="date" value="${v('actualFinish')}"></div><div><label>วันที่แจ้งคืนเครื่อง</label><input name="noticeSent" type="date" value="${v('noticeSent')}"></div>
         <div><label>วันที่คืนเครื่องจริง</label><input name="actualOffHire" type="date" value="${v('actualOffHire')}"></div>
+        ${num_('meterBW', 'มิเตอร์ขาวดำที่ใช้ไป (แผ่น)', 'printer')}${num_('meterColor', 'มิเตอร์สีที่ใช้ไป (แผ่น)', 'printer')}
         ${num_('lumpConfirmed', 'ราคาเหมาใหม่ที่ Supplier ยืนยัน', 'b-lump')}${num_('confirmedTotal', 'ยอดสุดท้ายที่ Supplier ยืนยัน')}</div>
         <label style="color:var(--ink)"><input type="checkbox" name="workDone" ${r.workDone ? 'checked' : ''} style="width:auto;min-height:0"> งานเสร็จแล้ว (แม้ปริมาณไม่ครบ)</label></details>` : ''}
       <div class="btns"><button class="b pri" type="submit">บันทึก</button><button class="b" type="button" data-act="close">ยกเลิก</button></div></form>`);
@@ -266,7 +268,7 @@
     const sup = el.supplierId.value;
     const same = live('rentals').filter(x => E.equipName(x) === eq).sort((a, b) => (b.created || b.u || 0) - (a.created || a.u || 0));
     const last = same.find(x => sup && x.supplierId === sup) || same[0];
-    const keys = ['mob', 'demob', 'minDays', 'noticeDays', 'billing', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'workDaysPerWeek', 'hourlyRate', 'minHoursPerDay', 'extRate'];
+    const keys = ['pageRateBW', 'pageRateColor', 'estBWPerMonth', 'estColorPerMonth', 'ratePer', 'mob', 'demob', 'minDays', 'noticeDays', 'billing', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'workDaysPerWeek', 'hourlyRate', 'minHoursPerDay', 'extRate'];
     const notes = [];
     for (const k of keys) {
       const inp = el[k]; if (!inp || inp.dataset.touched) continue;
@@ -274,9 +276,18 @@
     }
     if (!el.rate.dataset.touched) {
       const s = DB.suppliers[sup];
-      const hist = s && !s.del ? (s.prices || []).filter(p => p.equip === eq && (p.per || 'วัน') === 'วัน').sort((a, b) => (b.date || '').localeCompare(a.date || '')) : [];
-      if (hist.length) { el.rate.value = hist[0].rate; notes.push('ค่าเช่าจากราคาล่าสุดของผู้ให้เช่า'); }
+      const hist = s && !s.del ? (s.prices || []).filter(p => p.equip === eq && ['วัน', 'เดือน'].includes(p.per || 'วัน')).sort((a, b) => (b.date || '').localeCompare(a.date || '')) : [];
+      if (hist.length) { el.rate.value = hist[0].rate; if (!el.ratePer.dataset.touched) el.ratePer.value = (hist[0].per === 'เดือน' ? 'month' : 'day'); notes.push('ค่าเช่าจากราคาล่าสุดของผู้ให้เช่า'); }
       else if (last && last.rate) { el.rate.value = last.rate; notes.push('ค่าเช่าจากแผนล่าสุด'); }
+    }
+    if (!last && /Printer/.test(eq)) {
+      if (!el.ratePer.dataset.touched) el.ratePer.value = 'month';
+      notes.push('เครื่องพิมพ์: ค่าเช่ารายเดือน + ค่าพิมพ์ต่อแผ่น ใส่สัญญาขั้นต่ำและค่ายกเลิกก่อนกำหนดในรายละเอียดเพิ่มเติม');
+    }
+    if (!last && /^Container/.test(eq)) {
+      if (!el.ratePer.dataset.touched) el.ratePer.value = 'month';
+      if (!el.minDays.dataset.touched && !el.minDays.value) el.minDays.value = 30;
+      notes.push('ตู้คอนเทนเนอร์: ตั้งค่าเช่าเป็นรายเดือน ขั้นต่ำ 30 วัน');
     }
     if (last) notes.push('ค่าขนส่ง ' + baht(num(el.mob.value)) + '/' + baht(num(el.demob.value)) + (num(el.minDays.value) ? ' · ขั้นต่ำ ' + num(el.minDays.value) + ' วัน' : '') + ' จากแผนล่าสุดของเครื่องนี้');
     // equipment without reference rates → plan by days
@@ -294,6 +305,8 @@
     f.querySelectorAll('.b-lump').forEach(e => e.classList.toggle('hide', bill !== 'lump'));
     f.querySelectorAll('.b-usage').forEach(e => e.classList.toggle('hide', bill !== 'usage'));
     f.querySelector('.cust').classList.toggle('hide', f.elements.equipType.value !== 'Custom Equipment');
+    const isPrinter = /printer|copier|ricoh|ปริ้น|พิมพ์/i.test(f.elements.equipType.value === 'Custom Equipment' ? f.elements.customEquip.value : f.elements.equipType.value);
+    f.querySelectorAll('.printer').forEach(e => e.classList.toggle('hide', !isPrinter));
     autoProd(f);
     const s = DB.suppliers[f.elements.supplierId.value];
     let hint = '';
@@ -347,7 +360,7 @@
   function formRental(f) {
     const fd = new FormData(f), r = {};
     for (const [k, v] of fd.entries()) r[k] = typeof v === 'string' ? v.trim() : v;
-    const numF = ['prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal'];
+    const numF = ['pageRateBW', 'pageRateColor', 'estBWPerMonth', 'estColorPerMonth', 'meterBW', 'meterColor', 'prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal'];
     for (const k of numF) r[k] = r[k] === '' || r[k] == null ? '' : +r[k];
     r.blockedDays = String(r.blockedDays || '').split(/[,\s]+/).filter(E.isDate);
     r.workDone = f.elements.workDone ? !!f.elements.workDone.checked : !!(DB.rentals[f.dataset.id] || {}).workDone;
@@ -361,7 +374,7 @@
     if (!E.isDate(r.start)) { toast('ใส่วันเริ่ม'); return; }
     const old = DB.rentals[f.dataset.id];
     r.id = f.dataset.id || uid();
-    if (!f.elements.noticeSent && old) for (const k of ['noticeSent', 'actualOffHire', 'actualFinish', 'lumpConfirmed', 'confirmedTotal']) r[k] = old[k] ?? '';
+    if (!f.elements.noticeSent && old) for (const k of ['noticeSent', 'actualOffHire', 'actualFinish', 'lumpConfirmed', 'confirmedTotal', 'meterBW', 'meterColor']) r[k] = old[k] ?? '';
     if (!r.activity) r.activity = r.planMode === 'qty' && r.workType ? r.workType + (r.measureVal !== '' ? ' ' + r.measureVal + ' ซม.' : '') : E.equipName(r);
     if (old) r.created = old.created; else r.created = Date.now();
     const p = E.planOf(r, DB.settings);
@@ -384,6 +397,7 @@
       ['Early Return Saving', c.earlySaving, ''],
       ['Extension Cost', c.extensionCost, ''],
       ['Transport Cost', c.forecast.transport, c.transportNotes.join(', ')],
+      ...(c.forecast.pages && c.forecast.pages.amount ? [['ค่าพิมพ์ต่อแผ่น', c.forecast.pages.amount, `ขาวดำ ${c.forecast.pages.bwPages} · สี ${c.forecast.pages.colorPages} แผ่น` + (c.forecast.pages.fromMeter ? ' (จากมิเตอร์)' : ' (ประมาณการ)')]] : []),
       ['Net Cost Saving', c.netSaving, conf ? 'ยืนยันแล้ว' : 'ประมาณการ'],
     ];
     const logs = E.sortedLogs(r).reverse();
@@ -435,6 +449,7 @@
       <p class="sm mute">${esc(r.site || '')} · ${esc(r.activity || '')} · แผนเสร็จ ${thDate(p.finish)}</p>
       <div class="two"><div><label>วันปิดงาน (งานเสร็จจริง)</label><input name="actualFinish" type="date" value="${esc(fin)}" required></div>
       <div><label>วันคืนเครื่อง (ว่าง = วันเดียวกับปิดงาน)</label><input name="actualOffHire" type="date" value="${esc(r.actualOffHire && r.actualOffHire !== r.actualFinish ? r.actualOffHire : '')}"></div></div>
+      ${num(r.pageRateBW) || num(r.pageRateColor) ? `<div class="two"><div><label>มิเตอร์ขาวดำที่ใช้ไป (แผ่น)</label><input name="meterBW" type="number" inputmode="numeric" value="${esc(r.meterBW ?? '')}"></div><div><label>มิเตอร์สีที่ใช้ไป (แผ่น)</label><input name="meterColor" type="number" inputmode="numeric" value="${esc(r.meterColor ?? '')}"></div></div>` : ''}
       <div id="cjHint" class="sm" style="margin-top:8px"></div>
       <div class="btns"><button class="b pri" type="submit">บันทึกปิดงาน</button>${r.actualFinish ? '<button class="b dan" type="button" data-act="reopenJob" data-id="' + esc(id) + '">ยกเลิกการปิดงาน</button>' : ''}<button class="b" type="button" data-act="close">ยกเลิก</button></div></form>`);
     closeJobHint();
@@ -442,7 +457,8 @@
   function closeJobPreview(f) {
     const fd = Object.fromEntries(new FormData(f).entries());
     const base = rentals().find(x => x.id === f.dataset.id);
-    return Object.assign({}, base, { actualFinish: E.isDate(fd.actualFinish) ? fd.actualFinish : '', actualOffHire: E.isDate(fd.actualOffHire) ? fd.actualOffHire : (E.isDate(fd.actualFinish) ? fd.actualFinish : ''), workDone: true });
+    return Object.assign({}, base, { actualFinish: E.isDate(fd.actualFinish) ? fd.actualFinish : '', actualOffHire: E.isDate(fd.actualOffHire) ? fd.actualOffHire : (E.isDate(fd.actualFinish) ? fd.actualFinish : ''), workDone: true },
+      'meterBW' in fd ? { meterBW: fd.meterBW === '' ? '' : +fd.meterBW, meterColor: fd.meterColor === '' ? '' : +fd.meterColor } : {});
   }
   function closeJobHint() {
     const f = $('cjForm'); if (!f) return;
@@ -628,7 +644,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'actualFinish', 'workType', 'reinforced', 'measureVal', 'prodAuto', 'prodMin', 'prodMax', 'prodRateId', 'note'];
+  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'ratePer', 'pageRateBW', 'pageRateColor', 'estBWPerMonth', 'estColorPerMonth', 'meterBW', 'meterColor', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'actualFinish', 'workType', 'reinforced', 'measureVal', 'prodAuto', 'prodMin', 'prodMax', 'prodRateId', 'note'];
   const L_COLS = ['id', 'rentalId', 'date', 'status', 'qty', 'hours', 'equip', 'reason', 'note'];
   const S_COLS = ['id', 'name', 'contact', 'phone', 'line', 'area', 'equip', 'note'];
   function exportCSV(k) {
@@ -668,7 +684,7 @@
   }
   function importCSV(k, text) {
     const rows = E.parseCSV(text);
-    const numKeys = new Set(['prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal', 'hours']);
+    const numKeys = new Set(['pageRateBW', 'pageRateColor', 'estBWPerMonth', 'estColorPerMonth', 'meterBW', 'meterColor', 'prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal', 'hours']);
     const fix = r => {
       for (const key of Object.keys(r)) if (numKeys.has(key) || (k === 'logs' && key === 'qty')) r[key] = r[key] === '' ? '' : +r[key];
       if ('blockedDays' in r) r.blockedDays = String(r.blockedDays).split(/[;,\s]+/).filter(E.isDate);
@@ -731,7 +747,7 @@
       case 'closeJob': closeJobForm(id); break;
       case 'reopenJob': { const r = Object.assign({}, DB.rentals[id]); if (r.actualOffHire === r.actualFinish) r.actualOffHire = ''; r.actualFinish = ''; r.workDone = false; save('rentals', r); closeDlg(); render(); toast('ยกเลิกการปิดงานแล้ว'); break; }
       case 'noticeToday': { const r = Object.assign({}, DB.rentals[id], { noticeSent: today() }); save('rentals', r); rentalDetail(id); render(); toast('บันทึกวันแจ้งคืนแล้ว'); break; }
-      case 'priceHist': { const r = DB.rentals[id]; priceForm(r.supplierId, { equip: E.equipName(r), rate: r.billing === 'hourly' ? r.hourlyRate : r.rate, per: r.billing === 'hourly' ? 'ชั่วโมง' : 'วัน', note: r.site }); break; }
+      case 'priceHist': { const r = DB.rentals[id]; priceForm(r.supplierId, { equip: E.equipName(r), rate: r.billing === 'hourly' ? r.hourlyRate : r.rate, per: r.billing === 'hourly' ? 'ชั่วโมง' : r.ratePer === 'month' ? 'เดือน' : 'วัน', note: r.site }); break; }
       case 'newLog': logForm(); break;
       case 'logFor': logForm(null, id); break;
       case 'editLog': logForm(DB.logs[id]); break;
@@ -777,7 +793,7 @@
       const r = closeJobPreview(f);
       if (!r.actualFinish) { toast('ใส่วันปิดงาน'); return; }
       if (r.actualFinish < r.start) { toast('วันปิดงานต้องไม่ก่อนวันเริ่ม'); return; }
-      const rec = Object.assign({}, DB.rentals[r.id], { actualFinish: r.actualFinish, actualOffHire: r.actualOffHire, workDone: true });
+      const rec = Object.assign({}, DB.rentals[r.id], { actualFinish: r.actualFinish, actualOffHire: r.actualOffHire, workDone: true }, r.meterBW !== undefined ? { meterBW: r.meterBW, meterColor: r.meterColor } : {});
       save('rentals', rec);
       const c = E.costsOf(r, DB.settings, OPT()), d = c.forecastInfo.delayDays;
       closeDlg(); render();
