@@ -1,6 +1,6 @@
 // BUMP CACHE ทุกครั้งที่แก้ไฟล์ในแอป ไม่งั้นไอคอนบน iPhone ยังใช้โค้ดเก่า
-const CACHE='health90-v10';
-const CORE=['./','./index.html','./plan.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./icon-maskable-512.png'];
+const CACHE='health90-v11';
+const CORE=['./','./index.html','./plan.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./icon-maskable-512.png','./workout.js','./ex/squat.webp','./ex/pushup.webp','./ex/lunge.webp','./ex/plank.webp','./ex/bridge.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('health90-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

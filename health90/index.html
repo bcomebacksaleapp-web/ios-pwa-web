@@ -134,6 +134,33 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
 .stpx .btn{min-height:40px;font-size:14px;margin:0}
 .adj{background:var(--warnbg);border-radius:14px;padding:12px;margin:8px 0;font-size:15px}
 .adj .btn{min-height:42px;font-size:14px;background:var(--card)}.adj .btn.pri{background:var(--acc)}
+#wo{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#wo.show{transform:none}#wo[hidden]{display:none}
+.woTop{display:flex;align-items:center;justify-content:space-between;min-height:52px}.woTop b{font-size:17px}
+.woIcon{width:44px;height:44px;border-radius:99px;border:0;background:var(--fill);color:var(--tx);font-size:20px}
+.woProg{height:6px;background:var(--fill);border-radius:99px;overflow:hidden;margin:4px 0 14px}.woProg i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s}
+.woAni{background:#fdfaf5;border-radius:24px;display:flex;align-items:center;justify-content:center;padding:10px;min-height:180px;box-shadow:var(--sh)}
+.woAni canvas{display:block;max-width:100%}
+.woRow{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0}
+.woRnd{width:60px;height:60px;border-radius:99px;border:0;background:var(--fill);color:var(--acc);font-size:24px;font-weight:700;flex:none}
+.woRnd.pri{background:var(--acc);color:#fff}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px}.seg button{border:0;background:none;min-width:58px;min-height:44px;border-radius:10px;font-weight:600;color:var(--tx);font-size:15px}.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);color:var(--acc)}
+.woName{font-size:28px;font-weight:700;margin:6px 0 0;letter-spacing:-.02em}
+.woTarget{margin:8px 0 4px;font-size:16px;font-weight:600;color:var(--acc)}
+.woSets{display:flex;align-items:center;gap:8px;margin:12px 0}.woSets i{width:28px;height:8px;border-radius:99px;background:var(--fill)}.woSets i.on{background:var(--acc)}.woSets i.cur{background:var(--acc2)}.woSets span{font-weight:600;margin-left:4px}
+#woPanel .lbl{text-align:center;color:var(--mu);font-size:14px;font-weight:600}
+#woPanel .big{font-size:64px;font-weight:800;text-align:center;letter-spacing:-.03em;line-height:1.05;min-width:150px;font-variant-numeric:tabular-nums}#woPanel .big small{font-size:22px;color:var(--mu);font-weight:600}
+.woCount,.woRest,.woHold{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh)}
+.woRest{background:var(--accbg)}
+.woMini{height:6px;background:var(--fill);border-radius:99px;overflow:hidden}.woMini i{display:block;height:100%;background:var(--acc)}
+.woBig{width:100%;min-height:60px;font-size:18px;margin:14px 0 8px;border-radius:18px}.woBig:disabled{opacity:.45}
+.woNav{display:grid;grid-template-columns:1fr 1fr;gap:10px}.woNav .btn{margin:0;min-height:52px}
+#woSum{text-align:center;padding-top:20px}.woTrophy{font-size:64px}#woSum h2{font-size:28px;margin:6px 0}
+.woList{list-style:none;padding:0;margin:16px 0;text-align:left}.woList li{display:flex;justify-content:space-between;padding:12px 14px;background:var(--card);border-radius:14px;margin-bottom:8px}
+@media (min-width:820px) and (orientation:landscape){.woGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:28px;align-items:start}.woL{position:sticky;top:0}}
+.exList{display:grid;gap:10px}.exRow{display:flex;gap:12px;align-items:center;background:var(--fill);border:0;border-radius:16px;padding:8px;text-align:left;color:var(--tx);width:100%}
+.exTh{width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center;background:#fdfaf5;border-radius:12px;overflow:hidden}.exTh i{display:block;background-size:300% 200%;background-position:0 0;background-repeat:no-repeat}
+.exRow b{display:block;font-size:16px}.exRow span{font-size:14px;color:var(--mu)}.exRow .go{margin-left:auto;color:var(--acc);font-size:22px;padding-right:6px}
 .ovtag{display:inline-block;font-size:12px;font-weight:600;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:3px 10px;margin:6px 6px 0 0}
 #a3root{position:absolute;left:-10000px;top:0}
 #a3prev img{width:100%;max-width:100%;height:auto;border:1px solid var(--ln);border-radius:8px;margin-top:10px;display:block}
@@ -216,7 +243,8 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
       <tr><td>W13</td><td>30</td><td>150</td><td>สรุป</td></tr></table>
     <p class="sm mu">เริ่มเดิน 5–10 นาทีได้ · ปานกลาง = พูดได้แต่ร้องเพลงยาก (Talk Test) · เพิ่มเมื่อฟื้นตัวดี ไม่ต้องฝืนตัวเลข ไม่เพิ่มเวลาและน้ำหนักพร้อมกัน · วันพักไม่ต้องชดเชย</p>
   </div>
-  <div class="card"><h2>เวท 5 ท่า (เริ่ม 1 เซต ลดจำนวนครั้งได้)</h2><ul class="mv" id="pStr"></ul>
+  <div class="card"><h2>เวท 5 ท่า</h2><div class="sm mu" style="margin-bottom:10px">แตะท่าเพื่อดูภาพสาธิตและเริ่มฝึก ปรับครั้ง/เซต/พักได้ในโหมดฝึก</div><div class="exList" id="pStr"></div>
+    <button type="button" class="btn pri" id="bWoAll" style="width:100%;margin-top:12px">▶ เริ่มฝึกทั้งชุด</button>
     <p class="sm mu">เวท: เริ่ม 5–10 นาที 1–2 วัน สู่ 15 นาที 2 วัน/สัปดาห์ · เริ่มท่าง่ายหรือพยุงตัว</p></div>
   <div class="card"><h2>มื้อเย็นทุกวัน · Chicken Caesar Salad</h2><table class="t" id="pSal"></table>
     <p class="sm mu">เลือกซอสไขมันต่ำ สลับชนิดผัก · เพิ่มข้าวกล้อง/มันหวานตามความหิวและการใช้แรง · มื้อเช้าและกลางวันกินครบหมู่ ดื่มน้ำเพียงพอ</p></div>
@@ -307,10 +335,33 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
 <div id="a3root" aria-hidden="true"></div>
 <div id="viewer" hidden><img id="vImg" alt="รูปที่แนบ"></div>
 
+<div id="wo" hidden role="dialog" aria-modal="true" aria-label="โหมดฝึกเวท">
+  <div class="woTop"><button type="button" id="woX" class="woIcon" aria-label="ปิด">✕</button><b id="woIdx"></b><button type="button" id="woCfgBtn" class="woIcon" aria-label="ปรับครั้ง เซต และเวลาพัก">⚙︎</button></div>
+  <div class="woProg"><i id="woBar"></i></div>
+  <div id="woMain" class="woGrid">
+    <div class="woL">
+      <div class="woAni"><canvas id="woCv" role="img" aria-label="ภาพสาธิตท่า"></canvas></div>
+      <div class="woRow" id="woCtl"><button type="button" id="woRe" class="woRnd" aria-label="เริ่มภาพใหม่">⟲</button><button type="button" id="woPlay" class="woRnd pri" aria-label="หยุดภาพ">❚❚</button>
+        <div class="seg" id="woSpd"><button type="button" data-s="0.5">0.5×</button><button type="button" data-s="1" class="on">1×</button><button type="button" data-s="1.5">1.5×</button></div></div>
+    </div>
+    <div class="woR">
+      <h2 id="woName" class="woName"></h2><div class="mu" id="woTh"></div>
+      <div class="woTarget" id="woTarget"></div>
+      <div id="woSet" class="adj" hidden></div>
+      <div class="woSets" id="woSets"></div>
+      <div id="woPanel"></div>
+      <button type="button" id="woDone" class="btn pri woBig"></button>
+      <div class="woNav"><button type="button" id="woPrev" class="btn">‹ ท่าก่อน</button><button type="button" id="woNext" class="btn">ท่าถัดไป ›</button></div>
+      <details><summary>วิธีทำให้ถูกท่า</summary><ul class="mv" id="woCue"></ul></details>
+      <div class="warn">เจ็บหน้าอก หน้ามืด หอบผิดปกติ: หยุดและพบแพทย์</div>
+    </div>
+  </div>
+  <div id="woSum" hidden><div id="woSumBody"></div><div class="woNav"><button type="button" id="woAgain" class="btn">เริ่มใหม่อีกรอบ</button><button type="button" id="woClose2" class="btn pri">เสร็จ</button></div></div>
+</div>
 <script src="plan.js"></script>
 <script>
 'use strict';
-const VER='health90-v10';
+const VER='health90-v11';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
@@ -386,9 +437,9 @@ function renderDay(){
   if(d.kind!=='rest'&&d.kind!=='none')h+='<span class="tag">Zone '+esc(d.zone)+' · '+esc(d.bpm)+' BPM</span>';
   h+='<span class="tag">'+esc(d.level)+' · '+esc(d.phase)+'</span>';
   if(d.src)h+='<span class="ovtag">ใช้ระดับ W'+pad(d.src)+'</span>';if(d.ov)h+='<span class="ovtag">'+esc(d.ov)+'</span>';
-  if(d.strength)h+='<ul class="mv sm">'+PLAN.strength.map(s=>'<li>'+esc(s.n)+' — '+esc(s.t)+'</li>').join('')+'</ul>';
+  if(d.strength){const wo=r.wo;h+='<button type="button" class="btn pri" id="bWoDay" style="width:100%;margin-top:10px">▶ '+(wo?'ฝึกเวทอีกครั้ง':'เริ่มเวท 5 ท่า (โหมดฝึก)')+'</button>'+(wo?'<div class="sm" style="margin-top:6px;color:var(--acc);font-weight:600">✓ เวทเสร็จ '+wo.sets+'/'+wo.total+' เซต · '+wo.min+' นาที</div>':'')}
   if(d.kind==='rest')h+='<div class="sm mu" style="margin-top:6px">พักไม่ต้องชดเชย ติ๊กกิจกรรมได้เมื่อพักตามแผน</div>';
-  $('dPlan').innerHTML=h;
+  $('dPlan').innerHTML=h;if($('bWoDay'))$('bWoDay').onclick=()=>woOpen();
   $('tAl').textContent=d.kind==='rest'||d.kind==='none'?'พักแล้ว':'ทำแล้ว';
   $('tA').classList.toggle('on',!!r.a);$('tS').classList.toggle('on',!!r.s);
   renderInputs(i,d,r);
@@ -568,7 +619,8 @@ function renderChart(){const s=S0(),W=620,H=300,L=34,R=8,T=14,B=26;
 function msRender(){let h='';PLAN.milestones.forEach(i=>{h+='<div class="wk"><b>Day '+i+'</b> <span class="sm mu">'+thD(dateOf(i))+'</span>'+msForm(i)+'</div>'});$('msTable').innerHTML=h;bindMs($('msTable'))}
 
 /* ---------- หน้า แผน ---------- */
-function renderPlan(){$('pStr').innerHTML=PLAN.strength.map(s=>'<li><b>'+esc(s.n)+'</b> — '+esc(s.t)+'</li>').join('');
+function renderPlan(){if(typeof WO_EX!=='undefined'){$('pStr').innerHTML=WO_EX.map(e=>{const cf=woCfg(e.id);return'<button type="button" class="exRow" data-ex="'+e.id+'"><span class="exTh"><i style="background-image:url('+e.img+');aspect-ratio:'+e.ar+';'+(e.ar>1?'width:92px':'height:92px')+'"></i></span><span><b>'+esc(e.name)+'</b><span>'+esc(e.th)+' · '+(e.hold?cf.hold+' วินาที':cf.reps+' ครั้ง'+(e.perSide?'/ข้าง':''))+' × '+cf.sets+' เซต</span></span><span class="go">›</span></button>'}).join('');
+    $('pStr').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>woOpen(b.dataset.ex));$('bWoAll').onclick=()=>woOpen()}
   $('pSal').innerHTML=PLAN.salad.map(s=>'<tr><td>'+esc(s[0])+'</td><td><b>'+esc(s[1])+'</b></td></tr>').join('')}
 
 /* ---------- Export A3 ---------- */
@@ -888,5 +940,6 @@ syncInit();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='day'){const t=clampCur(todayStr());render()}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script src="workout.js"></script>
 </body>
 </html>
