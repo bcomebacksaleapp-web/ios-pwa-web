@@ -50,14 +50,22 @@
   const factorOf = f => (num(f) > 0 && num(f) <= 1 ? num(f) : DEFAULT_COST_FACTOR);
   const sellToCost = (price, factor) => round2(num(price) * factorOf(factor));
   const costToSell = (cost, factor) => { const x = num(cost) / factorOf(factor); return Math.ceil(round2(x) / 100) * 100; };
-  /** Round a back-calculated cost to its leading digit: 'down' 7,140→7,000 · 4,620→4,000 · 10,500→10,000; 'nearest' 4,620→5,000; 'none' keeps it */
+  /**
+   * Round a back-calculated cost.
+   * 'step500' (default, user's rule): round DOWN to a multiple of 500 — 7,140→7,000 · 4,620→4,500 · 10,500→10,500
+   * 'step100' / 'step1000': round down to 100 / 1,000 · 'down': leading digit, down (4,620→4,000)
+   * 'nearest': leading digit, nearest (4,620→5,000) · 'none': keep as is
+   */
+  const COST_ROUND_DEFAULT = 'step500';
   function roundCost(x, mode) {
     const v = num(x); if (!v || mode === 'none') return round2(v);
+    const step = { step100: 100, step500: 500, step1000: 1000 }[mode];
+    if (step) return Math.floor(v / step + 1e-9) * step;
     const place = Math.pow(10, Math.floor(Math.log10(Math.abs(v))));
     return (mode === 'nearest' ? Math.round(v / place) : Math.floor(v / place + 1e-9)) * place;
   }
   /** Selling price → cost used for planning: × factor, then rounded (default round down to the leading digit) */
-  const costFromSell = (price, factor, mode) => roundCost(sellToCost(price, factor), mode || 'down');
+  const costFromSell = (price, factor, mode) => roundCost(sellToCost(price, factor), mode || COST_ROUND_DEFAULT);
   const MONEY_FIELDS = ['rate', 'hourlyRate', 'lumpSum', 'extRate', 'mob', 'demob', 'earlyReturnFee'];
 
   /* ---------- packages: a bundle of equipment lines created as plans in one go ---------- */
@@ -616,7 +624,7 @@
 
   return {
     EQUIPMENT, BILLING, STATUSES, equipName, dayRateOf, DAYS_PER_MONTH, pageCharge,
-    DEFAULT_COST_FACTOR, factorOf, sellToCost, costToSell, roundCost, costFromSell, MONEY_FIELDS, DEFAULT_PACKAGES, buildPackage, DEFAULT_RATES, ratesFor, lookupRate, planRange,
+    DEFAULT_COST_FACTOR, factorOf, sellToCost, costToSell, roundCost, costFromSell, COST_ROUND_DEFAULT, MONEY_FIELDS, DEFAULT_PACKAGES, buildPackage, DEFAULT_RATES, ratesFor, lookupRate, planRange,
     isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
     makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
     planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,

@@ -25,9 +25,9 @@
   if (!(+DB.settings.costFactor > 0)) DB.settings.costFactor = E.DEFAULT_COST_FACTOR;
   if (!Array.isArray(DB.settings.packages)) DB.settings.packages = JSON.parse(JSON.stringify(E.DEFAULT_PACKAGES));
   const FACTOR = () => E.factorOf(DB.settings.costFactor);
-  if (!['down', 'nearest', 'none'].includes(DB.settings.costRound)) DB.settings.costRound = 'down';
+  if (!DB.settings.costRoundSet || !['step500', 'step100', 'step1000', 'down', 'nearest', 'none'].includes(DB.settings.costRound)) DB.settings.costRound = E.COST_ROUND_DEFAULT;
   const ROUND = () => DB.settings.costRound;
-  const ROUND_TXT = { down: 'ปัดลงเหลือหลักแรก (7,140 → 7,000)', nearest: 'ปัดใกล้สุดหลักแรก (4,620 → 5,000)', none: 'ไม่ปัด (7,140)' };
+  const ROUND_TXT = { step500: 'ปัดลงทีละ 500 (7,140 → 7,000 · 4,620 → 4,500)', step100: 'ปัดลงทีละ 100 (4,620 → 4,600)', step1000: 'ปัดลงทีละ 1,000 (4,620 → 4,000)', down: 'ปัดลงเหลือหลักแรก (10,500 → 10,000)', nearest: 'ปัดใกล้สุดหลักแรก (4,620 → 5,000)', none: 'ไม่ปัด (7,140)' };
   const PACKAGES = () => (DB.settings.packages || []).filter(x => x && !x.del);
   const RATES = () => (DB.settings.prodRates || []).filter(x => x && !x.del);
   const UNITS = ['ต้น', 'ม.', 'ตร.ม.', 'ลบ.ม.', 'ตัน', 'ชุด', 'จุด', 'เที่ยว', 'ชม.'];
@@ -896,7 +896,7 @@
     } else if (f.id === 'fxForm') {
       const v = +f.elements.costFactor.value;
       if (!(v > 0 && v <= 1)) { toast('ตัวคูณต้องอยู่ระหว่าง 0–1'); return; }
-      DB.settings.costFactor = v; DB.settings.costRound = f.elements.costRound.value; saveSettings(); toast('บันทึกตัวคูณ ' + v); render();
+      DB.settings.costFactor = v; DB.settings.costRound = f.elements.costRound.value; DB.settings.costRoundSet = true; saveSettings(); toast('บันทึกตัวคูณ ' + v); render();
     } else if (f.id === 'setForm') {
       const fd = Object.fromEntries(new FormData(f).entries());
       Object.assign(DB.settings, { workDaysPerWeek: +fd.workDaysPerWeek, maxGapDays: +fd.maxGapDays || 14, backhaulShare: +fd.backhaulShare || 50, backhaulWindow: +fd.backhaulWindow || 2,
