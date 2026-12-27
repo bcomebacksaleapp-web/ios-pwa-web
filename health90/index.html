@@ -287,7 +287,7 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
 <script src="plan.js"></script>
 <script>
 'use strict';
-const VER='health90-v6';
+const VER='health90-v7';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
@@ -373,18 +373,28 @@ function opts(from,to,step,dec,cur,def,unit,desc,noBlank){const n=Math.round((to
   vals.sort((a,b)=>desc?b-a:a-b);
   return(noBlank?'':'<option value="">—</option>')+vals.map(v=>'<option value="'+v.toFixed(dec)+'"'+(v===pick?' selected':'')+'>'+v.toFixed(dec)+(unit||'')+'</option>').join('')}
 // stepper: ค่าที่บันทึกแล้ว = เข้ม, ค่าแนะนำ (ยังไม่บันทึก) = จาง + ปุ่มใช้ค่านี้
-function stepper(val,base,o){const c=val!=null?val:base;if(c==null)return'';const lo=Math.max(o.min,c-o.span),hi=Math.min(o.max,c+o.span);
+function stepper(val,base,o){const c=val!=null?val:base;if(c==null)return'';const ls=o.lstep||o.step,lo=Math.max(o.min,c-o.span),hi=Math.min(o.max,c+o.span);
   return'<div class="stp'+(val==null?' sug':'')+'"><button type="button" data-d="'+(-o.big)+'">−'+o.big+'</button><button type="button" data-d="'+(-o.step)+'">−'+o.step+'</button>'+
-    '<select data-s>'+opts(Math.round(lo/o.step)*o.step,Math.round(hi/o.step)*o.step,o.step,o.dec,val,base,'',true,true)+'</select>'+
+    '<select data-s>'+opts(Math.round(lo/ls)*ls,Math.round(hi/ls)*ls,ls,o.dec,val,base,'',true,true)+'</select>'+
     '<button type="button" data-d="'+o.step+'">+'+o.step+'</button><button type="button" data-d="'+o.big+'">+'+o.big+'</button></div>'+
     '<div class="stpx">'+(val==null?'<span>'+(o.hint||'ค่าล่าสุด')+' '+(+base).toFixed(o.dec)+' '+o.unit+'</span><button type="button" class="btn pri" data-use>✓ ใช้ค่านี้</button>':'<span>บันทึกแล้ว</span><button type="button" class="btn" data-clr>ล้าง</button>')+'</div>'}
-function bindStepper(box,val,base,o,save){const rnd=v=>Math.round(v/o.step)*o.step,cl=v=>Math.min(o.max,Math.max(o.min,v));
+function bindStepper(box,val,base,o,save){const rnd=v=>Math.round(v/(o.lstep||o.step))*(o.lstep||o.step),cl=v=>Math.min(o.max,Math.max(o.min,v));
   box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>save(+(cl(rnd((val!=null?val:base)+ +b.dataset.d))).toFixed(o.dec)));
   const sel=box.querySelector('[data-s]');if(sel)sel.onchange=()=>save(sel.value===''?null:+sel.value);
   const u=box.querySelector('[data-use]');if(u)u.onclick=()=>save(+(+base).toFixed(o.dec));
   const c=box.querySelector('[data-clr]');if(c)c.onclick=()=>save(null)}
 const lastWeight=i=>{for(let k=i;k>=1;k--){const r=DB.days[dateOf(k)];if(r&&r.w!=null)return r.w}return S0().w0||null}; // วันก่อนหน้า → ค่าล่าสุดที่บันทึก → น้ำหนักวันที่ 1
-const WT={step:.1,big:1,dec:2,min:30,max:250,span:3,unit:'กก.'};
+const WT={step:.1,lstep:.05,big:1,dec:2,min:30,max:250,span:1,unit:'กก.'};
+// ครั้งแรกที่ยังไม่มีค่า: แตะหลักสิบ → เลือกหลักหน่วย → เลือกทศนิยม (.00–.95) แล้วกดบันทึก
+function firstPicker(def){const t=Math.floor(def/10)*10,u=Math.floor(def)%10,d=Math.round((def-Math.floor(def))*20)*5;
+  let h='<div class="chips" data-tens>'+[40,50,60,70,80,90,100,110,120,130,140].map(v=>'<button type="button" class="chip'+(v===t?' on':'')+'" data-t="'+v+'">'+v+'</button>').join('')+'</div>'+
+    '<div class="two" style="margin-top:8px"><select class="chip sel" data-u>'+[0,1,2,3,4,5,6,7,8,9].map(v=>'<option value="'+v+'"'+(v===u?' selected':'')+'>หน่วย '+v+'</option>').join('')+'</select>'+
+    '<select class="chip sel" data-dd>';for(let k=0;k<100;k+=5)h+='<option value="'+k+'"'+(k===d?' selected':'')+'>.'+String(k).padStart(2,'0')+'</option>';
+  return h+'</select></div><div class="stpx"><span style="font-size:22px;font-weight:700;color:var(--g)" data-v></span><button type="button" class="btn pri" data-ok>✓ บันทึก</button></div>'}
+function bindFirst(box,def,save){let t=Math.floor(def/10)*10;const u=box.querySelector('[data-u]'),dd=box.querySelector('[data-dd]'),out=box.querySelector('[data-v]');
+  const val=()=>+(t+ +u.value+ +dd.value/100).toFixed(2),show=()=>{out.textContent=val().toFixed(2)+' กก.'};
+  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{t=+b.dataset.t;box.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));show()});
+  u.onchange=show;dd.onchange=show;box.querySelector('[data-ok]').onclick=()=>save(val());show()}
 function renderInputs(i,d,r){
   // นาที: ชิปรอบค่าตามแผน + เลือกอื่น
   const p=d.walk||0;let ch=p?[0,p-10,p-5,p,p+5,p+10]:[0,5,10,15,20,30];ch=[...new Set(ch.filter(v=>v>=0))].sort((a,b)=>a-b);
@@ -397,8 +407,9 @@ function renderInputs(i,d,r){
   $('cOther').onchange=e=>{if(e.target.value!=='')upd({c:+e.target.value})};
   // น้ำหนัก: stepper เริ่มจากน้ำหนักล่าสุด
   const base=lastWeight(i);const wb=$('dWt');
-  const b0=r.w!=null?r.w:(base!=null?base:85),o0=base==null&&r.w==null?Object.assign({},WT,{hint:'ยังไม่มีค่าเดิม เริ่มที่'}):WT;
-  wb.innerHTML=stepper(r.w,b0,o0);bindStepper(wb,r.w,b0,o0,v=>upd({w:v}))
+  if(base==null&&r.w==null){wb.innerHTML='<div class="sm mu">ยังไม่มีน้ำหนักเดิม ตั้งครั้งเดียว แล้ววันต่อไปจะรอที่ค่าล่าสุด</div>'+firstPicker(90);
+    bindFirst(wb,90,v=>{if(S0().w0==null){setSettings({w0:v});toast('ตั้งเป็นน้ำหนักวันที่ 1 ด้วย')}upd({w:v})})}
+  else{const b0=r.w!=null?r.w:base;wb.innerHTML=stepper(r.w,b0,WT);bindStepper(wb,r.w,b0,WT,v=>upd({w:v}))}
   // บันทึก: ชิปเลือกได้หลายข้อ + พิมพ์เองได้
   const sel=(r.n||'').split(' · ').filter(Boolean),extra=sel.filter(x=>!NOTES.includes(x));
   $('dNote').innerHTML='<div class="chips">'+NOTES.map(t=>'<button type="button" class="chip'+(sel.includes(t)?' on':'')+'" data-n="'+esc(t)+'">'+esc(t)+'</button>').join('')+
@@ -589,8 +600,9 @@ $('bPrint').onclick=()=>{$('a3root').innerHTML=a3Pages().join('');setTimeout(()=
 /* ---------- หน้า ตั้งค่า ---------- */
 function setStep(id,key,val,base,o){const b=$(id);b.innerHTML=stepper(val,base,o);bindStepper(b,val,base,o,v=>{setSettings({[key]:v});toast('บันทึกแล้ว');renderSet()})}
 function renderSet(){const s=S0();setVal('sStart',s.start);const w0=s.w0,r1=v=>Math.round(v*10)/10;
-  setStep('dW0','w0',w0,w0??85,Object.assign({},WT,{hint:w0==null?'ยังไม่ได้ตั้ง เริ่มที่':'ค่า'}));
-  const oP=Object.assign({},WT,{dec:1,hint:'แนะนำ'});setStep('dP','prog',s.prog,s.prog??r1((w0??85)-4),oP);setStep('dC','planC',s.planC,s.planC??r1((w0??85)-5),oP);$('sRef').value=s.ref||'prog';
+  if(w0==null){const b=$('dW0');b.innerHTML=firstPicker(90);bindFirst(b,90,v=>{setSettings({w0:v});toast('บันทึกแล้ว');renderSet()})}
+  else setStep('dW0','w0',w0,w0,Object.assign({},WT,{hint:'ค่า'}));
+  const oP=Object.assign({},WT,{dec:1,lstep:.1,span:2,hint:'แนะนำ'});setStep('dP','prog',s.prog,s.prog??r1((w0??85)-4),oP);setStep('dC','planC',s.planC,s.planC??r1((w0??85)-5),oP);$('sRef').value=s.ref||'prog';
   $('lnOn').checked=!!s.lineOn;$('lnBox').hidden=!s.lineOn;$('lnKey').textContent=s.feedKey||'—';const c=cfg();$('lnPid').textContent=c?c.projectId:'ยังไม่ตั้ง Firebase';
   $('lnLast').textContent=localStorage.getItem('h90.feedLast')?new Date(+localStorage.getItem('h90.feedLast')).toLocaleString('th-TH'):'ยังไม่เคย';syncUI()}
 function setSettings(p){DB.settings=Object.assign({},DB.settings,p,{u:Date.now()});persist();cloudSettings();}
