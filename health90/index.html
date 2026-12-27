@@ -116,6 +116,16 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
 .ocr .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ocr label{font-size:13px;color:var(--mu)}
 .wx{font-size:14px;margin-top:8px;color:var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:56px;padding:0 14px;border-radius:24px;border:2px solid var(--ln);background:#fff;color:var(--tx);font-size:16px;font-weight:600}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.chip.sel{padding:0 8px;min-width:96px}select.chip{appearance:auto;-webkit-appearance:menulist}
+.stp{display:grid;grid-template-columns:56px 56px 1fr 56px 56px;gap:6px;align-items:stretch}
+.stp button{min-height:54px;border-radius:12px;border:2px solid var(--ln);background:#fff;color:var(--g);font-size:16px;font-weight:700}
+.stp select{min-height:54px;font-size:20px;font-weight:700;text-align:center;text-align-last:center;color:var(--g);border:2px solid var(--g);border-radius:12px}
+.stp.sug select{color:var(--mu);border-color:var(--ln);font-weight:500}
+.stpx{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;color:var(--mu)}
+.stpx .btn{min-height:40px;font-size:14px;margin:0}
 .adj{background:#fffaf0;border:1px solid #f0dcb8;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
 .adj .btn{min-height:40px;font-size:14px}
 .ovtag{display:inline-block;font-size:12px;background:#fdf1e4;color:var(--warn);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}
@@ -139,12 +149,9 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
     <div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="bAdj">✏️ ปรับแผนวันนี้ (ไม่ว่าง / ย้ายวัน)</button><span class="sp"></span></div>
     <div id="dAdj"></div>
     <div id="dBal"></div>
-    <div class="two">
-      <div><label class="f" for="iC">เดิน/คาร์ดิโอจริง (นาที)</label><input type="number" id="iC" inputmode="numeric" min="0" max="300" step="1"></div>
-      <div><label class="f" for="iW">น้ำหนักเช้า (กก.)</label><input type="number" id="iW" inputmode="decimal" min="30" max="250" step="0.05"></div>
-    </div>
-    <label class="f" for="iN">บันทึกสั้น ๆ (ไม่บังคับ)</label>
-    <input type="text" id="iN" maxlength="200" placeholder="เช่น ฝนตก เดินในห้าง / เหนื่อยมาก ลดเวลา">
+    <label class="f">เดิน/คาร์ดิโอจริง (นาที) · แตะเลือก</label><div id="dMin"></div>
+    <label class="f">น้ำหนักเช้า (กก.) · แตะ ± หรือเลื่อนเลือก</label><div id="dWt"></div>
+    <label class="f">บันทึกสั้น ๆ · แตะเลือกได้หลายข้อ</label><div id="dNote"></div>
     <label class="f">รูปนาฬิกา หรือภาพหน้าจอแอป Health/Fitness (สูงสุด 3 รูป/วัน) ระบบอ่านตัวเลขให้</label>
     <div id="lPh"><label class="btn pri" for="fCam">📷 ถ่ายรูปนาฬิกา</label><label class="btn" for="fPh">🖼 เลือกจากคลังรูป</label></div>
     <input type="file" id="fCam" accept="image/*" capture="environment" hidden><input type="file" id="fPh" accept="image/*" multiple hidden>
@@ -213,11 +220,12 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
   <div class="card"><h2>ตั้งค่าแผน</h2>
     <div class="sm mu">ค่าเหล่านี้เก็บในเครื่องนี้ (และ Firestore ของคุณถ้าเปิดซิงก์) ไม่ได้อยู่ในโค้ดบน GitHub</div>
     <label class="f" for="sStart">วันเริ่มแผน (วันที่ 1 ควรเป็นวันจันทร์ ให้ตรงตาราง)</label><input type="date" id="sStart">
-    <label class="f" for="sW0">น้ำหนักตั้งต้น วันที่ 1 (กก.)</label><input type="number" id="sW0" inputmode="decimal" step="0.05">
+    <label class="f" for="sW0">น้ำหนักตั้งต้น วันที่ 1 (กก.)</label><select id="sW0"></select>
     <div class="two">
-      <div><label class="f" for="sP">Progressive วัน 90 (กก.)</label><input type="number" id="sP" inputmode="decimal" step="0.1"></div>
-      <div><label class="f" for="sC">Plan C วัน 90 (กก.)</label><input type="number" id="sC" inputmode="decimal" step="0.1"></div>
+      <div><label class="f" for="sP">Progressive วัน 90</label><select id="sP"></select></div>
+      <div><label class="f" for="sC">Plan C วัน 90</label><select id="sC"></select></div>
     </div>
+    <div class="sm mu">เลือกน้ำหนักตั้งต้นก่อน ช่องวัน 90 จะเลื่อนมาใกล้ค่าที่น่าจะใช้</div>
     <label class="f" for="sRef">ใช้เส้นไหนตัดสิน ตาม / ช้า</label>
     <select id="sRef"><option value="prog">Progressive</option><option value="planC">Plan C</option></select>
     <button type="button" class="btn pri" id="bSaveSet" style="margin-top:10px">บันทึกการตั้งค่า</button>
@@ -282,7 +290,7 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
 <script src="plan.js"></script>
 <script>
 'use strict';
-const VER='health90-v4';
+const VER='health90-v5';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
@@ -341,8 +349,7 @@ function renderDay(){
   $('dPlan').innerHTML=h;
   $('tAl').textContent=d.kind==='rest'||d.kind==='none'?'พักแล้ว':'ทำแล้ว';
   $('tA').classList.toggle('on',!!r.a);$('tS').classList.toggle('on',!!r.s);
-  setVal('iC',r.c);setVal('iW',r.w);setVal('iN',r.n);
-  $('iC').placeholder=d.walk?('แผน '+d.walk):'0';
+  renderInputs(i,d,r);
   const ref=refFor(i),s=S0();let st='';
   if(ref.p==null){st='<div class="st">ตั้งน้ำหนักตั้งต้นและค่าวัน 90 ในแท็บตั้งค่า เพื่อดูเส้นอ้างอิงและ ตาม / ช้า</div>'}
   else{const rv=s.ref==='planC'?ref.c:ref.p,a7=avg7(i);
@@ -360,9 +367,47 @@ function upd(patch){const r=Object.assign({a:false,s:false,c:null,w:null,n:'',p:
   DB.days[cur]=r;persist();cloudDay(cur,r);renderDay()}
 $('tA').onclick=()=>upd({a:!(DB.days[cur]||{}).a});
 $('tS').onclick=()=>upd({s:!(DB.days[cur]||{}).s});
-$('iC').onchange=e=>{const v=num(e.target.value);upd({c:v==null?null:Math.max(0,Math.round(v))})};
-$('iW').onchange=e=>{const v=num(e.target.value);if(v!=null&&(v<30||v>250)){toast('น้ำหนักดูผิดปกติ ตรวจอีกครั้ง');return}upd({w:v==null?null:Math.round(v*100)/100})};
-$('iN').onchange=e=>upd({n:e.target.value.slice(0,200)});
+/* ---------- ตัวเลือกแทนการพิมพ์ ---------- */
+const NOTES=['ทำครบ สบาย','ฝนตก','เดินในห้าง','ลู่วิ่ง','เหนื่อย ลดเวลา','ปวดขา/เข่า','นอนน้อย','ไม่ว่าง','กินนอกแผน'];
+function opts(from,to,step,dec,cur,def,unit){let h='<option value="">—</option>',pick=cur!=null?cur:def;const n=Math.round((to-from)/step);
+  pick=pick==null?null:Math.round(pick/step)*step;
+  for(let k=0;k<=n;k++){const v=from+k*step,t=v.toFixed(dec);h+='<option value="'+t+'"'+(pick!=null&&Math.abs(v-pick)<step/2?' selected':'')+'>'+t+(unit||'')+'</option>'}return h}
+// stepper: ค่าที่บันทึกแล้ว = เข้ม, ค่าแนะนำ (ยังไม่บันทึก) = จาง + ปุ่มใช้ค่านี้
+function stepper(val,base,o){const c=val!=null?val:base;if(c==null)return'';const lo=Math.max(o.min,c-o.span),hi=Math.min(o.max,c+o.span);
+  return'<div class="stp'+(val==null?' sug':'')+'"><button type="button" data-d="'+(-o.big)+'">−'+o.big+'</button><button type="button" data-d="'+(-o.step)+'">−'+o.step+'</button>'+
+    '<select data-s>'+opts(Math.round(lo/o.step)*o.step,Math.round(hi/o.step)*o.step,o.step,o.dec,val,base)+'</select>'+
+    '<button type="button" data-d="'+o.step+'">+'+o.step+'</button><button type="button" data-d="'+o.big+'">+'+o.big+'</button></div>'+
+    '<div class="stpx">'+(val==null?'<span>ค่าล่าสุด '+(+base).toFixed(o.dec)+' '+o.unit+'</span><button type="button" class="btn pri" data-use>✓ ใช้ค่านี้</button>':'<span>บันทึกแล้ว</span><button type="button" class="btn" data-clr>ล้าง</button>')+'</div>'}
+function bindStepper(box,val,base,o,save){const rnd=v=>Math.round(v/o.step)*o.step,cl=v=>Math.min(o.max,Math.max(o.min,v));
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>save(+(cl(rnd((val!=null?val:base)+ +b.dataset.d))).toFixed(o.dec)));
+  const sel=box.querySelector('[data-s]');if(sel)sel.onchange=()=>save(sel.value===''?null:+sel.value);
+  const u=box.querySelector('[data-use]');if(u)u.onclick=()=>save(+(+base).toFixed(o.dec));
+  const c=box.querySelector('[data-clr]');if(c)c.onclick=()=>save(null)}
+const lastWeight=i=>{for(let k=i;k>=1;k--){const r=DB.days[dateOf(k)];if(r&&r.w!=null)return r.w}for(let k=i+1;k<=90;k++){const r=DB.days[dateOf(k)];if(r&&r.w!=null)return r.w}return S0().w0||null};
+const WT={step:.1,big:.5,dec:2,min:30,max:250,span:4,unit:'กก.'};
+function renderInputs(i,d,r){
+  // นาที: ชิปรอบค่าตามแผน + เลือกอื่น
+  const p=d.walk||0;let ch=p?[0,p-10,p-5,p,p+5,p+10]:[0,5,10,15,20,30];ch=[...new Set(ch.filter(v=>v>=0))].sort((a,b)=>a-b);
+  let h='<div class="chips">'+ch.map(v=>'<button type="button" class="chip'+(r.c===v?' on':'')+'" data-c="'+v+'">'+(v===p&&p?'แผน '+v:v===0?'0 (พัก)':v)+'</button>').join('')+
+    '<select class="chip sel'+(r.c!=null&&!ch.includes(r.c)?' on':'')+'" id="cOther"><option value="">อื่น…</option>';
+  for(let v=0;v<=120;v+=5)h+='<option value="'+v+'"'+(r.c===v&&!ch.includes(v)?' selected':'')+'>'+v+' นาที</option>';
+  if(r.c!=null&&r.c%5&&!ch.includes(r.c))h+='<option value="'+r.c+'" selected>'+r.c+' นาที</option>';
+  $('dMin').innerHTML=h+'</select></div>';
+  $('dMin').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const v=+b.dataset.c;upd({c:(DB.days[cur]||{}).c===v?null:v})});
+  $('cOther').onchange=e=>{if(e.target.value!=='')upd({c:+e.target.value})};
+  // น้ำหนัก: stepper เริ่มจากน้ำหนักล่าสุด
+  const base=lastWeight(i);const wb=$('dWt');
+  if(base==null&&r.w==null){wb.innerHTML='<select class="chip sel" id="wFirst" style="width:100%">'+opts(40,160,.05,2,null,null,' กก.')+'</select>';$('wFirst').onchange=e=>{if(e.target.value)upd({w:+e.target.value})}}
+  else{wb.innerHTML=stepper(r.w,r.w!=null?r.w:base,WT);bindStepper(wb,r.w,r.w!=null?r.w:base,WT,v=>upd({w:v}))}
+  // บันทึก: ชิปเลือกได้หลายข้อ + พิมพ์เองได้
+  const sel=(r.n||'').split(' · ').filter(Boolean),extra=sel.filter(x=>!NOTES.includes(x));
+  $('dNote').innerHTML='<div class="chips">'+NOTES.map(t=>'<button type="button" class="chip'+(sel.includes(t)?' on':'')+'" data-n="'+esc(t)+'">'+esc(t)+'</button>').join('')+
+    '<button type="button" class="chip" id="nMore">✏️ พิมพ์เอง</button></div>'+(extra.length?'<div class="sm" style="margin-top:6px">'+esc(extra.join(' · '))+'</div>':'')+
+    '<input type="text" id="nFree" maxlength="120" placeholder="พิมพ์แล้วกด Return" hidden style="margin-top:8px" value="'+esc(extra.join(' · '))+'">';
+  const saveN=list=>upd({n:list.join(' · ').slice(0,200)});
+  $('dNote').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const t=b.dataset.n,cs=((DB.days[cur]||{}).n||'').split(' · ').filter(Boolean);saveN(cs.includes(t)?cs.filter(x=>x!==t):cs.concat(t))});
+  $('nMore').onclick=()=>{$('nFree').hidden=false;$('nFree').focus()};
+  $('nFree').onchange=e=>{const cs=((DB.days[cur]||{}).n||'').split(' · ').filter(x=>NOTES.includes(x));const f=e.target.value.trim();saveN(f?cs.concat(f):cs)}}
 $('bPrev').onclick=()=>{cur=addDays(cur,-1);$('dOcr').innerHTML='';renderDay()};
 $('bNext').onclick=()=>{cur=addDays(cur,1);$('dOcr').innerHTML='';renderDay()};
 $('bToday').onclick=()=>{cur=todayStr();$('dOcr').innerHTML='';renderDay()};
@@ -377,7 +422,7 @@ $('bAdj').onclick=()=>{const box=$('dAdj');if(box.innerHTML){box.innerHTML='';re
   box.innerHTML='<div class="adj"><b>ปรับแผน '+thW(cur)+' '+thD(cur)+'</b><div class="sm mu">ไม่ต้องชดเชยทุกนาที วันพักไม่ต้องชดเชย ปรับแล้วแก้คืนได้</div>'+
     '<button type="button" class="btn" data-a="skip">ไม่ว่าง ข้ามวันนี้</button><button type="button" class="btn" data-a="half">ทำแบบสั้น (ครึ่งเวลา)</button>'+
     (opts.length?'<label class="f">สลับกับวันอื่นในสัปดาห์นี้</label><div class="row"><select id="adjTo">'+opts.join('')+'</select><button type="button" class="btn" data-a="swap">สลับ</button></div>':'')+
-    '<label class="f">กำหนดเอง</label><div class="two"><input type="number" id="adjW" inputmode="numeric" placeholder="เดิน (นาที)" value="'+(d.walk||'')+'"><input type="number" id="adjS" inputmode="numeric" placeholder="เวท (นาที)" value="'+(d.strength||'')+'"></div>'+
+    '<label class="f">กำหนดเอง</label><div class="two"><select id="adjW" class="chip sel">'+[0,5,10,15,20,25,30,35,40,45,50,60].map(v=>'<option value="'+v+'"'+(v===d.walk?' selected':'')+'>เดิน '+v+' นาที</option>').join('')+'</select><select id="adjS" class="chip sel">'+[0,5,10,15,20].map(v=>'<option value="'+v+'"'+(v===d.strength?' selected':'')+'>เวท '+v+' นาที</option>').join('')+'</select></div>'+
     '<button type="button" class="btn pri" data-a="set">ใช้ค่าที่กำหนด</button>'+(DB.ov[cur]&&!DB.ov[cur].del?'<button type="button" class="btn dan" data-a="reset">คืนค่าตามแผน</button>':'')+'</div>';
   box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
     if(a==='skip')setOv(cur,{walk:0,strength:0,kind:'rest',why:'ข้าม (ไม่ว่าง)'});
@@ -412,14 +457,19 @@ function renderBal(i){const w=PLAN.day(i).week,box=$('dBal'),td=todayStr();if(cu
       setOv(ds,{walk:d.walk+add,strength:d.strength,kind:'walk',why:'+'+add+' นาทีจากวันที่ขาด'})}toast('เกลี่ยแล้ว');renderDay()}}
 
 /* ---------- Milestone ---------- */
-function msForm(i){const m=DB.ms[i]||{};return'<div class="two">'+
-  '<div><label class="f">น้ำหนักจริง (กก.)</label><input type="number" inputmode="decimal" step="0.05" data-ms="'+i+'" data-k="w" value="'+(m.w??'')+'"></div>'+
-  '<div><label class="f">รอบเอว (ซม.)</label><input type="number" inputmode="decimal" step="0.5" data-ms="'+i+'" data-k="waist" value="'+(m.waist??'')+'"></div></div>'+
-  '<label class="f">เดินสบายต่อเนื่อง (นาที)</label><input type="number" inputmode="numeric" step="1" data-ms="'+i+'" data-k="walk" value="'+(m.walk??'')+'">'+
+const WS={step:.5,big:2,dec:1,min:40,max:200,span:10,unit:'ซม.'};
+const lastWaist=i=>{let b=null;PLAN.milestones.forEach(k=>{const m=DB.ms[k];if(m&&m.waist!=null&&(k<=i||b==null))b=m.waist});return b};
+function msForm(i){const m=DB.ms[i]||{},dw=(DB.days[dateOf(i)]||{}).w,bw=m.w!=null?m.w:(dw!=null?dw:lastWeight(i)),bz=m.waist!=null?m.waist:lastWaist(i);
+  let wl='<select class="chip sel" data-ms="'+i+'" data-k="walk" style="width:100%"><option value="">—</option>';for(let v=5;v<=90;v+=5)wl+='<option value="'+v+'"'+(m.walk===v?' selected':'')+'>'+v+' นาที</option>';wl+='</select>';
+  return'<label class="f">น้ำหนักจริง (กก.)</label><div data-mst="'+i+'" data-k="w">'+(bw!=null?stepper(m.w??null,bw,WT):'<select class="chip sel" data-ms="'+i+'" data-k="w" style="width:100%">'+opts(40,160,.05,2,null,null,' กก.')+'</select>')+'</div>'+
+  '<label class="f">รอบเอว (ซม.)</label><div data-mst="'+i+'" data-k="waist">'+(bz!=null?stepper(m.waist??null,bz,WS):'<select class="chip sel" data-ms="'+i+'" data-k="waist" style="width:100%">'+opts(60,150,.5,1,null,90,' ซม.')+'</select>')+'</div>'+
+  '<label class="f">เดินสบายต่อเนื่อง (นาที)</label>'+wl+
   '<label class="row sm" style="gap:10px;min-height:44px;margin-top:6px"><input type="checkbox" style="width:22px;height:22px" data-ms="'+i+'" data-k="ok"'+(m.ok?' checked':'')+'> ทบทวนแล้ว</label>'}
-function bindMs(root){root.querySelectorAll('[data-ms]').forEach(e=>e.onchange=()=>{const i=e.dataset.ms,k=e.dataset.k;
-  const m=Object.assign({w:null,waist:null,walk:null,ok:false},DB.ms[i]||{});m[k]=k==='ok'?e.checked:num(e.value);m.u=Date.now();
-  DB.ms[i]=m;persist();cloudMs(i,m);toast('บันทึก Day '+i+' แล้ว')})}
+function saveMs(i,k,v){const m=Object.assign({w:null,waist:null,walk:null,ok:false},DB.ms[i]||{});m[k]=v;m.u=Date.now();
+  DB.ms[i]=m;persist();cloudMs(i,m);toast('บันทึก Day '+i+' แล้ว');if(view==='day')renderDay();else msRender()}
+function bindMs(root){root.querySelectorAll('[data-ms]').forEach(e=>e.onchange=()=>{const k=e.dataset.k;saveMs(e.dataset.ms,k,k==='ok'?e.checked:num(e.value))});
+  root.querySelectorAll('[data-mst]').forEach(box=>{const i=box.dataset.mst,k=box.dataset.k,m=DB.ms[i]||{},o=k==='w'?WT:WS;
+    const base=m[k]!=null?m[k]:(k==='w'?((DB.days[dateOf(+i)]||{}).w??lastWeight(+i)):lastWaist(+i));if(base!=null&&box.querySelector('.stp'))bindStepper(box,m[k]??null,base,o,v=>saveMs(i,k,v))})}
 
 /* ---------- หน้า ตาราง ---------- */
 function renderWeek(){const td=todayStr();let h='';
@@ -537,10 +587,14 @@ $('bShare').onclick=async()=>{if(!lastPdf)return;
 $('bPrint').onclick=()=>{$('a3root').innerHTML=a3Pages().join('');setTimeout(()=>{window.print();setTimeout(()=>{$('a3root').innerHTML=''},1000)},100)};
 
 /* ---------- หน้า ตั้งค่า ---------- */
-function renderSet(){const s=S0();setVal('sStart',s.start);setVal('sW0',s.w0);setVal('sP',s.prog);setVal('sC',s.planC);$('sRef').value=s.ref||'prog';
+function fillPlanSel(){const s=S0(),w0=num($('sW0').value)??s.w0;
+  $('sP').innerHTML=w0?opts(Math.round((w0-15)*10)/10,Math.round(w0*10)/10,.1,1,s.prog,Math.round((w0-4)*10)/10,' กก.'):opts(40,160,.1,1,s.prog,null,' กก.');
+  $('sC').innerHTML=w0?opts(Math.round((w0-15)*10)/10,Math.round(w0*10)/10,.1,1,s.planC,Math.round((w0-5)*10)/10,' กก.'):opts(40,160,.1,1,s.planC,null,' กก.')}
+function renderSet(){const s=S0();setVal('sStart',s.start);if(document.activeElement!==$('sW0'))$('sW0').innerHTML=opts(40,160,.05,2,s.w0,80,' กก.');fillPlanSel();$('sRef').value=s.ref||'prog';
   $('lnOn').checked=!!s.lineOn;$('lnBox').hidden=!s.lineOn;$('lnKey').textContent=s.feedKey||'—';const c=cfg();$('lnPid').textContent=c?c.projectId:'ยังไม่ตั้ง Firebase';
   $('lnLast').textContent=localStorage.getItem('h90.feedLast')?new Date(+localStorage.getItem('h90.feedLast')).toLocaleString('th-TH'):'ยังไม่เคย';syncUI()}
 function setSettings(p){DB.settings=Object.assign({},DB.settings,p,{u:Date.now()});persist();cloudSettings();}
+$('sW0').onchange=fillPlanSel;
 $('bSaveSet').onclick=()=>{const st=$('sStart').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(st)){toast('เลือกวันเริ่มก่อน');return}
   setSettings({start:st,w0:num($('sW0').value),prog:num($('sP').value),planC:num($('sC').value),ref:$('sRef').value});toast('บันทึกการตั้งค่าแล้ว');renderSet()};
 function newKey(){const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')}
