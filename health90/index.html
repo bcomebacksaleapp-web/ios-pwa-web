@@ -308,7 +308,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
 <script src="plan.js"></script>
 <script>
 'use strict';
-const VER='health90-v8';
+const VER='health90-v9';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
