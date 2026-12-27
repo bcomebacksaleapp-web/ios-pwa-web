@@ -19,6 +19,8 @@
 @media (prefers-color-scheme:dark){:root{--acc:#32d282;--acc2:#4c8dff;--acc3:#ffb340;--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--tx:#f5f5f7;--mu:#98989f;--ln:rgba(120,120,128,.32);--bad:#ff6961;--warn:#ffb340;--ok:#32d282;--barbg:rgba(24,24,26,.78);--sh:none;--okbg:#12301f;--warnbg:#33240c;--badbg:#3a1614;--accbg:#123224}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;color-scheme:light dark}
+html,body{overflow-x:hidden;max-width:100%}
+#expMsg{word-break:break-word;margin-top:8px}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans Thai",Tahoma,sans-serif;letter-spacing:-.01em;
   padding:0 env(safe-area-inset-right) calc(160px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 body.noq{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -134,7 +136,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
 .adj .btn{min-height:42px;font-size:14px;background:var(--card)}.adj .btn.pri{background:var(--acc)}
 .ovtag{display:inline-block;font-size:12px;font-weight:600;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:3px 10px;margin:6px 6px 0 0}
 #a3root{position:absolute;left:-10000px;top:0}
-#a3prev img{width:100%;border:1px solid var(--ln);border-radius:8px;margin-top:10px;display:block}
+#a3prev img{width:100%;max-width:100%;height:auto;border:1px solid var(--ln);border-radius:8px;margin-top:10px;display:block}
 .a3p{width:1587px;height:1123px;background:#fff;color:#18322b;padding:38px 46px;box-sizing:border-box;font:15px/1.35 -apple-system,"Noto Sans Thai",Tahoma,sans-serif;position:relative;overflow:hidden}
 .a3p h1{font-size:40px;margin:0;color:#155e4b}.a3p .k{font-size:14px;letter-spacing:.5px;color:#155e4b;font-weight:700}
 .a3p .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #155e4b;padding-bottom:10px;margin-bottom:16px}
@@ -308,7 +310,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:36px;
 <script src="plan.js"></script>
 <script>
 'use strict';
-const VER='health90-v9';
+const VER='health90-v10';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
@@ -330,6 +332,14 @@ function blank(){return{settings:{start:PLAN.defaultStart,w0:null,prog:null,plan
 let DB;
 try{DB=JSON.parse(localStorage.getItem(KEY)||'null')||blank()}catch(e){DB=blank()}
 DB.settings=Object.assign(blank().settings,DB.settings||{});DB.days=DB.days||{};DB.ms=DB.ms||{};DB.ov=DB.ov||{};DB.adj=DB.adj||{};
+// ย้ายวันเริ่มจากค่าเดิม 28 ธ.ค. มาเป็น 27 ธ.ค. (วันที่เริ่มจริง) และย้ายบันทึกของ 28 ธ.ค. มาไว้ 27 ธ.ค. ครั้งเดียว
+let MIG_PH=false;
+if(!DB.mig1){DB.mig1=1;
+  if(DB.settings.start==='2026-12-28'&&ymd(new Date())<='2027-01-03'){const A='2026-12-28',B='2026-12-27',now=Date.now();
+    DB.settings.start=B;DB.settings.u=now;
+    if(DB.days[A]&&!DB.days[B]){DB.days[B]=Object.assign({},DB.days[A]);DB.days[A]={a:false,s:false,c:null,w:null,n:'',p:null,wx:null,u:now};MIG_PH=true}
+    if(DB.ov[A]&&!DB.ov[B]){DB.ov[B]=Object.assign({},DB.ov[A],{u:now});DB.ov[A]={del:true,u:now}}}
+  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('บันทึกในเครื่องไม่ได้: '+e.message)}}
 const S0=()=>DB.settings;
 const dayIdx=s=>diffDays(S0().start,s)+1;
@@ -584,7 +594,7 @@ function a3Pages(){const s=S0(),td=todayStr(),rng=thD(dateOf(1))+' – '+thD(dat
     '<div class="cards">'+card('น้ำหนักวันที่ 1',s.w0?f1(s.w0)+' กก.':'—')+card('น้ำหนักล่าสุด',last?last[1].toFixed(2)+' กก.':'—',last?'วันที่ '+last[0]:'')+card('เปลี่ยนแปลง',last&&s.w0?((last[1]-s.w0>0?'+':'')+(last[1]-s.w0).toFixed(2))+' กก.':'—')+
     card('บันทึกแล้ว',logged+'/90 วัน')+card('ทำตามแผน / สลัด',act+' / '+sal+' วัน')+card('เดินจริง / แผน',walk+' / '+plan,'นาที')+'</div>'+
     '<div class="k" style="margin:6px 0">ตารางเช็ก 90 วัน · ซ้าย = กิจกรรม/พัก · ขวา = มื้อเย็นสลัด · ช่องสีส้ม = ปรับแผนเอง</div>'+
-    '<table><tr><th>สัปดาห์</th><th>ช่วงวันที่</th><th>จันทร์</th><th>อังคาร</th><th>พุธ</th><th>พฤหัส</th><th>ศุกร์</th><th>เสาร์</th><th>อาทิตย์</th><th>Cardio แผน</th><th>Cardio จริง</th><th>เวท (วัน)</th><th>นน. เฉลี่ย</th><th>ระดับ</th></tr>'+rows+'</table>'+
+    '<table><tr><th>สัปดาห์</th><th>ช่วงวันที่</th>'+[1,2,3,4,5,6,7].map(k=>'<th>'+['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'][parse(dateOf(k)).getDay()]+'</th>').join('')+'<th>Cardio แผน</th><th>Cardio จริง</th><th>เวท (วัน)</th><th>นน. เฉลี่ย</th><th>ระดับ</th></tr>'+rows+'</table>'+
     '<div style="margin-top:14px;font-size:14px;color:#b3261e;font-weight:700">เจ็บหน้าอก หน้ามืด หอบผิดปกติ: หยุดและพบแพทย์</div>'+foot(1)+'</div>';
   // หน้า 2: น้ำหนักรายวัน
   let cols='';for(let b=0;b<3;b++){let t='<table><tr><th>วัน</th><th>วันที่</th><th>Progressive</th><th>Plan C</th><th>นน.จริง</th><th>ตาม/ช้า</th></tr>';
@@ -615,7 +625,7 @@ function a3Pages(){const s=S0(),td=todayStr(),rng=thD(dateOf(1))+' – '+thD(dat
       cells+='<td'+(d.ov?' class="ov"':'')+'><div>'+lab+'</div><div style="font-size:12px;border-top:1px solid #cfe0d8;margin-top:2px">'+(r.c!=null?'<b>'+r.c+'</b> น.':'&nbsp;')+'</div></td>'}
     r4+='<tr><td><b>W'+pad(w)+'</b><div style="font-size:11px">'+esc(d1.level)+'</div></td><td>'+esc(d1.zone)+'<div style="font-size:11px">'+esc(d1.bpm)+'</div></td>'+cells+'<td>'+weekPlanMin(w)+'</td><td>'+(kc?kc:'')+'</td><td>'+(km?km.toFixed(2):'')+'</td><td>'+(hrs.length?Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):'')+'</td></tr>'}
   const p4='<div class="a3p">'+hd('PROGRESSIVE TRAINING CALENDAR · PLANNED vs ACTUAL','ตารางออกกำลังกายไต่ระดับ 90 วัน','บนช่อง = แผนที่ใช้จริง (สีส้ม = ปรับเอง) · ล่าง = นาทีเดินจริง · ค่าจากนาฬิการวมรายสัปดาห์')+
-    '<table><tr><th>สัปดาห์</th><th>Zone/BPM</th><th>จันทร์</th><th>อังคาร</th><th>พุธ</th><th>พฤหัส</th><th>ศุกร์</th><th>เสาร์</th><th>อาทิตย์</th><th>แผน (นาที)</th><th>kcal</th><th>กม.</th><th>BPM เฉลี่ย</th></tr>'+r4+'</table>'+
+    '<table><tr><th>สัปดาห์</th><th>Zone/BPM</th>'+[1,2,3,4,5,6,7].map(k=>'<th>'+['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'][parse(dateOf(k)).getDay()]+'</th>').join('')+'<th>แผน (นาที)</th><th>kcal</th><th>กม.</th><th>BPM เฉลี่ย</th></tr>'+r4+'</table>'+
     '<div style="margin-top:12px;font-size:14px">เวท 5 ท่า: '+PLAN.strength.map(x=>esc(x.n.split(' (')[0])+' '+esc(x.t)).join(' · ')+'</div>'+foot(4)+'</div>';
   return[p1,p2,p3,p4]}
 let lastPdf=null;
@@ -627,7 +637,7 @@ $('bPdf').onclick=async()=>{const msg=$('expMsg'),b=$('bPdf');b.disabled=true;$(
       const c=await html2canvas(pages[n],{scale:1.5,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,windowWidth:1600,windowHeight:1200});
       const img=c.toDataURL('image/jpeg',.9);if(n)pdf.addPage('a3','landscape');pdf.addImage(img,'JPEG',0,0,420,297);
       const im=document.createElement('img');im.src=img;im.alt='หน้า '+(n+1);$('a3prev').appendChild(im)}
-    root.innerHTML='';const blob=pdf.output('blob');lastPdf=new File([blob],'health90-A3-'+todayStr()+'.pdf',{type:'application/pdf'});
+    root.innerHTML='';scrollTo(0,0);const blob=pdf.output('blob');lastPdf=new File([blob],'health90-A3-'+todayStr()+'.pdf',{type:'application/pdf'});
     msg.textContent='สร้างแล้ว '+Math.round(blob.size/1024)+' KB กดปุ่มแชร์เพื่อบันทึกลงไฟล์หรือส่งต่อ';$('bShare').hidden=false}
   catch(e){msg.textContent='สร้าง PDF ไม่ได้: '+((e&&e.message)||e)+' (ต้องต่อเน็ตครั้งแรกเพื่อโหลดตัวสร้าง)'}finally{b.disabled=false}};
 $('bShare').onclick=async()=>{if(!lastPdf)return;
@@ -872,6 +882,7 @@ async function sendFeed(manual){const s=S0();if(!s.lineOn||!s.feedKey){if(manual
 /* ---------- เริ่ม ---------- */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 cur=clampCur(todayStr());
+if(MIG_PH)setTimeout(async()=>{try{const r=await pGet('2026-12-28');if(r){await pPut('2026-12-27',r);await pPut('2026-12-28',null);if(view==='day')renderPhotos()}}catch(e){}},0);
 render();
 syncInit();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='day'){const t=clampCur(todayStr());render()}});

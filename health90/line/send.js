@@ -78,8 +78,10 @@ async function build() {
   const i = diff(start, today) + 1;
   const d = E(feed, start, i);
   const out = [];
+  // วันสุดท้ายของสัปดาห์แผน (ช่องที่ 7): รอบค่ำส่งสรุปสัปดาห์แทนการเตือน
+  const mode = MODE === 'evening' && d && d.dow === 6 ? 'weekly' : MODE;
 
-  if (MODE === 'test') {
+  if (mode === 'test') {
     out.push('ทดสอบ: ระบบ LINE ของแผน 90 วันเชื่อมต่อแล้ว ✅');
     if (d) out.push(`วันนี้ ${thD(today)} = วันที่ ${i}/90 (W${String(d.week).padStart(2, '0')})`, ...todayPlanText(d));
     else out.push(i < 1 ? `แผนเริ่ม ${thD(start)} (อีก ${1 - i} วัน)` : 'แผน 90 วันจบแล้ว');
@@ -87,7 +89,7 @@ async function build() {
     return out.join('\n');
   }
 
-  if (MODE === 'morning') {
+  if (mode === 'morning') {
     if (i === 91 && feed) { // เช้าหลังจบแผน: สรุป 90 วัน
       let walk = 0, plan = 0, done = 0, salad = 0, days = 0;
       for (let w = 1; w <= 13; w++) { const s = weekStats(feed, start, w); walk += s.walk; plan += s.plan; done += s.done; salad += s.salad; days += s.logged; }
@@ -105,9 +107,8 @@ async function build() {
     return out.join('\n');
   }
 
-  if (MODE === 'evening') {
+  if (mode === 'evening') {
     if (!d) return null;
-    if (d.dow === 6) return null; // อาทิตย์ใช้สรุปสัปดาห์แทน
     const r = feed && feed.days[today];
     if (r) {
       const miss = [];
@@ -119,7 +120,7 @@ async function build() {
     return `🌙 วันที่ ${i}/90: อย่าลืมกรอกผลวันนี้\nแผน: ${PLAN.label(d)} + สลัดมื้อเย็น\n${APP_URL}`;
   }
 
-  if (MODE === 'weekly') {
+  if (mode === 'weekly') {
     if (!d) return null;
     const w = d.week;
     if (!feed) return `📊 สรุปสัปดาห์ W${String(w).padStart(2, '0')}\nแผนเดินสัปดาห์นี้ ${weekPlan(feed, start, w)} นาที\nสรุปจากข้อมูลจริงยังไม่ได้: ${why}\n${APP_URL}`;
@@ -142,7 +143,7 @@ async function build() {
     out.push(APP_URL);
     return out.join('\n');
   }
-  throw new Error('MODE ไม่รู้จัก: ' + MODE);
+  throw new Error('MODE ไม่รู้จัก: ' + mode);
 }
 
 (async () => {
