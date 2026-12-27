@@ -229,3 +229,22 @@ test('Every default rate row has a source note and consistent numbers', () => {
     if (x.url) assert.match(x.url, /^https?:\/\//);
   }
 });
+
+test('Close job with an actual finish date (no daily logs): early → saving, late → extension', () => {
+  const early = E.costsOf(piles({ actualFinish: '2027-01-11' }), SET);
+  assert.equal(early.forecastInfo.finish, '2027-01-11');
+  assert.equal(early.forecastInfo.delayDays, -2);
+  assert.equal(early.forecastInfo.recOffHire, '2027-01-11');
+  assert.equal(early.forecast.total, 25000);
+  assert.equal(early.actual.total, 25000);
+  assert.equal(early.netSaving, 5000);
+  assert.equal(early.status, 'green');
+  const late = E.costsOf(piles({ actualFinish: '2027-01-15', budget: 40000 }), SET);
+  assert.equal(late.forecastInfo.delayDays, 2);
+  assert.equal(late.forecast.total, 35000);
+  assert.equal(late.status, 'orange');
+  const usage = E.costsOf(piles({ billing: 'usage', workDaysPerWeek: 6, actualFinish: '2027-01-12' }), SET); // Mon 4 → Tue 12, Sunday off
+  assert.equal(usage.forecast.rental, 8 * 2500);
+  const ret = E.costsOf(piles({ actualFinish: '2027-01-11', actualOffHire: '2027-01-12' }), SET); // returned a day later
+  assert.equal(ret.forecast.total, 9 * 2500 + 5000);
+});

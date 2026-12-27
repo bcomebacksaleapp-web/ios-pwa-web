@@ -131,7 +131,18 @@
         <div><small>คาดว่าเสร็จ</small><b>${thDate(f.finish)}</b>${f.delayDays ? ` <span class="sm" style="color:var(--${f.delayDays > 0 ? 'orange' : 'green'})">${f.delayDays > 0 ? '+' : ''}${f.delayDays}ว.</span>` : ''}</div>
         <div><small>แนะนำคืนเครื่อง</small><b>${r.actualOffHire ? 'คืนแล้ว ' + thDate(r.actualOffHire) : thDate(f.recOffHire)}</b></div>
         <div><small>ประหยัด/เกิน</small><b style="color:var(--${c.netSaving >= 0 ? 'green' : 'red'})">${baht(c.netSaving)}</b></div>
-      </div></div>`;
+      </div>
+      ${paceLine(f, c)}
+      <div class="row" style="margin-top:6px"><span class="sm mute">${f.closed ? 'ปิดงานแล้ว ' + thDate(r.actualFinish) : ''}</span>
+        <button class="b sm${f.closed ? '' : ' pri'}" data-act="closeJob" data-id="${r.id}">${f.closed ? 'แก้วันปิดงาน' : 'ปิดงาน'}</button></div></div>`;
+  }
+  function paceLine(f, c) {
+    const d = f.delayDays;
+    if (!f.finish || !f.plan.finish) return '';
+    const word = f.closed || f.done ? '' : 'คาดว่า';
+    if (d < 0) return `<div class="pace s-green">${word}เร็วกว่าแผน ${-d} วัน${c.netSaving > 0 ? ' · ประหยัด ' + baht(c.netSaving) : c.lumpNote ? ' · ราคาเหมายังไม่ลด' : ''}</div>`;
+    if (d > 0) return `<div class="pace s-${c.status === 'red' ? 'red' : 'orange'}">${word}ช้ากว่าแผน ${d} วัน${c.netSaving < 0 ? ' · เกิน ' + baht(-c.netSaving) : ''}</div>`;
+    return `<div class="pace s-blue">${word}ตามแผน</div>`;
   }
   function timeline(rows, t) {
     const rs = rows.filter(x => x.r.start && x.c.forecastInfo.plan.finish);
@@ -238,8 +249,8 @@
         </fieldset>
         <label>หมายเหตุ</label><textarea name="note">${v('note')}</textarea>
       </details>
-      ${r.id ? `<details class="more" ${r.actualOffHire || r.noticeSent || r.confirmedTotal !== undefined && r.confirmedTotal !== '' ? 'open' : ''}><summary>สถานะจริงและยอดยืนยันจาก Supplier</summary>
-        <div class="two"><div><label>วันที่แจ้งคืนเครื่อง</label><input name="noticeSent" type="date" value="${v('noticeSent')}"></div>
+      ${r.id ? `<details class="more" ${r.actualFinish || r.actualOffHire || r.noticeSent || r.confirmedTotal !== undefined && r.confirmedTotal !== '' ? 'open' : ''}><summary>สถานะจริงและยอดยืนยันจาก Supplier</summary>
+        <div class="two"><div><label>วันปิดงาน (งานเสร็จจริง)</label><input name="actualFinish" type="date" value="${v('actualFinish')}"></div><div><label>วันที่แจ้งคืนเครื่อง</label><input name="noticeSent" type="date" value="${v('noticeSent')}"></div>
         <div><label>วันที่คืนเครื่องจริง</label><input name="actualOffHire" type="date" value="${v('actualOffHire')}"></div>
         ${num_('lumpConfirmed', 'ราคาเหมาใหม่ที่ Supplier ยืนยัน', 'b-lump')}${num_('confirmedTotal', 'ยอดสุดท้ายที่ Supplier ยืนยัน')}</div>
         <label style="color:var(--ink)"><input type="checkbox" name="workDone" ${r.workDone ? 'checked' : ''} style="width:auto;min-height:0"> งานเสร็จแล้ว (แม้ปริมาณไม่ครบ)</label></details>` : ''}
@@ -341,7 +352,7 @@
     r.blockedDays = String(r.blockedDays || '').split(/[,\s]+/).filter(E.isDate);
     r.workDone = f.elements.workDone ? !!f.elements.workDone.checked : !!(DB.rentals[f.dataset.id] || {}).workDone;
     r.prodAuto = !!f.elements.prodAuto.checked;
-    for (const k of ['plannedFinish', 'noticeSent', 'actualOffHire']) if (!E.isDate(r[k])) r[k] = '';
+    for (const k of ['plannedFinish', 'noticeSent', 'actualOffHire', 'actualFinish']) if (!E.isDate(r[k])) r[k] = '';
     return r;
   }
   function submitRental(f) {
@@ -350,7 +361,7 @@
     if (!E.isDate(r.start)) { toast('ใส่วันเริ่ม'); return; }
     const old = DB.rentals[f.dataset.id];
     r.id = f.dataset.id || uid();
-    if (!f.elements.noticeSent && old) for (const k of ['noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal']) r[k] = old[k] ?? '';
+    if (!f.elements.noticeSent && old) for (const k of ['noticeSent', 'actualOffHire', 'actualFinish', 'lumpConfirmed', 'confirmedTotal']) r[k] = old[k] ?? '';
     if (!r.activity) r.activity = r.planMode === 'qty' && r.workType ? r.workType + (r.measureVal !== '' ? ' ' + r.measureVal + ' ซม.' : '') : E.equipName(r);
     if (old) r.created = old.created; else r.created = Date.now();
     const p = E.planOf(r, DB.settings);
@@ -390,6 +401,7 @@
         <div><small>Recommended Off-hire</small><b>${r.actualOffHire ? 'คืนแล้ว ' + thDate(r.actualOffHire) : thDate(f.recOffHire)}</b></div>
         <div><small>แจ้งคืนภายใน</small><b>${r.noticeSent ? 'แจ้งแล้ว ' + thDate(r.noticeSent) : thDate(f.noticeBy)}</b></div>
       </div>
+      ${paceLine(f, c)}
       ${rangeBlock(r)}
       ${f.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
       ${c.lumpNote ? `<div class="warn">${esc(c.lumpNote)}</div>` : ''}
@@ -397,6 +409,7 @@
       ${rows.map(([k, val, n]) => `<tr><td>${k}${n ? `<br><span class="sm mute">${esc(n)}</span>` : ''}</td><td class="r nowrap">${val == null ? '—' : baht(val)}</td></tr>`).join('')}
       <tr><td><b>Saving Percentage</b></td><td class="r"><b style="color:var(--${c.netSaving >= 0 ? 'green' : 'red'})">${c.savingPct}%</b></td></tr></table>
       <div class="btns"><button class="b pri" data-act="logFor" data-id="${r.id}">+ บันทึกงานรายวัน</button>
+        <button class="b" data-act="closeJob" data-id="${r.id}">${f.closed ? 'แก้วันปิดงาน' : 'ปิดงาน'}</button>
         <button class="b" data-act="editRental" data-id="${r.id}">แก้ไข</button>
         ${!r.noticeSent && !r.actualOffHire ? `<button class="b" data-act="noticeToday" data-id="${r.id}">แจ้งคืนวันนี้</button>` : ''}
         ${r.supplierId && (num(r.rate) || num(r.hourlyRate)) ? `<button class="b" data-act="priceHist" data-id="${r.id}">เก็บราคาลงประวัติ</button>` : ''}
@@ -412,6 +425,31 @@
     return `<div class="card" style="margin:8px 0;padding:8px 10px"><b class="sm">ช่วงประเมินจาก Productivity อ้างอิง ${num(r.prodMin)}–${num(r.prodMax)} ${esc(r.unit || '')}/วัน</b>
       <div class="sm">เร็วสุด ${rg.fast.days} วัน เสร็จ ${thDate(rg.fast.finish)} · ${baht(rg.fast.cost)}<br>ช้าสุด ${rg.slow.days} วัน เสร็จ ${thDate(rg.slow.finish)} · ${baht(rg.slow.cost)}</div>
       ${row ? `<div class="sm mute">${esc(row.work)}${row.variant ? ' · ' + esc(row.variant) : ''}${r.measureVal !== '' && r.measureVal != null && row.measure ? ' · ' + esc(r.measureVal) + ' ซม.' : ''} · แหล่ง: ${esc(row.source)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดแหล่ง</a>' : ''}</div>` : ''}</div>`;
+  }
+
+  function closeJobForm(id) {
+    const r = DB.rentals[id]; if (!r) return;
+    const p = E.planOf(r, DB.settings);
+    const fin = r.actualFinish || today();
+    openDlg(head('ปิดงาน · ' + esc(E.equipName(r))) + `<form id="cjForm" data-id="${esc(id)}">
+      <p class="sm mute">${esc(r.site || '')} · ${esc(r.activity || '')} · แผนเสร็จ ${thDate(p.finish)}</p>
+      <div class="two"><div><label>วันปิดงาน (งานเสร็จจริง)</label><input name="actualFinish" type="date" value="${esc(fin)}" required></div>
+      <div><label>วันคืนเครื่อง (ว่าง = วันเดียวกับปิดงาน)</label><input name="actualOffHire" type="date" value="${esc(r.actualOffHire && r.actualOffHire !== r.actualFinish ? r.actualOffHire : '')}"></div></div>
+      <div id="cjHint" class="sm" style="margin-top:8px"></div>
+      <div class="btns"><button class="b pri" type="submit">บันทึกปิดงาน</button>${r.actualFinish ? '<button class="b dan" type="button" data-act="reopenJob" data-id="' + esc(id) + '">ยกเลิกการปิดงาน</button>' : ''}<button class="b" type="button" data-act="close">ยกเลิก</button></div></form>`);
+    closeJobHint();
+  }
+  function closeJobPreview(f) {
+    const fd = Object.fromEntries(new FormData(f).entries());
+    const base = rentals().find(x => x.id === f.dataset.id);
+    return Object.assign({}, base, { actualFinish: E.isDate(fd.actualFinish) ? fd.actualFinish : '', actualOffHire: E.isDate(fd.actualOffHire) ? fd.actualOffHire : (E.isDate(fd.actualFinish) ? fd.actualFinish : ''), workDone: true });
+  }
+  function closeJobHint() {
+    const f = $('cjForm'); if (!f) return;
+    const r = closeJobPreview(f);
+    if (!r.actualFinish) { $('cjHint').innerHTML = ''; return; }
+    const c = E.costsOf(r, DB.settings, OPT());
+    $('cjHint').innerHTML = paceLine(c.forecastInfo, c) + `<div class="sm" style="margin-top:6px">ต้นทุนจริง ${baht(c.forecast.total)} จากแผน ${baht(c.planned.total)}${c.forecast.detail.minApplied ? ' · ใช้ค่าเช่าขั้นต่ำ' : ''}${c.forecast.detail.lockedByContract ? ' · สัญญาไม่ให้คืนก่อน จึงไม่ประหยัด' : ''}</div>`;
   }
 
   /* ---------- Daily log ---------- */
@@ -590,7 +628,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'workType', 'reinforced', 'measureVal', 'prodAuto', 'prodMin', 'prodMax', 'prodRateId', 'note'];
+  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'actualFinish', 'workType', 'reinforced', 'measureVal', 'prodAuto', 'prodMin', 'prodMax', 'prodRateId', 'note'];
   const L_COLS = ['id', 'rentalId', 'date', 'status', 'qty', 'hours', 'equip', 'reason', 'note'];
   const S_COLS = ['id', 'name', 'contact', 'phone', 'line', 'area', 'equip', 'note'];
   function exportCSV(k) {
@@ -690,6 +728,8 @@
           links().filter(m => m.from === id || m.to === id).forEach(m => remove('links', m.id));
           remove('rentals', id); closeDlg(); render(); toast('ลบแล้ว');
         } break;
+      case 'closeJob': closeJobForm(id); break;
+      case 'reopenJob': { const r = Object.assign({}, DB.rentals[id]); if (r.actualOffHire === r.actualFinish) r.actualOffHire = ''; r.actualFinish = ''; r.workDone = false; save('rentals', r); closeDlg(); render(); toast('ยกเลิกการปิดงานแล้ว'); break; }
       case 'noticeToday': { const r = Object.assign({}, DB.rentals[id], { noticeSent: today() }); save('rentals', r); rentalDetail(id); render(); toast('บันทึกวันแจ้งคืนแล้ว'); break; }
       case 'priceHist': { const r = DB.rentals[id]; priceForm(r.supplierId, { equip: E.equipName(r), rate: r.billing === 'hourly' ? r.hourlyRate : r.rate, per: r.billing === 'hourly' ? 'ชั่วโมง' : 'วัน', note: r.site }); break; }
       case 'newLog': logForm(); break;
@@ -733,6 +773,15 @@
       const fd = Object.fromEntries(new FormData(f).entries()), s = Object.assign({}, DB.suppliers[f.dataset.id]);
       s.prices = (s.prices || []).concat([{ date: fd.date, equip: fd.equip.trim(), rate: +fd.rate, per: fd.per, note: fd.note.trim() }]);
       save('suppliers', s); closeDlg(); render(); toast('เก็บราคาแล้ว');
+    } else if (f.id === 'cjForm') {
+      const r = closeJobPreview(f);
+      if (!r.actualFinish) { toast('ใส่วันปิดงาน'); return; }
+      if (r.actualFinish < r.start) { toast('วันปิดงานต้องไม่ก่อนวันเริ่ม'); return; }
+      const rec = Object.assign({}, DB.rentals[r.id], { actualFinish: r.actualFinish, actualOffHire: r.actualOffHire, workDone: true });
+      save('rentals', rec);
+      const c = E.costsOf(r, DB.settings, OPT()), d = c.forecastInfo.delayDays;
+      closeDlg(); render();
+      toast(d < 0 ? 'ปิดงานแล้ว · เร็วกว่าแผน ' + -d + ' วัน · ประหยัด ' + baht(c.netSaving) : d > 0 ? 'ปิดงานแล้ว · ช้ากว่าแผน ' + d + ' วัน' : 'ปิดงานแล้ว · ตามแผน');
     } else if (f.id === 'rtForm') {
       const fd = Object.fromEntries(new FormData(f).entries());
       const n = k => fd[k] === '' ? '' : +fd[k];
@@ -763,6 +812,7 @@
       if (['workType', 'reinforced', 'measureVal', 'equipType'].includes(e.target.name) && f.elements.prodAuto) f.elements.prodAuto.checked = true;
       applyFormMode();
     }
+    if (e.target.closest('#cjForm')) closeJobHint();
     if (e.target.id === 'siteF') { rentFilter = e.target.value; renderRent(); }
   });
   document.addEventListener('input', e => {

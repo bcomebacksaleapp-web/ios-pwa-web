@@ -181,7 +181,8 @@
     const o = opts || {};
     const p = planOf(r, settings);
     const s = logStats(r);
-    const f = { plan: p, stats: s, started: s.logs.length > 0, done: false, warnings: [] };
+    const closed = isDate(r.actualFinish);
+    const f = { plan: p, stats: s, started: s.logs.length > 0 || closed, done: false, closed, warnings: [] };
     f.plannedProd = num(r.prodPerDay);
     f.actualProd = s.working > 0 ? s.completed / s.working : 0;
 
@@ -203,7 +204,10 @@
       if (num(r.prodMax) > 0 && f.actualProd > num(r.prodMax)) f.warnings.push('Productivity จริง ' + round2(f.actualProd) + ' สูงกว่าค่าสูงสุดอ้างอิง ' + num(r.prodMax) + ' ควรตรวจปริมาณที่บันทึก');
     }
 
-    if (!f.started) {
+    if (closed) {
+      // job closed with an actual finish date (no daily logs needed)
+      f.done = true; f.finish = r.actualFinish; f.progress = 1; f.remainingDays = remainingDays = 0;
+    } else if (!f.started) {
       f.finish = p.finish;
     } else if (remainingDays === 0 || r.workDone) {
       f.done = true;
@@ -317,10 +321,10 @@
     planned.total = planned.rental + planned.transport;
 
     // 2) Actual to date (no minimums; return trip only once returned)
-    const returned = isDate(r.actualOffHire);
-    const toDateOff = returned ? r.actualOffHire : s.last;
+    const returned = isDate(r.actualOffHire) || isDate(r.actualFinish); // closed job: off-hire assumed on the finish date
+    const toDateOff = isDate(r.actualOffHire) ? r.actualOffHire : isDate(r.actualFinish) ? r.actualFinish : s.last;
     const actRent = f.started || returned ? rentalCharge(r, {
-      onHire: r.start, offHire: toDateOff, usageDays: s.working, billHours: s.billHours,
+      onHire: r.start, offHire: toDateOff, usageDays: s.working || (f.closed ? countWorkDays(r.start, f.finish, p.cal) : 0), billHours: s.billHours || (f.closed ? countWorkDays(r.start, f.finish, p.cal) * Math.max(p.hoursPerDay, num(r.minHoursPerDay)) : 0),
       breakdownDays: s.breakdown, standbyDays: s.standby, final: returned, contractEnd: p.finish, plannedDays: p.days,
     }) : { amount: 0 };
     const actual = { rental: f.started || returned ? actRent.amount : 0, transport: (f.started || returned ? tr.mob : 0) + (returned ? tr.demob : 0), detail: actRent };
@@ -329,9 +333,10 @@
 
     // 3) Forecast final
     const avgH = s.working > 0 ? s.hours / s.working : p.hoursPerDay;
+    const closedUsage = f.closed && !s.working ? countWorkDays(r.start, f.finish, p.cal) : 0; // no logs: count working days to the close date
     const fcRent = rentalCharge(r, {
-      onHire: r.start, offHire: f.billOffHire, usageDays: s.working + f.remainingDays,
-      billHours: s.billHours + f.remainingDays * Math.max(avgH, num(r.minHoursPerDay)),
+      onHire: r.start, offHire: f.billOffHire, usageDays: s.working + f.remainingDays + closedUsage,
+      billHours: s.billHours + (f.remainingDays + closedUsage) * Math.max(avgH, num(r.minHoursPerDay)),
       breakdownDays: s.breakdown, standbyDays: s.standby, final: true, contractEnd: p.finish, plannedDays: p.days,
     });
     const forecast = { rental: fcRent.amount, transport: tr.mob + tr.demob, detail: fcRent };

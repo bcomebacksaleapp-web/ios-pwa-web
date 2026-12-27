@@ -93,3 +93,4 @@ details.more>summary{font-weight:700;cursor:pointer;min-height:32px;display:flex
 .autobox{border:0;padding:0;margin-top:0}
 .two>div,.three>div{min-width:0}
 input[type=date]{min-width:0;max-width:100%;display:block;-webkit-appearance:none;appearance:none}
+.pace{border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;margin-top:6px}
