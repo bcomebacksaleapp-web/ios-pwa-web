@@ -52,20 +52,28 @@
   const costToSell = (cost, factor) => { const x = num(cost) / factorOf(factor); return Math.ceil(round2(x) / 100) * 100; };
   /**
    * Round a back-calculated cost.
-   * 'step500' (default, user's rule): round DOWN to a multiple of 500 — 7,140→7,000 · 4,620→4,500 · 10,500→10,500
+   * 'tiered' (default, user's rule): always round DOWN, step by size — under 1,000 → 100 · 1,000–9,999 → 500 · 10,000+ → 1,000
+   *   7,140→7,000 · 4,620→4,500 · 10,500→10,000 (steps editable: tiers = { s1, s2, s3 })
+   * 'step500': round DOWN to a multiple of 500 — 10,500 stays
    * 'step100' / 'step1000': round down to 100 / 1,000 · 'down': leading digit, down (4,620→4,000)
    * 'nearest': leading digit, nearest (4,620→5,000) · 'none': keep as is
    */
-  const COST_ROUND_DEFAULT = 'step500';
-  function roundCost(x, mode) {
+  const COST_ROUND_DEFAULT = 'tiered';
+  const DEFAULT_TIERS = { s1: 100, s2: 500, s3: 1000 };
+  function roundCost(x, mode, tiers) {
     const v = num(x); if (!v || mode === 'none') return round2(v);
+    if ((mode || COST_ROUND_DEFAULT) === 'tiered') {
+      const t = Object.assign({}, DEFAULT_TIERS, tiers || {});
+      const step = Math.abs(v) < 1000 ? num(t.s1) : Math.abs(v) < 10000 ? num(t.s2) : num(t.s3);
+      return step > 0 ? Math.floor(v / step + 1e-9) * step : round2(v);
+    }
     const step = { step100: 100, step500: 500, step1000: 1000 }[mode];
     if (step) return Math.floor(v / step + 1e-9) * step;
     const place = Math.pow(10, Math.floor(Math.log10(Math.abs(v))));
     return (mode === 'nearest' ? Math.round(v / place) : Math.floor(v / place + 1e-9)) * place;
   }
   /** Selling price → cost used for planning: × factor, then rounded (default round down to the leading digit) */
-  const costFromSell = (price, factor, mode) => roundCost(sellToCost(price, factor), mode || COST_ROUND_DEFAULT);
+  const costFromSell = (price, factor, mode, tiers) => roundCost(sellToCost(price, factor), mode || COST_ROUND_DEFAULT, tiers);
   const MONEY_FIELDS = ['rate', 'hourlyRate', 'lumpSum', 'extRate', 'mob', 'demob', 'earlyReturnFee'];
 
   /* ---------- packages: a bundle of equipment lines created as plans in one go ---------- */
@@ -85,7 +93,7 @@
   function buildPackage(pkg, opts) {
     const o = opts || {};
     const mode = o.priceMode || pkg.priceMode || 'cost';
-    const toCost = v => (mode === 'sell' ? costFromSell(v, o.factor, o.round) : num(v));
+    const toCost = v => (mode === 'sell' ? costFromSell(v, o.factor, o.round, o.tiers) : num(v));
     const lines = pkg.lines || [];
     const out = lines.map((l, i) => l.kind === 'transport' ? null : {
       site: o.site || '', start: o.start, activity: (pkg.name || 'Package') + ' · ' + (l.label || l.equip),
@@ -624,7 +632,7 @@
 
   return {
     EQUIPMENT, BILLING, STATUSES, equipName, dayRateOf, DAYS_PER_MONTH, pageCharge,
-    DEFAULT_COST_FACTOR, factorOf, sellToCost, costToSell, roundCost, costFromSell, COST_ROUND_DEFAULT, MONEY_FIELDS, DEFAULT_PACKAGES, buildPackage, DEFAULT_RATES, ratesFor, lookupRate, planRange,
+    DEFAULT_COST_FACTOR, factorOf, sellToCost, costToSell, roundCost, costFromSell, COST_ROUND_DEFAULT, DEFAULT_TIERS, MONEY_FIELDS, DEFAULT_PACKAGES, buildPackage, DEFAULT_RATES, ratesFor, lookupRate, planRange,
     isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
     makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
     planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,

@@ -25,9 +25,11 @@
   if (!(+DB.settings.costFactor > 0)) DB.settings.costFactor = E.DEFAULT_COST_FACTOR;
   if (!Array.isArray(DB.settings.packages)) DB.settings.packages = JSON.parse(JSON.stringify(E.DEFAULT_PACKAGES));
   const FACTOR = () => E.factorOf(DB.settings.costFactor);
-  if (!DB.settings.costRoundSet || !['step500', 'step100', 'step1000', 'down', 'nearest', 'none'].includes(DB.settings.costRound)) DB.settings.costRound = E.COST_ROUND_DEFAULT;
+  if (!DB.settings.costRoundSet || !['tiered', 'step500', 'step100', 'step1000', 'down', 'nearest', 'none'].includes(DB.settings.costRound)) DB.settings.costRound = E.COST_ROUND_DEFAULT;
+  DB.settings.roundTiers = Object.assign({}, E.DEFAULT_TIERS, DB.settings.roundTiers || {});
+  const TIERS = () => DB.settings.roundTiers;
   const ROUND = () => DB.settings.costRound;
-  const ROUND_TXT = { step500: 'ปัดลงทีละ 500 (7,140 → 7,000 · 4,620 → 4,500)', step100: 'ปัดลงทีละ 100 (4,620 → 4,600)', step1000: 'ปัดลงทีละ 1,000 (4,620 → 4,000)', down: 'ปัดลงเหลือหลักแรก (10,500 → 10,000)', nearest: 'ปัดใกล้สุดหลักแรก (4,620 → 5,000)', none: 'ไม่ปัด (7,140)' };
+  const ROUND_TXT = { tiered: 'ปัดลงตามขนาด (7,140 → 7,000 · 4,620 → 4,500 · 10,500 → 10,000)', step500: 'ปัดลงทีละ 500 (7,140 → 7,000 · 4,620 → 4,500)', step100: 'ปัดลงทีละ 100 (4,620 → 4,600)', step1000: 'ปัดลงทีละ 1,000 (4,620 → 4,000)', down: 'ปัดลงเหลือหลักแรก (10,500 → 10,000)', nearest: 'ปัดใกล้สุดหลักแรก (4,620 → 5,000)', none: 'ไม่ปัด (7,140)' };
   const PACKAGES = () => (DB.settings.packages || []).filter(x => x && !x.del);
   const RATES = () => (DB.settings.prodRates || []).filter(x => x && !x.del);
   const UNITS = ['ต้น', 'ม.', 'ตร.ม.', 'ลบ.ม.', 'ตัน', 'ชุด', 'จุด', 'เที่ยว', 'ชม.'];
@@ -328,7 +330,7 @@
     $('supHint').innerHTML = hint;
     { const el = f.elements, rv = num(el.rate.value), fx = FACTOR();
       $('priceHint').innerHTML = !rv ? '' : el.priceMode.value === 'sell'
-        ? `ต้นทุน = ${baht(rv)} × ${fx} = ${baht(E.sellToCost(rv, fx))} → ใช้ <b>${baht(E.costFromSell(rv, fx, ROUND()))}</b> (${ROUND_TXT[ROUND()]}) · ค่าขนส่งในรายละเอียดเพิ่มเติมคิดแบบเดียวกัน`
+        ? `ต้นทุน = ${baht(rv)} × ${fx} = ${baht(E.sellToCost(rv, fx))} → ใช้ <b>${baht(E.costFromSell(rv, fx, ROUND(), TIERS()))}</b> (${ROUND_TXT[ROUND()]}) · ค่าขนส่งในรายละเอียดเพิ่มเติมคิดแบบเดียวกัน`
         : `ราคาขายลูกค้า ≈ ${baht(rv)} ÷ ${fx} ปัดขึ้นหลักร้อย = <b>${baht(E.costToSell(rv, fx))}</b>`; }
     $('defHint').innerHTML = (f.dataset.defnote ? esc(f.dataset.defnote) + ' · ' : '') + 'ค่าอื่น ๆ แก้ได้ใน "รายละเอียดเพิ่มเติม"';
     const r = formRental(f);
@@ -381,7 +383,7 @@
     r.prodAuto = !!f.elements.prodAuto.checked;
     if (r.priceMode === 'sell') {
       r.sell = {};
-      for (const k of E.MONEY_FIELDS) if (r[k] !== '' && r[k] != null) { r.sell[k] = r[k]; r[k] = E.costFromSell(r[k], FACTOR(), ROUND()); }
+      for (const k of E.MONEY_FIELDS) if (r[k] !== '' && r[k] != null) { r.sell[k] = r[k]; r[k] = E.costFromSell(r[k], FACTOR(), ROUND(), TIERS()); }
     } else { r.priceMode = 'cost'; r.sell = null; }
     for (const k of ['plannedFinish', 'noticeSent', 'actualOffHire', 'actualFinish']) if (!E.isDate(r[k])) r[k] = '';
     return r;
@@ -515,7 +517,7 @@
     const pkg = JSON.parse(JSON.stringify(base));
     pkg.priceMode = fd.priceMode;
     pkg.lines.forEach((l, i) => { if (fd['equip' + i]) l.equip = fd['equip' + i]; if (fd['qty' + i] !== undefined) l.qty = +fd['qty' + i] || 0; if (fd['price' + i] !== undefined) l.price = +fd['price' + i] || 0; });
-    return { pkg, opts: { site: (fd.site || '').trim(), start: fd.start, days: fd.days === '' ? '' : +fd.days, supplierId: fd.supplierId, priceMode: fd.priceMode, factor: FACTOR(), round: ROUND(), workDaysPerWeek: DB.settings.workDaysPerWeek } };
+    return { pkg, opts: { site: (fd.site || '').trim(), start: fd.start, days: fd.days === '' ? '' : +fd.days, supplierId: fd.supplierId, priceMode: fd.priceMode, factor: FACTOR(), round: ROUND(), tiers: TIERS(), workDaysPerWeek: DB.settings.workDaysPerWeek } };
   }
   function packageHint() {
     const f = $('pkForm'); if (!f) return;
@@ -651,6 +653,10 @@
       <div class="card"><h3>ราคาขาย ↔ ต้นทุน</h3><form id="fxForm">
         <label>ตัวคูณต้นทุน (ต้นทุน = ราคาขาย × ตัวคูณ)</label><input name="costFactor" type="number" inputmode="decimal" step="0.01" min="0.1" max="1" value="${esc(FACTOR())}">
         <label>ปัดต้นทุนหลังคูณ</label><select name="costRound">${Object.entries(ROUND_TXT).map(([k, t]) => `<option value="${k}" ${k === ROUND() ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <div class="three"><div><label>ต่ำกว่า 1,000 ปัดลงทีละ</label><input name="s1" type="number" inputmode="numeric" value="${esc(TIERS().s1)}"></div>
+        <div><label>1,000–9,999 ปัดลงทีละ</label><input name="s2" type="number" inputmode="numeric" value="${esc(TIERS().s2)}"></div>
+        <div><label>10,000 ขึ้นไป ปัดลงทีละ</label><input name="s3" type="number" inputmode="numeric" value="${esc(TIERS().s3)}"></div></div>
+        <p class="sm mute">ขั้นการปัดใช้กับแบบ "ปัดลงตามขนาด"</p>
         <p class="sm mute">0.70 = กำไร 30% ของราคาขาย · ถ้าบวกกำไร 30% จากต้นทุน ใช้ 0.77 (÷1.30) · ราคาขายที่ระบบคำนวณกลับ = ต้นทุน ÷ ตัวคูณ แล้วปัดขึ้นหลักร้อย</p>
         <div class="btns"><button class="b pri" type="submit">บันทึก</button></div></form></div>
       <div class="card"><div class="row"><h3>Package</h3><button class="b sm" data-act="resetPackages">คืนค่าตั้งต้น</button></div>
@@ -896,7 +902,8 @@
     } else if (f.id === 'fxForm') {
       const v = +f.elements.costFactor.value;
       if (!(v > 0 && v <= 1)) { toast('ตัวคูณต้องอยู่ระหว่าง 0–1'); return; }
-      DB.settings.costFactor = v; DB.settings.costRound = f.elements.costRound.value; DB.settings.costRoundSet = true; saveSettings(); toast('บันทึกตัวคูณ ' + v); render();
+      DB.settings.costFactor = v; DB.settings.costRound = f.elements.costRound.value; DB.settings.costRoundSet = true;
+      DB.settings.roundTiers = { s1: +f.elements.s1.value || 100, s2: +f.elements.s2.value || 500, s3: +f.elements.s3.value || 1000 }; saveSettings(); toast('บันทึกตัวคูณ ' + v); render();
     } else if (f.id === 'setForm') {
       const fd = Object.fromEntries(new FormData(f).entries());
       Object.assign(DB.settings, { workDaysPerWeek: +fd.workDaysPerWeek, maxGapDays: +fd.maxGapDays || 14, backhaulShare: +fd.backhaulShare || 50, backhaulWindow: +fd.backhaulWindow || 2,
