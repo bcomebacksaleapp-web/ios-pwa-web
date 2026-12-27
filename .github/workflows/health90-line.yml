@@ -1,0 +1,41 @@
+# แผน 90 วัน: ส่ง LINE OA ตามเวลา (เวลาไทย = UTC+7, GitHub อาจส่งช้ากว่าเวลาตั้งได้บ้าง)
+name: health90 LINE
+
+on:
+  schedule:
+    - cron: '30 23 * * *'   # 06:30 เวลาไทย: แผนวันนี้
+    - cron: '30 13 * * *'   # 20:30 เวลาไทย: เตือนถ้ายังไม่กรอก
+    - cron: '0 12 * * 0'    # อาทิตย์ 19:00 เวลาไทย: สรุปสัปดาห์
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'ส่งแบบไหน'
+        type: choice
+        options: [test, morning, evening, weekly]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health90-line
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: health90
+      - name: Send
+        run: node health90/line/send.js
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '30 23 * * *' && 'morning') || (github.event.schedule == '30 13 * * *' && 'evening') || 'weekly' }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          H90_FEED_KEY: ${{ secrets.H90_FEED_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          H90_START: ${{ vars.H90_START }}

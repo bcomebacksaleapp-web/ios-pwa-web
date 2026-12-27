@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผน 90 วัน</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#155e4b">
+<meta name="description" content="บันทึกแผนสุขภาพ 90 วัน: เดิน เวท สลัดมื้อเย็น น้ำหนัก">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="แผน 90 วัน">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--g:#155e4b;--g2:#1f7a62;--gl:#e4f1ec;--gl2:#c9e6da;--bg:#f4f7f5;--card:#fff;--tx:#18322b;--mu:#5d736c;--ln:#d7e3de;--bl:#4a64a8;--warn:#b5651d;--bad:#b3261e;--ok:#1f7a3a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(72px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button{font:inherit;touch-action:manipulation;cursor:pointer}
+input,select,textarea{font-size:16px;font-family:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1}
+#chip{border:0;border-radius:99px;padding:4px 10px;font-size:13px;background:rgba(255,255,255,.18);color:#fff}
+#chip[data-s="ok"]{background:#2e9e6f}#chip[data-s="sick"]{background:var(--bad)}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px;color:var(--g)}
+.mu{color:var(--mu)}.sm{font-size:13px}.b{font-weight:700}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.nav{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.nav button{border:1px solid var(--ln);background:#fff;border-radius:10px;min-width:44px;height:44px;font-size:20px;color:var(--g)}
+.nav .t{flex:1;text-align:center}
+.nav .t .d{font-size:20px;font-weight:700;color:var(--g)}
+#bToday{font-size:14px;padding:0 10px}
+.plan{background:var(--gl);border-radius:12px;padding:12px;margin-bottom:10px}
+.plan .big{font-size:21px;font-weight:700;color:var(--g)}
+.tag{display:inline-block;font-size:12px;background:#fff;border:1px solid var(--gl2);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0;color:var(--g)}
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tog button{min-height:64px;border-radius:12px;border:2px solid var(--ln);background:#fff;color:var(--tx);padding:8px;font-size:15px}
+.tog button.on{border-color:var(--g);background:var(--g);color:#fff}
+.tog button .i{display:block;font-size:22px}
+label.f{display:block;margin:10px 0 4px;font-size:14px;color:var(--mu)}
+input[type=number],input[type=text],input[type=date],textarea,select{width:100%;border:1px solid var(--ln);border-radius:10px;padding:11px;background:#fff;color:var(--tx)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{border-radius:10px;padding:10px;margin-top:10px;font-size:14px;background:#f6f8f7}
+.st.ok{background:#e6f4ea;color:var(--ok)}.st.slow{background:#fdf1e4;color:var(--warn)}
+.saved{font-size:13px;color:var(--mu);text-align:right;min-height:18px;margin-top:6px}
+ul.mv{margin:6px 0 0;padding-left:18px}ul.mv li{margin:2px 0}
+.wk{border-top:1px solid var(--ln);padding:10px 0}
+.wk:first-child{border-top:0;padding-top:0}
+.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.cell{border:1px solid var(--ln);border-radius:8px;padding:4px 2px;text-align:center;font-size:11px;background:#fff;min-height:48px}
+.cell.today{outline:2px solid var(--g)}
+.cell.fut{opacity:.5}
+.cell .dots{font-size:13px;letter-spacing:1px}
+.cell .wt{font-size:11px;color:var(--g);font-weight:700}
+.bar{height:8px;background:var(--gl);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--g)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--ln);padding:7px 4px;text-align:left}
+table.t th{color:var(--mu);font-weight:600;font-size:13px}
+table.t input{padding:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:#fff;color:var(--g);font-size:15px;margin:4px 4px 4px 0}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+.btn.dan{color:var(--bad)}
+.warn{background:#fdecea;color:var(--bad);border-radius:10px;padding:10px;font-size:14px;margin-top:8px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{border:0;background:none;padding:8px 0 6px;font-size:11px;color:var(--mu)}
+nav.tabs button .i{display:block;font-size:20px;line-height:1.2}
+nav.tabs button.on{color:var(--g);font-weight:700}
+section[hidden]{display:none}
+svg text{font-size:10px;fill:var(--mu)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:6px}
+.leg span:before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;background:var(--c)}
+code,.key{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f1f4f3;border-radius:6px;padding:2px 5px;word-break:break-all}
+pre{white-space:pre-wrap;font-size:12px;background:#f1f4f3;border-radius:8px;padding:8px;margin:6px 0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#18322b;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+details summary{cursor:pointer;color:var(--g);font-weight:600;min-height:32px}
+.err{white-space:pre-wrap;color:var(--bad);font-size:13px}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ph .th{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--ln);background:#eef3f1}
+.ph .th img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .th button{position:absolute;top:2px;right:2px;width:30px;height:30px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
+#viewer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.cell .pc{font-size:10px}
+.ocr{background:#f3f6fb;border:1px solid #d6dff0;border-radius:12px;padding:10px;margin-top:10px}
+.ocr .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ocr label{font-size:13px;color:var(--mu)}
+.wx{font-size:14px;margin-top:8px;color:var(--g)}
+.adj{background:#fffaf0;border:1px solid #f0dcb8;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
+.adj .btn{min-height:40px;font-size:14px}
+.ovtag{display:inline-block;font-size:12px;background:#fdf1e4;color:var(--warn);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}
+</style>
+</head>
+<body>
+<header><h1>แผน 90 วัน · สุขภาพแข็งแรง</h1><button id="chip" type="button" data-s="off">ในเครื่อง</button></header>
+<main>
+
+<!-- ===== วันนี้ ===== -->
+<section id="v-day">
+  <div class="nav">
+    <button type="button" id="bPrev" aria-label="วันก่อน">‹</button>
+    <div class="t"><div class="d" id="dTitle"></div><div class="sm mu" id="dSub"></div></div>
+    <button type="button" id="bNext" aria-label="วันถัดไป">›</button>
+  </div>
+  <div class="row" style="justify-content:center;margin:-4px 0 10px"><button type="button" class="btn" id="bToday">กลับมาวันนี้</button></div>
+  <div class="card">
+    <div id="dLvl"></div>
+    <div class="plan" id="dPlan"></div>
+    <div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="bAdj">✏️ ปรับแผนวันนี้ (ไม่ว่าง / ย้ายวัน)</button><span class="sp"></span></div>
+    <div id="dAdj"></div>
+    <div id="dBal"></div>
+    <div class="tog">
+      <button type="button" id="tA"><span class="i">🚶</span><span id="tAl">ทำกิจกรรมตามแผนแล้ว</span></button>
+      <button type="button" id="tS"><span class="i">🥗</span>มื้อเย็นสลัดแล้ว</button>
+    </div>
+    <div class="two">
+      <div><label class="f" for="iC">เดิน/คาร์ดิโอจริง (นาที)</label><input type="number" id="iC" inputmode="numeric" min="0" max="300" step="1"></div>
+      <div><label class="f" for="iW">น้ำหนักเช้า (กก.)</label><input type="number" id="iW" inputmode="decimal" min="30" max="250" step="0.05"></div>
+    </div>
+    <label class="f" for="iN">บันทึกสั้น ๆ (ไม่บังคับ)</label>
+    <input type="text" id="iN" maxlength="200" placeholder="เช่น ฝนตก เดินในห้าง / เหนื่อยมาก ลดเวลา">
+    <label class="f">รูปหน้าปัด Apple Watch (สูงสุด 3 รูปต่อวัน) ระบบจะอ่านตัวเลขให้</label>
+    <div id="lPh"><label class="btn pri" for="fCam">📷 ถ่ายรูปนาฬิกา</label><label class="btn" for="fPh">🖼 เลือกจากคลังรูป</label></div>
+    <input type="file" id="fCam" accept="image/*" capture="environment" hidden><input type="file" id="fPh" accept="image/*" multiple hidden>
+    <div class="ph" id="dPh"></div>
+    <div id="dOcr"></div>
+    <div id="dWx"></div>
+    <div id="dStat"></div>
+    <div class="saved" id="dSaved"></div>
+  </div>
+  <div class="card" id="dMs" hidden></div>
+  <div class="card sm mu">ชั่งตอนเช้าหลังเข้าห้องน้ำ ก่อนกินหรือดื่ม เครื่องชั่งเดิม เสื้อผ้าใกล้เคียงกัน จะชั่งสัปดาห์ละครั้งแทนก็ได้ ดูแนวโน้มหลายสัปดาห์ ไม่ตัดสินจากวันเดียว
+    <div class="warn">เจ็บหน้าอก หน้ามืด หอบผิดปกติ: หยุดและพบแพทย์</div></div>
+</section>
+
+<!-- ===== ตาราง 13 สัปดาห์ ===== -->
+<section id="v-week" hidden>
+  <div class="card"><h2>ตารางเช็ก 90 วัน</h2><div class="sm mu">🚶 = กิจกรรม/พัก · 🥗 = สลัด · แตะวันเพื่อแก้</div><div id="wList"></div></div>
+</section>
+
+<!-- ===== กราฟ ===== -->
+<section id="v-chart" hidden>
+  <div class="card"><h2>กราฟน้ำหนักจริงเทียบเส้นอ้างอิง</h2>
+    <div id="cBox"></div>
+    <div class="leg"><span style="--c:#1f7a62">Progressive</span><span style="--c:#4a64a8">Plan C</span><span style="--c:#c0392b">น้ำหนักจริง</span></div>
+    <div class="sm mu" style="margin-top:6px">เส้นอ้างอิงเป็นแบบจำลองสมมติ ไม่ใช่เป้าบังคับ น้ำหนักจริงขึ้นลงได้ตามปกติ</div>
+    <div id="cSum" class="st"></div>
+  </div>
+  <div class="card"><h2>Milestone review</h2><div id="msTable"></div></div>
+</section>
+
+<!-- ===== แผน ===== -->
+<section id="v-plan" hidden>
+  <div class="card"><h2>ออกกำลังกายไต่ระดับ</h2>
+    <table class="t"><tr><th>ช่วง</th><th>นาที/ครั้ง</th><th>นาที/สัปดาห์</th><th>ระดับ</th></tr>
+      <tr><td>W1–2</td><td>10–15</td><td>35–60</td><td>เบา</td></tr>
+      <tr><td>W3–4</td><td>15–20</td><td>75–95</td><td>เบา–กลาง</td></tr>
+      <tr><td>W5–8</td><td>20–30</td><td>100–135</td><td>ปานกลาง</td></tr>
+      <tr><td>W9–12</td><td>30–35</td><td>155–190</td><td>ปานกลาง</td></tr>
+      <tr><td>W13</td><td>30</td><td>150</td><td>สรุป</td></tr></table>
+    <p class="sm mu">เริ่มเดิน 5–10 นาทีได้ · ปานกลาง = พูดได้แต่ร้องเพลงยาก (Talk Test) · เพิ่มเมื่อฟื้นตัวดี ไม่ต้องฝืนตัวเลข ไม่เพิ่มเวลาและน้ำหนักพร้อมกัน · วันพักไม่ต้องชดเชย</p>
+  </div>
+  <div class="card"><h2>เวท 5 ท่า (เริ่ม 1 เซต ลดจำนวนครั้งได้)</h2><ul class="mv" id="pStr"></ul>
+    <p class="sm mu">เวท: เริ่ม 5–10 นาที 1–2 วัน สู่ 15 นาที 2 วัน/สัปดาห์ · เริ่มท่าง่ายหรือพยุงตัว</p></div>
+  <div class="card"><h2>มื้อเย็นทุกวัน · Chicken Caesar Salad</h2><table class="t" id="pSal"></table>
+    <p class="sm mu">เลือกซอสไขมันต่ำ สลับชนิดผัก · เพิ่มข้าวกล้อง/มันหวานตามความหิวและการใช้แรง · มื้อเช้าและกลางวันกินครบหมู่ ดื่มน้ำเพียงพอ</p></div>
+  <div class="card"><h2>วงจร PDCA</h2>
+    <p class="sm"><b>Plan</b> กำหนดเวลาเดิน + เตรียมสลัด · <b>Do</b> เดิน/เวท + มื้อเย็นตามแผน · <b>Check</b> เช็กทุกวัน + ทบทวนทุกสัปดาห์ · <b>Act</b> ปรับตามความล้าและความหิว</p>
+    <p class="sm mu">จุดตรวจ Day 30 / 60 / 90 · W13 ทำต่อเท่าที่เหมาะสม + สรุปผล 90 วัน · ผลตรวจเลือดและนัดแพทย์ ติดตามตามที่แพทย์แนะนำ</p>
+    <div class="warn">เจ็บหน้าอก หน้ามืด หอบผิดปกติ: หยุดและพบแพทย์</div></div>
+</section>
+
+<!-- ===== ตั้งค่า ===== -->
+<section id="v-set" hidden>
+  <div class="card"><h2>ตั้งค่าแผน</h2>
+    <div class="sm mu">ค่าเหล่านี้เก็บในเครื่องนี้ (และ Firestore ของคุณถ้าเปิดซิงก์) ไม่ได้อยู่ในโค้ดบน GitHub</div>
+    <label class="f" for="sStart">วันเริ่มแผน (วันที่ 1 ควรเป็นวันจันทร์ ให้ตรงตาราง)</label><input type="date" id="sStart">
+    <label class="f" for="sW0">น้ำหนักตั้งต้น วันที่ 1 (กก.)</label><input type="number" id="sW0" inputmode="decimal" step="0.05">
+    <div class="two">
+      <div><label class="f" for="sP">Progressive วัน 90 (กก.)</label><input type="number" id="sP" inputmode="decimal" step="0.1"></div>
+      <div><label class="f" for="sC">Plan C วัน 90 (กก.)</label><input type="number" id="sC" inputmode="decimal" step="0.1"></div>
+    </div>
+    <label class="f" for="sRef">ใช้เส้นไหนตัดสิน ตาม / ช้า</label>
+    <select id="sRef"><option value="prog">Progressive</option><option value="planC">Plan C</option></select>
+    <button type="button" class="btn pri" id="bSaveSet" style="margin-top:10px">บันทึกการตั้งค่า</button>
+  </div>
+
+  <div class="card"><h2>ซิงก์ iPhone ↔ คอม (Firebase ฟรี)</h2>
+    <div id="syS" class="b"></div>
+    <div class="sm">บัญชี: <span id="syU">—</span><br>ติดต่อ cloud ล่าสุด: <span id="syL">—</span><br>บันทึกในเครื่อง: <span id="syN">0</span> วัน</div>
+    <div class="err" id="syE"></div>
+    <div>
+      <button type="button" class="btn pri" id="bIn" hidden>ล็อกอิน Google</button>
+      <button type="button" class="btn" id="bAll" hidden>ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button>
+      <button type="button" class="btn" id="bOut" hidden>ออกจากระบบ</button>
+    </div>
+    <details id="cfgBox"><summary>ตั้งค่า Firebase config</summary>
+      <p class="sm mu">วางก้อน config จาก Firebase Console → Project settings → Your apps (มี apiKey, authDomain, projectId, appId) ใช้โปรเจกต์เดียวกับแอปอื่นได้ ข้อมูลแยกกันตาม path · ห้ามใช้ไฟล์ service account</p>
+      <textarea id="cfgT" rows="6" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'></textarea>
+      <button type="button" class="btn pri" id="bCfg">บันทึก config</button>
+      <button type="button" class="btn dan" id="bCfgClr">ล้าง config</button>
+    </details>
+  </div>
+
+  <div class="card"><h2>LINE OA: เตือนและสรุปผล</h2>
+    <p class="sm">ระบบส่ง LINE ทำงานบน GitHub Actions (ฟรี): เช้า 06:30 ส่งแผนวันนี้, 20:30 เตือนถ้ายังไม่กรอก, อาทิตย์ 19:00 สรุปสัปดาห์</p>
+    <label class="row sm" style="gap:10px;min-height:44px"><input type="checkbox" id="lnOn" style="width:22px;height:22px"> ส่งข้อมูลบันทึกให้ LINE ใช้สรุปผล (ต้องล็อกอินซิงก์ก่อน)</label>
+    <div id="lnBox" hidden>
+      <p class="sm">คีย์สำหรับ LINE (เก็บเป็น GitHub secret ชื่อ <code>H90_FEED_KEY</code>):</p>
+      <div class="row"><span class="key sp" id="lnKey"></span><button type="button" class="btn" id="bCopyKey">คัดลอก</button></div>
+      <p class="sm">Firebase projectId: <span class="key" id="lnPid">—</span> (secret <code>FIREBASE_PROJECT_ID</code>) และ apiKey (secret <code>FIREBASE_API_KEY</code>) <button type="button" class="btn" id="bCopyApi">คัดลอก apiKey</button></p>
+      <p class="sm mu">แอปจะเขียนสรุปบันทึก (ติ๊ก นาทีเดิน น้ำหนัก) ไว้ที่ <code>lineFeed/คีย์นี้</code> ใครรู้คีย์อ่านเอกสารนี้ได้ จึงเก็บคีย์เป็นความลับ ถ้าสงสัยว่าหลุดให้กดสร้างคีย์ใหม่</p>
+      <div class="sm">ส่งข้อมูลให้ LINE ล่าสุด: <span id="lnLast">—</span></div>
+      <button type="button" class="btn" id="bFeedNow">ส่งข้อมูลให้ LINE ตอนนี้</button>
+      <button type="button" class="btn dan" id="bNewKey">สร้างคีย์ใหม่</button>
+    </div>
+  </div>
+
+  <div class="card"><h2>สำรองข้อมูล</h2>
+    <button type="button" class="btn" id="bExp">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+    <label class="btn" for="fImp">นำเข้าไฟล์สำรอง</label><input type="file" id="fImp" accept="application/json,.json" hidden>
+    <p class="sm mu">ไอคอนบนหน้าจอโฮมของ iPhone เก็บข้อมูลแยกจาก Safari ใช้ไอคอนเป็นหลัก · เวอร์ชัน <span id="ver"></span></p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button type="button" data-v="day" class="on"><span class="i">📝</span>วันนี้</button>
+  <button type="button" data-v="week"><span class="i">📅</span>ตาราง</button>
+  <button type="button" data-v="chart"><span class="i">📈</span>กราฟ</button>
+  <button type="button" data-v="plan"><span class="i">📋</span>แผน</button>
+  <button type="button" data-v="set"><span class="i">⚙️</span>ตั้งค่า</button>
+</nav>
+<div id="toast"></div>
+<div id="viewer" hidden><img id="vImg" alt="รูปที่แนบ"></div>
+
+<script src="plan.js"></script>
+<script>
+'use strict';
+const VER='health90-v3';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+$('ver').textContent=VER;
+
+/* ---------- วันที่ ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const thD=s=>parse(s).toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+const thW=s=>parse(s).toLocaleDateString('th-TH',{weekday:'short'});
+const todayStr=()=>ymd(new Date());
+
+/* ---------- ข้อมูล ---------- */
+const KEY='h90.v1';
+function blank(){return{settings:{start:PLAN.defaultStart,w0:null,prog:null,planC:null,ref:'prog',lineOn:false,feedKey:'',u:0},days:{},ms:{},ov:{},adj:{}}}
+let DB;
+try{DB=JSON.parse(localStorage.getItem(KEY)||'null')||blank()}catch(e){DB=blank()}
+DB.settings=Object.assign(blank().settings,DB.settings||{});DB.days=DB.days||{};DB.ms=DB.ms||{};DB.ov=DB.ov||{};DB.adj=DB.adj||{};
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('บันทึกในเครื่องไม่ได้: '+e.message)}}
+const S0=()=>DB.settings;
+const dayIdx=s=>diffDays(S0().start,s)+1;
+const dateOf=i=>addDays(S0().start,i-1);
+const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return isFinite(n)?n:null};
+const hasData=r=>r&&(r.a||r.s||r.c!=null||r.w!=null||!!r.p||(r.n&&r.n.trim()));
+
+let cur=null; // วันที่กำลังดู
+const adjMap=()=>{const m={};for(const[w,a]of Object.entries(DB.adj))if(a&&a.src)m[w]=a.src;return m};
+const E=i=>PLAN.eff(i,adjMap(),DB.ov,dateOf(i));
+const weekPlanMin=w=>{let t=0;for(let k=0;k<7;k++){const i=(w-1)*7+k+1;if(i<=90)t+=E(i).walk}return t};
+function clampCur(s){const i=dayIdx(s);if(i<1)return dateOf(1);if(i>PLAN.days)return dateOf(PLAN.days);return s}
+
+/* ---------- แท็บ ---------- */
+let view='day';
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){view=v;document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);render();scrollTo(0,0)}
+function render(){if(view==='day')renderDay();else if(view==='week')renderWeek();else if(view==='chart')renderChart();else if(view==='plan')renderPlan();else renderSet()}
+
+/* ---------- หน้า วันนี้ ---------- */
+function refFor(i){const s=S0();return{p:PLAN.refWeight(s.w0,s.prog,i),c:PLAN.refWeight(s.w0,s.planC,i)}}
+function avg7(i){const v=[];for(let k=i;k>i-7&&k>=1;k--){const r=DB.days[dateOf(k)];if(r&&r.w!=null)v.push(r.w)}return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function renderDay(){
+  cur=clampCur(cur||todayStr());const i=dayIdx(cur),d=E(i),r=DB.days[cur]||{},td=todayStr(),ti=dayIdx(td);
+  $('dTitle').textContent='วันที่ '+i+' / 90';
+  $('dSub').textContent=thW(cur)+' '+thD(cur)+' · W'+pad(d.week)+(cur===td?' · วันนี้':ti<1&&i===1?' · เริ่ม '+thD(cur):'');
+  $('bToday').hidden=cur===clampCur(td);$('bPrev').disabled=i<=1;$('bNext').disabled=i>=90;
+  let h='<div class="sm mu">แผนวันนี้</div><div class="big">'+esc(PLAN.label(d))+'</div>';
+  if(d.kind!=='rest'&&d.kind!=='none')h+='<span class="tag">Zone '+esc(d.zone)+' · '+esc(d.bpm)+' BPM</span>';
+  h+='<span class="tag">'+esc(d.level)+' · '+esc(d.phase)+'</span>';
+  if(d.src)h+='<span class="ovtag">ใช้ระดับ W'+pad(d.src)+'</span>';if(d.ov)h+='<span class="ovtag">'+esc(d.ov)+'</span>';
+  if(d.strength)h+='<ul class="mv sm">'+PLAN.strength.map(s=>'<li>'+esc(s.n)+' — '+esc(s.t)+'</li>').join('')+'</ul>';
+  if(d.kind==='rest')h+='<div class="sm mu" style="margin-top:6px">พักไม่ต้องชดเชย ติ๊กกิจกรรมได้เมื่อพักตามแผน</div>';
+  $('dPlan').innerHTML=h;
+  $('tAl').textContent=d.kind==='rest'||d.kind==='none'?'พักตามแผนแล้ว':'ทำกิจกรรมตามแผนแล้ว';
+  $('tA').classList.toggle('on',!!r.a);$('tS').classList.toggle('on',!!r.s);
+  setVal('iC',r.c);setVal('iW',r.w);setVal('iN',r.n);
+  $('iC').placeholder=d.walk?('แผน '+d.walk):'0';
+  const ref=refFor(i),s=S0();let st='';
+  if(ref.p==null){st='<div class="st">ตั้งน้ำหนักตั้งต้นและค่าวัน 90 ในแท็บตั้งค่า เพื่อดูเส้นอ้างอิงและ ตาม / ช้า</div>'}
+  else{const rv=s.ref==='planC'?ref.c:ref.p,a7=avg7(i);
+    st='<div class="st'+(r.w!=null?(r.w<=rv?' ok':' slow'):'')+'">อ้างอิงวันนี้: Progressive <b>'+ref.p.toFixed(1)+'</b> · Plan C <b>'+(ref.c!=null?ref.c.toFixed(1):'—')+'</b> กก.';
+    if(r.w!=null)st+='<br>วันนี้ <b>'+(r.w<=rv?'ตาม':'ช้า')+'</b> แนวโน้ม '+(s.ref==='planC'?'Plan C':'Progressive')+' ('+(r.w-rv>0?'+':'')+(r.w-rv).toFixed(1)+' กก.)';
+    if(a7!=null)st+='<br>เฉลี่ย 7 วันล่าสุด '+a7.toFixed(2)+' กก.';
+    st+='</div>'}
+  $('dStat').innerHTML=st;renderPhotos();renderWx();renderLvl(i);renderBal(i);$('dSaved').textContent=r.u?'บันทึกแล้ว '+new Date(r.u).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
+  // milestone
+  const mi=PLAN.milestones.indexOf(i);
+  if(mi>=0){$('dMs').hidden=false;$('dMs').innerHTML='<h2>จุดประเมินผล Day '+i+'</h2>'+msForm(i)+'<div class="sm mu">ทบทวนตามรอบ ไม่ตัดสินจากวันเดียว</div>';bindMs($('dMs'))}else $('dMs').hidden=true;
+}
+function setVal(id,v){const e=$(id);if(document.activeElement!==e)e.value=v==null?'':v}
+function upd(patch){const r=Object.assign({a:false,s:false,c:null,w:null,n:'',p:null,wx:null},DB.days[cur]||{},patch,{u:Date.now()});
+  DB.days[cur]=r;persist();cloudDay(cur,r);renderDay()}
+$('tA').onclick=()=>upd({a:!(DB.days[cur]||{}).a});
+$('tS').onclick=()=>upd({s:!(DB.days[cur]||{}).s});
+$('iC').onchange=e=>{const v=num(e.target.value);upd({c:v==null?null:Math.max(0,Math.round(v))})};
+$('iW').onchange=e=>{const v=num(e.target.value);if(v!=null&&(v<30||v>250)){toast('น้ำหนักดูผิดปกติ ตรวจอีกครั้ง');return}upd({w:v==null?null:Math.round(v*100)/100})};
+$('iN').onchange=e=>upd({n:e.target.value.slice(0,200)});
+$('bPrev').onclick=()=>{cur=addDays(cur,-1);$('dOcr').innerHTML='';renderDay()};
+$('bNext').onclick=()=>{cur=addDays(cur,1);$('dOcr').innerHTML='';renderDay()};
+$('bToday').onclick=()=>{cur=todayStr();$('dOcr').innerHTML='';renderDay()};
+
+/* ---------- ปรับแผนเอง + ปรับระดับตามที่ทำจริง ---------- */
+function setOv(ds,o){DB.ov[ds]=Object.assign(o||{del:true},{u:Date.now()});persist();if(SY.uid)write({ov:{[ds]:DB.ov[ds]}});else feedSoon()}
+function setAdj(w,src){DB.adj[w]={src,u:Date.now()};persist();if(SY.uid)write({adj:{[w]:DB.adj[w]}});else feedSoon()}
+const sess=d=>({walk:d.walk,strength:d.strength,kind:d.kind==='none'?'rest':d.kind});
+$('bAdj').onclick=()=>{const box=$('dAdj');if(box.innerHTML){box.innerHTML='';return}
+  const i=dayIdx(cur),d=E(i),w=d.week,opts=[];
+  for(let k=0;k<7;k++){const j=(w-1)*7+k+1;if(j>90||j===i)continue;const ds=dateOf(j);if(ds<todayStr())continue;opts.push('<option value="'+ds+'">'+thW(ds)+' '+thD(ds)+' · '+esc(PLAN.label(E(j)))+'</option>')}
+  box.innerHTML='<div class="adj"><b>ปรับแผน '+thW(cur)+' '+thD(cur)+'</b><div class="sm mu">ไม่ต้องชดเชยทุกนาที วันพักไม่ต้องชดเชย ปรับแล้วแก้คืนได้</div>'+
+    '<button type="button" class="btn" data-a="skip">ไม่ว่าง ข้ามวันนี้</button><button type="button" class="btn" data-a="half">ทำแบบสั้น (ครึ่งเวลา)</button>'+
+    (opts.length?'<label class="f">สลับกับวันอื่นในสัปดาห์นี้</label><div class="row"><select id="adjTo">'+opts.join('')+'</select><button type="button" class="btn" data-a="swap">สลับ</button></div>':'')+
+    '<label class="f">กำหนดเอง</label><div class="two"><input type="number" id="adjW" inputmode="numeric" placeholder="เดิน (นาที)" value="'+(d.walk||'')+'"><input type="number" id="adjS" inputmode="numeric" placeholder="เวท (นาที)" value="'+(d.strength||'')+'"></div>'+
+    '<button type="button" class="btn pri" data-a="set">ใช้ค่าที่กำหนด</button>'+(DB.ov[cur]&&!DB.ov[cur].del?'<button type="button" class="btn dan" data-a="reset">คืนค่าตามแผน</button>':'')+'</div>';
+  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='skip')setOv(cur,{walk:0,strength:0,kind:'rest',why:'ข้าม (ไม่ว่าง)'});
+    else if(a==='half')setOv(cur,{walk:Math.round(d.walk/2/5)*5||Math.ceil(d.walk/2),strength:d.strength?5:0,kind:d.kind==='rest'?'rest':'walk',why:'ทำแบบสั้น'});
+    else if(a==='swap'){const to=$('adjTo').value,j=dayIdx(to),dt=E(j);setOv(to,Object.assign(sess(d),{why:'สลับมาจาก '+thW(cur)}));setOv(cur,Object.assign(sess(dt),{why:'สลับกับ '+thW(to)}))}
+    else if(a==='set'){const wm=Math.max(0,Math.min(60,Math.round(num($('adjW').value)||0))),sm=Math.max(0,Math.min(20,Math.round(num($('adjS').value)||0)));
+      setOv(cur,{walk:wm,strength:sm,kind:wm?'walk':'rest',why:'ปรับเอง'})}
+    else if(a==='reset')setOv(cur,null);
+    box.innerHTML='';toast('ปรับแผนแล้ว');renderDay()})};
+// ระดับสัปดาห์: ดูสัปดาห์ก่อนว่าทำได้จริงเท่าไร
+function weekDone(w){let plan=0,act=0,sp=0,sa=0;for(let k=0;k<7;k++){const i=(w-1)*7+k+1;if(i>90)break;const d=PLAN.eff(i,adjMap(),null),r=DB.days[dateOf(i)]||{}; // ไม่นับการข้ามเอง เพื่อให้ระดับสะท้อนสิ่งที่ทำได้จริง
+  plan+=d.walk;act+=Math.min(r.c||0,d.walk?d.walk+15:30);if(d.strength){sp++;if(r.a)sa++}}return{plan,act,pct:plan?act/plan:1,sp,sa}}
+function levelSuggest(w){if(w<2)return null;const p=weekDone(w-1),cur=(DB.adj[w-1]&&DB.adj[w-1].src)||(w-1);
+  if(p.pct>=.8)return{src:w,pct:p.pct,txt:'สัปดาห์ที่แล้วทำได้ '+Math.round(p.pct*100)+'% ไปต่อตามแผน'};
+  if(p.pct>=.5)return{src:Math.min(w,cur),pct:p.pct,txt:'สัปดาห์ที่แล้วทำได้ '+Math.round(p.pct*100)+'% แนะนำอยู่ระดับเดิม (W'+pad(Math.min(w,cur))+') อีกสัปดาห์'};
+  return{src:Math.max(1,Math.min(w,cur)-1),pct:p.pct,txt:'สัปดาห์ที่แล้วทำได้ '+Math.round(p.pct*100)+'% แนะนำถอยลง 1 ระดับ (W'+pad(Math.max(1,Math.min(w,cur)-1))+')'}}
+function renderLvl(i){const w=PLAN.day(i).week,box=$('dLvl'),td=todayStr(),tw=dayIdx(td)>=1?PLAN.day(Math.min(90,dayIdx(td))).week:0;
+  if(w!==tw||DB.adj[w]||w<2){box.innerHTML='';return}const sg=levelSuggest(w);if(!sg){box.innerHTML='';return}
+  box.innerHTML='<div class="adj"><b>ระดับสัปดาห์ W'+pad(w)+'</b><div>'+esc(sg.txt)+'</div><div class="sm mu">เพิ่มความหนักเมื่อฟื้นตัวดี ไม่ต้องฝืนตัวเลข</div>'+
+    (sg.src!==w?'<button type="button" class="btn pri" id="lvA">ใช้ระดับ W'+pad(sg.src)+'</button>':'')+'<button type="button" class="btn'+(sg.src===w?' pri':'')+'" id="lvK">ตามแผน W'+pad(w)+'</button></div>';
+  if(sg.src!==w)$('lvA').onclick=()=>{setAdj(w,sg.src);toast('ใช้ระดับ W'+pad(sg.src)+' สัปดาห์นี้');renderDay()};
+  $('lvK').onclick=()=>{setAdj(w,w);renderDay()}}
+// นาทีที่ขาดในสัปดาห์นี้ เกลี่ยไปวันที่เหลือแบบค่อยเป็นค่อยไป (+ไม่เกิน 5 นาที/ครั้ง, ไม่เกิน 45 นาที/ครั้ง)
+function balInfo(w){const td=todayStr();let miss=0;const fut=[];
+  for(let k=0;k<7;k++){const i=(w-1)*7+k+1;if(i>90)break;const ds=dateOf(i),d=E(i),r=DB.days[ds]||{};
+    if(ds<td){if(d.walk)miss+=Math.max(0,d.walk-(r.c||0))}else if(ds>td&&d.kind==='walk'&&d.walk)fut.push([ds,d])}
+  return{miss,fut,can:Math.min(miss,fut.reduce((s,[,d])=>s+Math.max(0,Math.min(5,45-d.walk)),0))}}
+function renderBal(i){const w=PLAN.day(i).week,box=$('dBal'),td=todayStr();if(cur!==td){box.innerHTML='';return}
+  const b=balInfo(w);if(b.miss<10||!b.can){box.innerHTML='';return}
+  box.innerHTML='<div class="adj">สัปดาห์นี้ขาดจากแผน '+b.miss+' นาที <button type="button" class="btn" id="bBal">เกลี่ย '+b.can+' นาทีไปวันที่เหลือ</button><div class="sm mu">เพิ่มไม่เกิน 5 นาทีต่อครั้ง ส่วนที่เหลือไม่ต้องชดเชย</div></div>';
+  $('bBal').onclick=()=>{let left=b.can;for(const[ds,d]of b.fut){if(left<=0)break;const add=Math.min(5,45-d.walk,left);if(add<=0)continue;left-=add;
+      setOv(ds,{walk:d.walk+add,strength:d.strength,kind:'walk',why:'+'+add+' นาทีจากวันที่ขาด'})}toast('เกลี่ยแล้ว');renderDay()}}
+
+/* ---------- Milestone ---------- */
+function msForm(i){const m=DB.ms[i]||{};return'<div class="two">'+
+  '<div><label class="f">น้ำหนักจริง (กก.)</label><input type="number" inputmode="decimal" step="0.05" data-ms="'+i+'" data-k="w" value="'+(m.w??'')+'"></div>'+
+  '<div><label class="f">รอบเอว (ซม.)</label><input type="number" inputmode="decimal" step="0.5" data-ms="'+i+'" data-k="waist" value="'+(m.waist??'')+'"></div></div>'+
+  '<label class="f">เดินสบายต่อเนื่อง (นาที)</label><input type="number" inputmode="numeric" step="1" data-ms="'+i+'" data-k="walk" value="'+(m.walk??'')+'">'+
+  '<label class="row sm" style="gap:10px;min-height:44px;margin-top:6px"><input type="checkbox" style="width:22px;height:22px" data-ms="'+i+'" data-k="ok"'+(m.ok?' checked':'')+'> ทบทวนแล้ว</label>'}
+function bindMs(root){root.querySelectorAll('[data-ms]').forEach(e=>e.onchange=()=>{const i=e.dataset.ms,k=e.dataset.k;
+  const m=Object.assign({w:null,waist:null,walk:null,ok:false},DB.ms[i]||{});m[k]=k==='ok'?e.checked:num(e.value);m.u=Date.now();
+  DB.ms[i]=m;persist();cloudMs(i,m);toast('บันทึก Day '+i+' แล้ว')})}
+
+/* ---------- หน้า ตาราง ---------- */
+function renderWeek(){const td=todayStr();let h='';
+  for(let w=1;w<=13;w++){let c=0,done=0,sal=0,ws=[],str=0,strP=0;const n=w===13?6:7;let cells='';
+    for(let k=0;k<7;k++){const i=(w-1)*7+k+1;if(i>90){cells+='<div class="cell fut">—</div>';continue}
+      const ds=dateOf(i),r=DB.days[ds]||{},d=E(i);
+      if(r.c!=null)c+=r.c;if(r.a)done++;if(r.s)sal++;if(r.w!=null)ws.push(r.w);if(d.strength){strP++;if(r.a)str++}
+      cells+='<div class="cell'+(ds===td?' today':'')+(ds>td?' fut':'')+'" data-d="'+ds+'"><div>'+thW(ds)+' '+parse(ds).getDate()+'</div><div class="dots">'+(r.a?'🚶':'·')+(r.s?'🥗':'·')+'</div>'+(r.w!=null?'<div class="wt">'+r.w.toFixed(1)+'</div>':'')+(r.p?'<div class="pc">📷</div>':'')+'</div>'}
+    const plan=weekPlanMin(w)||1,pct=Math.min(100,Math.round(c/plan*100)),wa=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
+    h+='<div class="wk"><div class="row"><b>W'+pad(w)+'</b><span class="sm mu">'+thD(dateOf((w-1)*7+1))+'–'+thD(dateOf(Math.min(90,w*7)))+'</span><span class="sp"></span><span class="sm">ทำ '+done+'/'+n+' · สลัด '+sal+'/'+n+'</span></div>'+
+      '<div class="cells">'+cells+'</div>'+
+      '<div class="sm" style="margin-top:6px">'+(DB.adj[w]&&DB.adj[w].src&&DB.adj[w].src!==w?'<span class="ovtag">ใช้ระดับ W'+pad(DB.adj[w].src)+'</span> ':'')+'เดินจริง <b>'+c+'</b> / แผน '+plan+' นาที · เวท '+str+'/'+strP+' วัน'+(wa!=null?' · น้ำหนักเฉลี่ย <b>'+wa.toFixed(1)+'</b>':'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'}
+  $('wList').innerHTML=h;
+  $('wList').querySelectorAll('.cell[data-d]').forEach(e=>e.onclick=()=>{cur=e.dataset.d;show('day')})}
+
+/* ---------- หน้า กราฟ ---------- */
+function renderChart(){const s=S0(),W=620,H=300,L=34,R=8,T=14,B=26;
+  const pts=[];for(let i=1;i<=90;i++){const r=DB.days[dateOf(i)];if(r&&r.w!=null)pts.push([i,r.w])}
+  const vals=pts.map(p=>p[1]);if(s.w0)vals.push(s.w0);if(s.prog)vals.push(s.prog);if(s.planC)vals.push(s.planC);
+  if(!vals.length){$('cBox').innerHTML='<div class="st">ยังไม่มีข้อมูล กรอกน้ำหนักในหน้า วันนี้ หรือตั้งค่าแผนก่อน</div>';$('cSum').textContent='';msRender();return}
+  let lo=Math.floor(Math.min(...vals)-1),hi=Math.ceil(Math.max(...vals)+1);if(hi-lo<4){hi=lo+4}
+  const x=i=>L+(i-1)*(W-L-R)/89,y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  let g='';for(let v=lo;v<=hi;v++)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e3ebe7"/><text x="'+(L-4)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v+'</text>';
+  [1,15,30,45,60,75,90].forEach(i=>{g+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle">'+i+'</text>';if(i===30||i===60)g+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#9cc5b5" stroke-dasharray="3 3"/>'});
+  const ti=dayIdx(todayStr());if(ti>=1&&ti<=90)g+='<line x1="'+x(ti)+'" x2="'+x(ti)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#c0392b" stroke-opacity=".25"/>';
+  if(s.w0&&s.prog)g+='<line x1="'+x(1)+'" y1="'+y(s.w0)+'" x2="'+x(90)+'" y2="'+y(s.prog)+'" stroke="#1f7a62" stroke-width="2" stroke-dasharray="6 4"/>';
+  if(s.w0&&s.planC)g+='<line x1="'+x(1)+'" y1="'+y(s.w0)+'" x2="'+x(90)+'" y2="'+y(s.planC)+'" stroke="#4a64a8" stroke-width="2" stroke-dasharray="6 4"/>';
+  if(pts.length)g+='<polyline fill="none" stroke="#c0392b" stroke-width="2" points="'+pts.map(p=>x(p[0])+','+y(p[1])).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="3" fill="#c0392b"/>').join('');
+  $('cBox').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="กราฟน้ำหนัก">'+g+'</svg>';
+  let sm='';if(pts.length){const last=pts[pts.length-1],ref=refFor(last[0]);
+    sm='ล่าสุด วันที่ '+last[0]+': <b>'+last[1].toFixed(2)+'</b> กก.';
+    if(s.w0)sm+=' · เปลี่ยนจากวันที่ 1: <b>'+(last[1]-s.w0>0?'+':'')+(last[1]-s.w0).toFixed(2)+'</b> กก.';
+    if(ref.p!=null)sm+='<br>อ้างอิงวันนั้น Progressive '+ref.p.toFixed(1)+' · Plan C '+(ref.c!=null?ref.c.toFixed(1):'—');
+    const a7=avg7(last[0]);if(a7!=null)sm+='<br>เฉลี่ย 7 วัน '+a7.toFixed(2)+' กก.'}
+  else sm='ยังไม่มีน้ำหนักจริง';
+  $('cSum').innerHTML=sm;msRender()}
+function msRender(){let h='';PLAN.milestones.forEach(i=>{h+='<div class="wk"><b>Day '+i+'</b> <span class="sm mu">'+thD(dateOf(i))+'</span>'+msForm(i)+'</div>'});$('msTable').innerHTML=h;bindMs($('msTable'))}
+
+/* ---------- หน้า แผน ---------- */
+function renderPlan(){$('pStr').innerHTML=PLAN.strength.map(s=>'<li><b>'+esc(s.n)+'</b> — '+esc(s.t)+'</li>').join('');
+  $('pSal').innerHTML=PLAN.salad.map(s=>'<tr><td>'+esc(s[0])+'</td><td><b>'+esc(s[1])+'</b></td></tr>').join('')}
+
+/* ---------- หน้า ตั้งค่า ---------- */
+function renderSet(){const s=S0();setVal('sStart',s.start);setVal('sW0',s.w0);setVal('sP',s.prog);setVal('sC',s.planC);$('sRef').value=s.ref||'prog';
+  $('lnOn').checked=!!s.lineOn;$('lnBox').hidden=!s.lineOn;$('lnKey').textContent=s.feedKey||'—';const c=cfg();$('lnPid').textContent=c?c.projectId:'ยังไม่ตั้ง Firebase';
+  $('lnLast').textContent=localStorage.getItem('h90.feedLast')?new Date(+localStorage.getItem('h90.feedLast')).toLocaleString('th-TH'):'ยังไม่เคย';syncUI()}
+function setSettings(p){DB.settings=Object.assign({},DB.settings,p,{u:Date.now()});persist();cloudSettings();}
+$('bSaveSet').onclick=()=>{const st=$('sStart').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(st)){toast('เลือกวันเริ่มก่อน');return}
+  setSettings({start:st,w0:num($('sW0').value),prog:num($('sP').value),planC:num($('sC').value),ref:$('sRef').value});toast('บันทึกการตั้งค่าแล้ว');renderSet()};
+function newKey(){const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')}
+$('lnOn').onchange=e=>{const on=e.target.checked;setSettings({lineOn:on,feedKey:on&&!S0().feedKey?newKey():S0().feedKey});renderSet();if(on){if(!SY.uid)toast('ล็อกอินซิงก์ก่อน LINE จึงจะอ่านข้อมูลได้');else feedSoon(0)}};
+$('bNewKey').onclick=async()=>{if(!confirm('สร้างคีย์ใหม่? ต้องไปแก้ GitHub secret H90_FEED_KEY ให้ตรงด้วย'))return;const old=S0().feedKey;
+  setSettings({feedKey:newKey()});renderSet();if(SY.uid&&old){try{await SY.fs.collection('lineFeed').doc(old).delete()}catch(e){}}feedSoon(0)};
+const copyTxt=t=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('คัดลอกแล้ว'),()=>toast('คัดลอกไม่ได้ กดค้างที่ข้อความแทน')):toast('กดค้างที่ข้อความเพื่อคัดลอก');
+$('bCopyKey').onclick=()=>copyTxt(S0().feedKey||'');
+$('bCopyApi').onclick=()=>{const c=cfg();if(!c){toast('ยังไม่ตั้ง Firebase config');return}copyTxt(c.apiKey)};
+$('bFeedNow').onclick=()=>feedSoon(0,true);
+$('bExp').onclick=()=>{const b=new Blob([JSON.stringify({app:'health90',ver:VER,at:new Date().toISOString(),data:DB},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='health90-backup-'+todayStr()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),d=j.data||j;if(!d.days)throw 0;d.ov=d.ov||{};d.adj=d.adj||{};
+  if(!confirm('นำเข้าจะรวมกับข้อมูลในเครื่อง (รายการที่ใหม่กว่าชนะ) ทำต่อ?'))return;mergeAll(d,true);toast('นำเข้าแล้ว');render()}catch(er){toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
+
+/* ---------- รวมข้อมูล (ใหม่กว่าชนะ) ---------- */
+function mergeAll(remote,pushBack){let changed=false;const toPush={days:{},ms:{},ov:{},adj:{}};let setPush=false;
+  for(const[k,r]of Object.entries(remote.days||{})){const l=DB.days[k];if(!l||(r.u||0)>(l.u||0)){DB.days[k]=r;changed=true}}
+  for(const col of ['ms','ov','adj'])for(const[k,r]of Object.entries(remote[col]||{})){const l=DB[col][k];if(!l||(r.u||0)>(l.u||0)){DB[col][k]=r;changed=true}}
+  if(remote.settings&&(remote.settings.u||0)>(DB.settings.u||0)){DB.settings=Object.assign(blank().settings,remote.settings);changed=true}
+  if(pushBack){for(const[k,l]of Object.entries(DB.days)){const r=(remote.days||{})[k];if(!r||(l.u||0)>(r.u||0))toPush.days[k]=l}
+    for(const col of ['ms','ov','adj'])for(const[k,l]of Object.entries(DB[col])){const r=(remote[col]||{})[k];if(!r||(l.u||0)>(r.u||0))toPush[col][k]=l}
+    if(!remote.settings||(DB.settings.u||0)>(remote.settings.u||0))setPush=true}
+  if(changed)persist();return{changed,toPush,setPush}}
+
+/* ---------- รูปแนบ (IndexedDB ในเครื่อง + Firestore h90photos/{วันที่}) ---------- */
+const MAXP=3,MAXC=280000; // 3 รูป × ~280k ตัวอักษร ไม่เกิน 1 MiB ต่อเอกสาร
+let idbP;
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{const q=indexedDB.open('health90',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
+async function pGet(k){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('photos').objectStore('photos').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
+async function pPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('photos','readwrite');v?t.objectStore('photos').put(v,k):t.objectStore('photos').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+const sigOf=list=>list.length?list.map(x=>x.length+':'+x.slice(-24)).join('|'):null;
+const upMap=()=>{try{return JSON.parse(localStorage.getItem('h90.upSig')||'{}')}catch(e){return{}}};
+const setUp=(k,v)=>{const m=upMap();if(v)m[k]=v;else delete m[k];try{localStorage.setItem('h90.upSig',JSON.stringify(m))}catch(e){}};
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('เปิดรูปไม่ได้'))};im.src=u})}
+async function shrink(file){const im=await loadImg(file);let side=1280,q=.7,out='';
+  for(let t=0;t<12;t++){const sc=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',q);if(out.length<=MAXC)return out;
+    if(q>.35)q-=.1;else{side*=.75;q=.6}}
+  return out}
+let phCur=null,phList=[];
+async function renderPhotos(){const k=cur;let rec=null;try{rec=await pGet(k)}catch(e){}if(k!==cur)return;
+  phCur=k;phList=rec&&rec.list||[];const r=DB.days[k]||{};
+  let h=phList.map((x,n)=>'<div class="th"><img src="'+x+'" alt="รูป '+(n+1)+'" data-n="'+n+'"><button type="button" data-del="'+n+'" aria-label="ลบรูป">×</button></div>').join('');
+  if(!phList.length&&r.p)h='<div class="sm mu">มีรูปบน cloud กำลังโหลด…</div>';
+  $('dPh').innerHTML=h;$('lPh').hidden=phList.length>=MAXP;
+  $('dPh').querySelectorAll('img').forEach(e=>e.onclick=()=>{$('vImg').src=e.src;$('viewer').hidden=false});
+  $('dPh').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('ลบรูปนี้?'))setPhotos(phList.filter((_,i)=>i!==+b.dataset.del))})}
+$('viewer').onclick=()=>{$('viewer').hidden=true;$('vImg').src=''};
+async function setPhotos(list){const k=cur,sig=sigOf(list);
+  try{await pPut(k,list.length?{list,sig,u:Date.now()}:null)}catch(e){toast('เก็บรูปในเครื่องไม่ได้: '+e.message);return}
+  upd({p:sig})}
+async function onFiles(e){const files=[...e.target.files].slice(0,MAXP-phList.length);e.target.value='';if(!files.length)return;
+  toast('กำลังย่อรูป…');const add=[];for(const f of files){try{add.push(await shrink(f))}catch(er){toast(er.message)}}
+  if(add.length){await setPhotos(phList.concat(add).slice(0,MAXP));toast('แนบรูปแล้ว '+add.length+' รูป กำลังอ่านตัวเลข…');runOcr(add,cur)}}
+$('fPh').onchange=onFiles;$('fCam').onchange=onFiles;
+
+/* ---------- อ่านตัวเลขจากรูปนาฬิกา (Tesseract.js ทำงานในเครื่อง ฟรี) ---------- */
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let ocrW=null;
+async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadJs(TESS);
+  ocrW=await Tesseract.createWorker('eng',1);await ocrW.setParameters({tessedit_pageseg_mode:'11'});return ocrW}
+// เตรียมภาพ: ขาวดำ กลับสีถ้าพื้นมืด (หน้าจอนาฬิกาพื้นดำ) ยืดคอนทราสต์
+async function prep(dataUrl){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=dataUrl});
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),a=d.data;let sum=0;const n=a.length/4,L=new Uint8ClampedArray(n);
+  for(let i=0;i<n;i++){const v=Math.max(a[i*4],a[i*4+1],a[i*4+2]);L[i]=v;sum+=v} // ใช้ช่องสีที่สว่างสุด ตัวเลขสีเขียว/แดง/ชมพูบนนาฬิกาจะชัดขึ้น
+  const inv=sum/n<128;const hist=new Uint32Array(256);for(let i=0;i<n;i++)hist[L[i]]++;
+  let lo=0,hi=255,acc=0;for(;lo<255;lo++){acc+=hist[lo];if(acc>n*.02)break}acc=0;for(;hi>0;hi--){acc+=hist[hi];if(acc>n*.02)break}
+  const rng=Math.max(1,hi-lo);for(let i=0;i<n;i++){let v=(L[i]-lo)*255/rng;v=v<0?0:v>255?255:v;if(inv)v=255-v;a[i*4]=a[i*4+1]=a[i*4+2]=v}
+  g.putImageData(d,0,0);return c}
+// แปลงข้อความเป็นค่า
+function parseWatch(t){const T=t.toUpperCase().replace(/[|]/g,'1').replace(/(\d)[,](\d{3})/g,'$1$2').replace(/O(?=\d)|(?<=\d)O/g,'0');const r={};
+  const tm=T.match(/\b(\d{1,2}):(\d{2}):(\d{2})\b/)||T.match(/\b(\d{1,2}):(\d{2})[.:](\d{2})\b/);
+  if(tm)r.min=Math.round(+tm[1]*60+ +tm[2]+ +tm[3]/60);
+  const mm=T.match(/(\d{1,3})\s*\/\s*\d{1,3}\s*MIN/)||T.match(/(\d{1,3})\s*MIN\b/);if(r.min==null&&mm)r.min=+mm[1];
+  const kc=[...T.matchAll(/(\d{2,4})(?:\s*\/\s*\d{2,4})?\s*(?:ACTIVE\s*|TOTAL\s*|MOVE\s*)?K?CAL/g)].map(m=>+m[1]);if(kc.length)r.kcal=kc[0];
+  const hr=T.match(/(\d{2,3})\s*(?:BPM|♥)/);if(hr&&+hr[1]>=40&&+hr[1]<=220)r.hr=+hr[1];
+  const km=T.match(/(\d{1,2}[.,]\d{1,2})\s*KM/);if(km)r.km=+km[1].replace(',','.');
+  const st=T.match(/(\d{3,6})\s*STEPS?/)||T.match(/STEPS?\D{0,6}(\d{3,6})/);if(st)r.steps=+st[1];
+  return r}
+const WXF=[['min','นาทีออกกำลัง'],['kcal','แคลอรี่ (kcal)'],['hr','ชีพจรเฉลี่ย (BPM)'],['km','ระยะทาง (กม.)'],['steps','ก้าว']];
+async function runOcr(list,day){const box=$('dOcr');box.innerHTML='<div class="ocr sm">กำลังอ่านตัวเลขจากรูป… ครั้งแรกต้องโหลดตัวอ่านราว 5–10 MB</div>';
+  const got={};let raw='';
+  try{const w=await ocrWorker();
+    for(const u of list){const c=await prep(u);const{data}=await w.recognize(c);raw+=data.text+'\n';
+      const r=parseWatch(data.text);for(const[k,v]of Object.entries(r))if(got[k]==null||(k!=='hr'&&v>got[k]))got[k]=v}}
+  catch(e){box.innerHTML='<div class="ocr sm">อ่านตัวเลขไม่ได้ ['+esc((e&&e.code)||'error')+'] '+esc((e&&e.message)||e)+' · ใช้แอปออฟไลน์อยู่หรือเปล่า กรอกเองได้</div>';return}
+  if(day!==cur){box.innerHTML='';return}
+  const prev=(DB.days[day]||{}).wx||{};
+  box.innerHTML='<div class="ocr"><b class="sm">ตัวเลขที่อ่านได้ ตรวจและแก้ก่อนบันทึก</b><div class="g">'+
+    WXF.map(([k,l])=>'<div><label>'+l+'</label><input type="number" inputmode="decimal" step="any" data-wx="'+k+'" value="'+(got[k]??prev[k]??'')+'"></div>').join('')+'</div>'+
+    (Object.keys(got).length?'':'<div class="sm mu" style="margin-top:6px">อ่านค่าไม่เจอ ลองถ่ายตรง ๆ ให้หน้าปัดเต็มกรอบ ไม่มีแสงสะท้อน หรือกรอกเอง</div>')+
+    '<label class="row sm" style="gap:8px;min-height:40px"><input type="checkbox" id="wxFill" style="width:20px;height:20px" checked> ใช้นาทีออกกำลังเป็นนาทีเดินจริงของวันนี้</label>'+
+    '<button type="button" class="btn pri" id="bWxOk">บันทึกค่าเหล่านี้</button><button type="button" class="btn" id="bWxNo">ข้าม</button>'+
+    '<details><summary class="sm">ข้อความดิบที่อ่านได้</summary><pre>'+esc(raw.trim()||'(ไม่มี)')+'</pre></details></div>';
+  $('bWxNo').onclick=()=>{box.innerHTML=''};
+  $('bWxOk').onclick=()=>{const wx={};box.querySelectorAll('[data-wx]').forEach(e=>{const v=num(e.value);if(v!=null)wx[e.dataset.wx]=v});
+    const patch={wx:Object.keys(wx).length?wx:null};if($('wxFill').checked&&wx.min!=null)patch.c=Math.round(wx.min);
+    box.innerHTML='';upd(patch);toast('บันทึกค่าจากนาฬิกาแล้ว')}}
+function renderWx(){const r=DB.days[cur]||{},wx=r.wx;
+  $('dWx').innerHTML=wx?'<div class="wx">⌚ '+WXF.filter(([k])=>wx[k]!=null).map(([k,l])=>l.split(' (')[0]+' '+wx[k]).join(' · ')+' <button type="button" class="btn" id="bWxEd" style="min-height:32px;font-size:13px">แก้</button></div>':'';
+  if(wx)$('bWxEd').onclick=()=>{const box=$('dOcr');
+    box.innerHTML='<div class="ocr"><div class="g">'+WXF.map(([k,l])=>'<div><label>'+l+'</label><input type="number" inputmode="decimal" step="any" data-wx="'+k+'" value="'+(wx[k]??'')+'"></div>').join('')+'</div><button type="button" class="btn pri" id="bWxOk2">บันทึก</button></div>';
+    $('bWxOk2').onclick=()=>{const n={};box.querySelectorAll('[data-wx]').forEach(e=>{const v=num(e.value);if(v!=null)n[e.dataset.wx]=v});box.innerHTML='';upd({wx:Object.keys(n).length?n:null})}}}
+// ส่งรูปขึ้น cloud ก่อนเอกสารวัน (เอกสารวันมี p = รูปขึ้นแล้วจริง)
+async function upPhotos(days,force){const m=upMap();
+  for(const[k,r]of Object.entries(days)){if(!r)continue;
+    if(r.p){if(!force&&m[k]===r.p)continue;const rec=await pGet(k);if(!rec||rec.sig!==r.p)continue; // ยังไม่มีรูปในเครื่อง อย่าทับ
+      await withTimeout(SY.fs.collection('users').doc(SY.uid).collection('h90photos').doc(k).set({list:rec.list,sig:rec.sig,u:rec.u||Date.now()}));setUp(k,r.p)}
+    else if(m[k]){await withTimeout(SY.fs.collection('users').doc(SY.uid).collection('h90photos').doc(k).delete());setUp(k,null)}}}
+// ดึงรูปที่ sig ไม่ตรงกับในเครื่อง
+let pulling=false;
+async function pullPhotos(){if(pulling||!SY.uid)return 0;pulling=true;let n=0;
+  try{for(const[k,r]of Object.entries(DB.days)){const rec=await pGet(k);
+      if(r.p&&(!rec||rec.sig!==r.p)){const snap=await withTimeout(SY.fs.collection('users').doc(SY.uid).collection('h90photos').doc(k).get());
+        const d=snap.exists?snap.data():null;if(d&&d.sig===r.p){await pPut(k,{list:d.list,sig:d.sig,u:d.u});setUp(k,d.sig);n++}}
+      else if(!r.p&&rec&&(r.u||0)>(rec.u||0)){await pPut(k,null);n++}}}
+  catch(e){fail(e)}finally{pulling=false}return n}
+
+/* ---------- Firestore sync ---------- */
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const SY={state:'off',user:null,uid:null,last:+(localStorage.getItem('h90.last')||0),err:'',fs:null,auth:null,unsub:null,busy:0,first:true};
+function cfg(){try{return JSON.parse(localStorage.getItem('h90.fb')||'null')}catch(e){return null}}
+const HINT={'permission-denied':'Rules บล็อก หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)','auth/unauthorized-domain':'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains','auth/popup-blocked':'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน','auth/popup-closed-by-user':'ปิดหน้าต่างล็อกอินก่อนเสร็จ','auth/network-request-failed':'เน็ตหลุด ลองใหม่','timeout':'ส่งไม่ทันใน 60 วินาที เน็ตช้าหรือยังไม่ได้สร้าง Firestore (default)','unavailable':'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)','not-found':'ยังไม่ได้สร้าง Firestore database ชื่อ (default)','load':'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้'};
+function fail(e){SY.state='sick';SY.err=(HINT[e&&e.code]||'ซิงก์ไม่สำเร็จ')+'\n['+((e&&e.code)||'error')+'] '+((e&&e.message)||e);syncUI()}
+const okSync=()=>{SY.last=Date.now();try{localStorage.setItem('h90.last',SY.last)}catch(e){}if(!SY.busy){SY.state='ok';SY.err=''}syncUI()};
+const withTimeout=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout',message:'เกิน 60 วินาที'}),60000))]);
+const loadJs=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej({code:'load',message:src});document.head.appendChild(e)});
+const docRef=()=>SY.fs.collection('users').doc(SY.uid).collection('apps').doc('health90');
+const clean=o=>JSON.parse(JSON.stringify(o));
+async function write(data,force){if(!SY.uid)return false;SY.busy++;SY.state='sending';syncUI();
+  try{if(data.days)await upPhotos(data.days,force);await withTimeout(docRef().set(clean(data),{merge:true}));SY.busy--;okSync();feedSoon();return true}catch(e){SY.busy--;fail(e);return false}}
+function cloudDay(k,r){if(SY.uid)write({days:{[k]:r}});else feedSoon()}
+function cloudMs(k,m){if(SY.uid)write({ms:{[k]:m}})}
+function cloudSettings(){if(SY.uid)write({settings:DB.settings})}
+async function syncInit(){const c=cfg();if(!c){SY.state='off';syncUI();return}
+  try{if(!window.firebase){await loadJs(FB+'firebase-app-compat.js');await loadJs(FB+'firebase-auth-compat.js');await loadJs(FB+'firebase-firestore-compat.js')}
+    if(!firebase.apps.length)firebase.initializeApp(c);SY.auth=firebase.auth();SY.fs=firebase.firestore();
+    SY.auth.getRedirectResult().catch(fail);
+    SY.auth.onAuthStateChanged(u=>{if(SY.unsub){SY.unsub();SY.unsub=null}SY.user=u;SY.uid=u?u.uid:null;SY.first=true;
+      if(!u){SY.state='signedout';syncUI();return}
+      SY.state='sending';syncUI();
+      SY.unsub=docRef().onSnapshot(snap=>{const remote=snap.exists?snap.data():{};const first=SY.first;SY.first=false;
+        const res=mergeAll(remote,first);
+        if(first){const p={};if(Object.keys(res.toPush.days).length)p.days=res.toPush.days;for(const col of ['ms','ov','adj'])if(Object.keys(res.toPush[col]).length)p[col]=res.toPush[col];if(res.setPush)p.settings=DB.settings;
+          if(Object.keys(p).length)write(p);else feedSoon()}
+        okSync();pullPhotos().then(n=>{if(n&&view==='day')renderPhotos()});if(res.changed)render()},fail)})}
+  catch(e){fail(e)}}
+function syncUI(){const m={off:'ในเครื่อง',signedout:'ยังไม่ล็อกอิน',ok:'ซิงก์: Working',sending:'กำลังส่ง…',sick:'ซิงก์: Sick'};
+  $('chip').textContent=m[SY.state];$('chip').dataset.s=SY.state;
+  if(!$('syS'))return;
+  $('syS').textContent={off:'ยังไม่ได้ตั้งค่า Firebase · ข้อมูลอยู่ในเครื่องนี้เท่านั้น',signedout:'ยังไม่ได้ล็อกอิน',ok:'🟢 Working',sending:'กำลังติดต่อ cloud…',sick:'🔴 Sick'}[SY.state];
+  $('syU').textContent=SY.user?(SY.user.email||SY.user.uid):'—';
+  $('syL').textContent=SY.last?new Date(SY.last).toLocaleString('th-TH'):'ยังไม่เคยสำเร็จ';
+  $('syN').textContent=Object.values(DB.days).filter(hasData).length;$('syE').textContent=SY.state==='sick'?SY.err:'';
+  const has=!!cfg();$('bIn').hidden=!has||!!SY.user;$('bOut').hidden=!SY.user;$('bAll').hidden=!SY.user;$('cfgBox').open=!has}
+$('chip').onclick=()=>show('set');
+$('bIn').onclick=async()=>{if(!SY.auth){await syncInit();if(!SY.auth)return}const p=new firebase.auth.GoogleAuthProvider();
+  try{await SY.auth.signInWithPopup(p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))SY.auth.signInWithRedirect(p);else fail(e)}};
+$('bOut').onclick=()=>SY.auth&&SY.auth.signOut();
+$('bAll').onclick=async()=>{const okk=await write({days:DB.days,ms:DB.ms,ov:DB.ov,adj:DB.adj,settings:DB.settings},true);toast(okk?'ส่งขึ้น cloud ครบ':'ส่งไม่สำเร็จ ดูรายละเอียดในหน้าตั้งค่า')};
+$('bCfg').onclick=()=>{const raw=$('cfgT').value;
+  if(/private_key|service_account/.test(raw)){toast('นี่คือ service account key ห้ามใช้ในเว็บ ให้ไปลบ key นี้ใน Google Cloud IAM');return}
+  try{const m=raw.match(/\{[\s\S]*\}/);const js=m[0].replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*\}/g,'}');
+    const c=JSON.parse(js);if(!c.apiKey||!c.projectId||!c.appId)throw 0;
+    localStorage.setItem('h90.fb',JSON.stringify(c));toast('บันทึก config แล้ว กำลังเชื่อมต่อ');$('cfgT').value='';
+    if(window.firebase&&firebase.apps.length)location.reload();else syncInit().then(renderSet)}
+  catch(e){toast('อ่าน config ไม่ได้ ต้องมี apiKey, projectId, appId')}};
+$('bCfgClr').onclick=()=>{if(!confirm('ล้าง Firebase config? ข้อมูลในเครื่องยังอยู่'))return;try{localStorage.removeItem('h90.fb')}catch(e){}location.reload()};
+
+/* ---------- ข้อมูลให้ LINE (lineFeed/{key}) ---------- */
+let feedT;
+function feedSoon(ms,manual){clearTimeout(feedT);feedT=setTimeout(()=>sendFeed(manual),ms==null?3000:ms)}
+async function sendFeed(manual){const s=S0();if(!s.lineOn||!s.feedKey){if(manual)toast('เปิดสวิตช์ส่งข้อมูลให้ LINE ก่อน');return}
+  if(!SY.uid){if(manual)toast('ล็อกอินซิงก์ก่อน');return}
+  const days={};for(const[k,r]of Object.entries(DB.days)){if(hasData(r))days[k]=[r.a?1:0,r.s?1:0,r.c==null?null:r.c,r.w==null?null:r.w]}
+  const ov={};for(const[k,o]of Object.entries(DB.ov))if(o&&!o.del)ov[k]={walk:o.walk,strength:o.strength,kind:o.kind,why:o.why};
+  const feed={v:2,start:s.start,w0:s.w0,prog:s.prog,planC:s.planC,ref:s.ref,days,adj:adjMap(),ov};
+  try{await withTimeout(SY.fs.collection('lineFeed').doc(s.feedKey).set({json:JSON.stringify(feed),u:Date.now()}));
+    localStorage.setItem('h90.feedLast',Date.now());if(manual)toast('ส่งข้อมูลให้ LINE แล้ว');if(view==='set')renderSet()}
+  catch(e){if(manual||e.code==='permission-denied')toast('ส่งข้อมูลให้ LINE ไม่ได้: ['+(e.code||'error')+'] เช็ก Rules ส่วน lineFeed')}}
+
+/* ---------- เริ่ม ---------- */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+cur=clampCur(todayStr());
+render();
+syncInit();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='day'){const t=clampCur(todayStr());render()}});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
