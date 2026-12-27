@@ -21,6 +21,20 @@
   try { DB = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { DB = blank(); }
   for (const c of COLS) DB[c] = DB[c] || {};
   DB.settings = Object.assign(blank().settings, DB.settings || {});
+  if (!Array.isArray(DB.settings.prodRates)) DB.settings.prodRates = JSON.parse(JSON.stringify(E.DEFAULT_RATES));
+  const RATES = () => (DB.settings.prodRates || []).filter(x => x && !x.del);
+  const UNITS = ['ต้น', 'ม.', 'ตร.ม.', 'ลบ.ม.', 'ตัน', 'ชุด', 'จุด', 'เที่ยว', 'ชม.'];
+  const REASONS = ['ฝนตก', 'เครื่องจักรเสีย', 'รอวัสดุ', 'รอแบบ/รออนุมัติ', 'รอคนงาน', 'หน้างานไม่พร้อม', 'ลมแรง', 'วันหยุด/หยุดตามคำสั่ง', 'รองานอื่นเสร็จก่อน'];
+  const THICK = [10, 12, 15, 18, 20, 25, 30, 40];
+  /** Drop list with an "other" option that reveals a text box; the text box carries the value (name) */
+  function pickField(name, value, options, opts) {
+    const o = opts || {};
+    const vals = options.map(String);
+    const v = value == null ? '' : String(value);
+    const other = v !== '' && !vals.includes(v);
+    return `<div class="pick"><select data-pick="${esc(name)}">${o.blank !== false ? `<option value="">${esc(o.blankText || '— เลือก —')}</option>` : ''}${vals.map(x => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(x)}${o.suffix ? esc(o.suffix) : ''}</option>`).join('')}<option value="__other" ${other ? 'selected' : ''}>อื่น ๆ (พิมพ์เอง)</option></select>
+      <input name="${esc(name)}" value="${esc(v)}" ${o.type ? 'type="' + o.type + '" inputmode="decimal" step="any"' : ''} class="${other ? '' : 'hide'}" placeholder="พิมพ์เอง"></div>`;
+  }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('บันทึกในเครื่องไม่สำเร็จ (พื้นที่เต็ม?)'); } };
   const live = c => Object.values(DB[c]).filter(x => !x.del);
   function save(col, rec) { rec.u = Date.now(); DB[col][rec.id] = rec; persist(); cloud({ [col]: { [rec.id]: rec } }); }
@@ -180,7 +194,7 @@
     const yn = k => sel(k, [['yes', 'ใช่'], ['no', 'ไม่']]);
     openDlg(head(r.id ? 'แก้ไขแผนเช่า' : 'แผนเช่าใหม่') + `<form id="rForm" data-id="${esc(r.id)}" class="mode-${esc(r.planMode)} bill-${esc(r.billing)}">
       <fieldset><legend>โครงการและเครื่องจักร</legend>
-        <div class="two"><div><label>Project / ไซต์</label><input name="site" list="siteL" value="${v('site')}" required><datalist id="siteL">${sites.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+        <div class="two"><div><label>Project / ไซต์</label>${pickField('site', r.site, sites, { blankText: '— เลือกไซต์ —', required: true })}</div>
         <div><label>Work Activity</label><input name="activity" value="${v('activity')}" placeholder="เช่น ลงเสาเข็ม"></div></div>
         <div class="two"><div><label>Equipment Type</label><select name="equipType">${sel('equipType', E.EQUIPMENT.map(x => [x, x]))}</select></div>
         <div class="cust"><label>ชื่อเครื่อง (Custom)</label><input name="customEquip" value="${v('customEquip')}"></div></div>
@@ -194,11 +208,17 @@
         <div class="two"><div><label>Planned Start Date</label><input name="start" type="date" value="${v('start')}" required></div>
         <div class="m-dates"><label>Planned Finish Date</label><input name="plannedFinish" type="date" value="${v('plannedFinish')}"></div></div>
         <div class="three m-qty"><div><label>Total Work Quantity</label><input name="qty" type="number" inputmode="decimal" step="any" value="${v('qty')}"></div>
-          <div><label>Unit</label><input name="unit" value="${v('unit')}" placeholder="ต้น, ม., ตร.ม."></div>
+          <div><label>Unit</label>${pickField('unit', r.unit, UNITS)}</div>
           <div><label>Planned Productivity / วัน</label><input name="prodPerDay" type="number" inputmode="decimal" step="any" value="${v('prodPerDay')}"></div></div>
         <div class="m-days"><label>Planned Equipment Usage Days</label><input name="usageDays" type="number" inputmode="numeric" value="${v('usageDays')}"></div>
         <div class="two"><div><label>Working Days per Week</label><select name="workDaysPerWeek">${sel('workDaysPerWeek', [[7, '7 วัน'], [6, '6 วัน (หยุดอาทิตย์)'], [5, '5 วัน (หยุด ส.–อา.)']])}</select></div>
-        <div><label>ชั่วโมงทำงาน/วัน (แผน)</label><input name="hoursPerDay" type="number" inputmode="decimal" step="any" value="${v('hoursPerDay')}"></div></div>
+        <div><label>ชั่วโมงทำงาน/วัน (แผน)</label>${pickField('hoursPerDay', r.hoursPerDay, [8, 9, 10, 12], { blank: false, type: 'number', suffix: ' ชม.' })}</div></div>
+        <div class="m-qty autobox"><label style="color:var(--ink)"><input type="checkbox" name="prodAuto" ${r.prodAuto === true || (!r.id && r.prodAuto !== false) ? 'checked' : ''} style="width:auto;min-height:0"> ประเมิน Productivity อัตโนมัติจากตารางอ้างอิง</label>
+          <div class="three"><div><label>ประเภทงาน</label><select name="workType" data-cur="${v('workType')}"></select></div>
+          <div class="vr"><label>เหล็กเสริม/ชนิด</label><select name="reinforced" data-cur="${v('reinforced')}"></select></div>
+          <div class="mv"><label class="measL">ความหนา (ซม.)</label>${pickField('measureVal', r.measureVal, THICK, { type: 'number', suffix: ' ซม.' })}</div></div>
+          <input type="hidden" name="prodMin" value="${v('prodMin')}"><input type="hidden" name="prodMax" value="${v('prodMax')}"><input type="hidden" name="prodRateId" value="${v('prodRateId')}">
+          <div id="autoHint" class="sm"></div></div>
         <label>วันที่ทำงานไม่ได้ของไซต์นี้ (YYYY-MM-DD คั่นด้วย , )</label><input name="blockedDays" value="${esc((r.blockedDays || []).join(', '))}">
         <div id="planHint" class="sm"></div>
       </fieldset>
@@ -241,6 +261,7 @@
     f.querySelectorAll('.b-lump').forEach(e => e.classList.toggle('hide', bill !== 'lump'));
     f.querySelectorAll('.b-usage').forEach(e => e.classList.toggle('hide', bill !== 'usage'));
     f.querySelector('.cust').classList.toggle('hide', f.elements.equipType.value !== 'Custom Equipment');
+    autoProd(f);
     const s = DB.suppliers[f.elements.supplierId.value];
     let hint = '';
     if (s && !s.del) {
@@ -251,20 +272,57 @@
     $('supHint').innerHTML = hint;
     const r = formRental(f);
     const p = E.planOf(r, DB.settings);
-    $('planHint').innerHTML = p.finish ? `แผน ${p.days} วันทำงาน · เสร็จ ${thDate(p.finish)} · ต้นทุนตามแผน ${baht(E.costsOf(r, DB.settings).planned.total)}` : '';
+    const rg = E.planRange(r, DB.settings);
+    $('planHint').innerHTML = p.finish ? `แผน ${p.days} วันทำงาน · เสร็จ ${thDate(p.finish)} · ต้นทุนตามแผน ${baht(E.costsOf(r, DB.settings).planned.total)}` +
+      (rg ? `<br><span class="mute">ช่วงประเมิน: เร็วสุด ${rg.fast.days} วัน (${baht(rg.fast.cost)}) – ช้าสุด ${rg.slow.days} วัน (${baht(rg.slow.cost)})</span>` : '') : '';
+  }
+  function autoProd(f) {
+    const el = f.elements, box = f.querySelector('.autobox');
+    const eq = el.equipType.value === 'Custom Equipment' ? el.customEquip.value : el.equipType.value;
+    const rows = E.ratesFor(RATES(), eq);
+    box.classList.toggle('none', !rows.length);
+    const works = [...new Set(rows.map(x => x.work))];
+    const ws = el.workType, cur = ws.value || ws.dataset.cur || '';
+    const wsHtml = works.map(w => `<option value="${esc(w)}" ${w === cur ? 'selected' : ''}>${esc(w)}</option>`).join('');
+    if (ws.dataset.opts !== wsHtml) { ws.innerHTML = wsHtml || '<option value="">ไม่มีข้อมูลอ้างอิงของเครื่องนี้</option>'; ws.dataset.opts = wsHtml; }
+    const wrows = rows.filter(x => x.work === ws.value);
+    const variants = [...new Set(wrows.map(x => x.variant).filter(Boolean))];
+    const vs = el.reinforced, vcur = vs.value || vs.dataset.cur || '';
+    const vsHtml = '<option value="">ไม่ระบุ</option>' + variants.map(x => `<option ${x === vcur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    if (vs.dataset.opts !== vsHtml) { vs.innerHTML = vsHtml; vs.dataset.opts = vsHtml; }
+    f.querySelector('.vr').classList.toggle('hide', !variants.length);
+    const meas = (wrows.find(x => x.measure) || {}).measure || '';
+    f.querySelector('.mv').classList.toggle('hide', !meas);
+    f.querySelector('.measL').textContent = meas === 'depth' ? 'ความลึก (ซม.)' : 'ความหนา (ซม.)';
+    const hintEl = $('autoHint');
+    if (!rows.length) { hintEl.innerHTML = '<span class="mute">ยังไม่มีค่าอ้างอิงของเครื่องนี้ เพิ่มได้ที่ ⚙️ ตั้งค่า → ตาราง Productivity</span>'; return; }
+    const res = E.lookupRate(RATES(), { equip: eq, work: ws.value, variant: vs.value, value: meas ? el.measureVal.value : '', hoursPerDay: el.hoursPerDay.value, units: el.units.value });
+    if (!res) { hintEl.innerHTML = ''; return; }
+    if (meas && el.measureVal.value === '') { hintEl.innerHTML = '<span class="mute">ใส่' + (meas === 'depth' ? 'ความลึก' : 'ความหนา') + 'เพื่อให้ระบบเลือกอัตราให้</span>'; return; }
+    el.prodMin.value = res.min; el.prodMax.value = res.max; el.prodRateId.value = res.row.id;
+    if (el.prodAuto.checked) {
+      el.prodPerDay.value = res.typ;
+      const u = f.querySelector('[data-pick="unit"]');
+      if (res.unit && el.unit.value !== res.unit) { el.unit.value = res.unit; if ([...u.options].some(o => o.value === res.unit)) { u.value = res.unit; el.unit.classList.add('hide'); } }
+    }
+    const url = /^https:\/\//.test(res.row.url || '') ? res.row.url : '';
+    hintEl.innerHTML = `<div class="${res.outOfRange ? 'warn' : 'ok'}">แนะนำ <b>${res.typ} ${esc(res.unit)}/วัน</b> (ช่วง ${res.min}–${res.max})${res.factor !== 1 ? ' · ปรับตามชั่วโมง/จำนวนเครื่อง ×' + Math.round(res.factor * 100) / 100 : ''}${res.outOfRange ? '<br>ค่าที่กรอกอยู่นอกช่วงของตาราง ใช้ช่วงที่ใกล้ที่สุด (' + esc(res.row.from) + '–' + esc(res.row.to) + ' ซม.)' : ''}${el.prodAuto.checked ? '' : '<br>กำลังใช้ค่าที่กรอกเอง'}</div>
+      <div class="mute">แหล่งอ้างอิง: ${esc(res.row.source || '-')}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดแหล่ง</a>' : ''}</div>`;
   }
   function formRental(f) {
     const fd = new FormData(f), r = {};
     for (const [k, v] of fd.entries()) r[k] = typeof v === 'string' ? v.trim() : v;
-    const numF = ['units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal'];
+    const numF = ['prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal'];
     for (const k of numF) r[k] = r[k] === '' || r[k] == null ? '' : +r[k];
     r.blockedDays = String(r.blockedDays || '').split(/[,\s]+/).filter(E.isDate);
     r.workDone = !!f.elements.workDone.checked;
+    r.prodAuto = !!f.elements.prodAuto.checked;
     for (const k of ['plannedFinish', 'noticeSent', 'actualOffHire']) if (!E.isDate(r[k])) r[k] = '';
     return r;
   }
   function submitRental(f) {
     const r = formRental(f);
+    if (!r.site) { toast('เลือกหรือพิมพ์ชื่อไซต์'); return; }
     if (!E.isDate(r.start)) { toast('ใส่วันเริ่ม'); return; }
     const old = DB.rentals[f.dataset.id];
     r.id = f.dataset.id || uid();
@@ -306,6 +364,7 @@
         <div><small>Recommended Off-hire</small><b>${r.actualOffHire ? 'คืนแล้ว ' + thDate(r.actualOffHire) : thDate(f.recOffHire)}</b></div>
         <div><small>แจ้งคืนภายใน</small><b>${r.noticeSent ? 'แจ้งแล้ว ' + thDate(r.noticeSent) : thDate(f.noticeBy)}</b></div>
       </div>
+      ${rangeBlock(r)}
       ${f.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
       ${c.lumpNote ? `<div class="warn">${esc(c.lumpNote)}</div>` : ''}
       <table><tr><th>รายการ</th><th class="r">บาท</th></tr>
@@ -318,6 +377,15 @@
         <button class="b dan" data-act="delRental" data-id="${r.id}">ลบ</button></div>
       <h3 style="margin-top:14px">บันทึกรายวัน (${logs.length})</h3>
       ${logs.length ? `<table><tr><th>วันที่</th><th>สถานะ</th><th class="r">งาน</th><th class="r">ชม.</th><th></th></tr>${logs.map(l => `<tr><td class="nowrap">${thDate(l.date)}</td><td>${STATUS_TH[l.status] || esc(l.status)}${l.reason ? '<br><span class="sm mute">' + esc(l.reason) + '</span>' : ''}${l.note ? '<br><span class="sm mute">' + esc(l.note) + '</span>' : ''}${l.equip ? '<br><span class="sm mute">เครื่อง: ' + esc(l.equip) + '</span>' : ''}</td><td class="r">${num(l.qty) || '—'}</td><td class="r">${num(l.hours) || '—'}</td><td><button class="b sm" data-act="editLog" data-id="${l.id}">แก้</button></td></tr>`).join('')}</table>` : '<p class="mute sm">ยังไม่มีบันทึก</p>'}`);
+  }
+
+  function rangeBlock(r) {
+    const rg = E.planRange(r, DB.settings); if (!rg) return '';
+    const row = RATES().find(x => x.id === r.prodRateId);
+    const url = row && /^https:\/\//.test(row.url || '') ? row.url : '';
+    return `<div class="card" style="margin:8px 0;padding:8px 10px"><b class="sm">ช่วงประเมินจาก Productivity อ้างอิง ${num(r.prodMin)}–${num(r.prodMax)} ${esc(r.unit || '')}/วัน</b>
+      <div class="sm">เร็วสุด ${rg.fast.days} วัน เสร็จ ${thDate(rg.fast.finish)} · ${baht(rg.fast.cost)}<br>ช้าสุด ${rg.slow.days} วัน เสร็จ ${thDate(rg.slow.finish)} · ${baht(rg.slow.cost)}</div>
+      ${row ? `<div class="sm mute">${esc(row.work)}${row.variant ? ' · ' + esc(row.variant) : ''}${r.measureVal !== '' && r.measureVal != null && row.measure ? ' · ' + esc(r.measureVal) + ' ซม.' : ''} · แหล่ง: ${esc(row.source)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดแหล่ง</a>' : ''}</div>` : ''}</div>`;
   }
 
   /* ---------- Daily log ---------- */
@@ -333,7 +401,7 @@
       <div><label>ปริมาณงานที่ทำได้</label><input name="qty" type="number" inputmode="decimal" step="any" value="${esc(l.qty ?? '')}"></div>
       <div><label>ชั่วโมงทำงาน</label><input name="hours" type="number" inputmode="decimal" step="any" value="${esc(l.hours ?? '')}"></div></div>
       <label>เครื่องจักรที่ใช้งาน (เลขเครื่อง/จำนวน)</label><input name="equip" value="${esc(l.equip || '')}">
-      <label>เหตุผลที่งานหยุด</label><input name="reason" value="${esc(l.reason || '')}" placeholder="ฝนตก, รอแบบ, เครื่องเสีย…">
+      <label>เหตุผลที่งานหยุด</label>${pickField('reason', l.reason || '', REASONS, { blankText: '— ไม่มี —' })}
       <label>หมายเหตุ</label><textarea name="note">${esc(l.note || '')}</textarea>
       <div id="logHint" class="sm"></div>
       <div class="btns"><button class="b pri" type="submit">บันทึก</button>${l.id ? `<button class="b dan" type="button" data-act="delLog" data-id="${esc(l.id)}">ลบ</button>` : ''}<button class="b" type="button" data-act="close">ยกเลิก</button></div></form>`);
@@ -384,7 +452,7 @@
       <div class="card"><h3>แผนที่ใช้แล้ว (${acc.length})</h3>${acc.length ? `<div class="list">${acc.map(m => `<div class="row"><span>${m.kind === 'move' ? 'ย้าย' : 'Backhaul'}: ${nm(m.from)} → ${nm(m.to)}<br><span class="sm mute">ประหยัด ~${baht(m.saving)} · ${thDate(m.date)}</span></span><button class="b sm dan" data-act="undoLink" data-id="${m.id}">ยกเลิก</button></div>`).join('')}</div>` : '<p class="mute sm">ยังไม่มี</p>'}
         <p class="sm mute">เมื่อใช้แผนย้าย ค่าขนส่งขากลับของไซต์เดิมเป็น 0 และค่าขนส่งของไซต์ใหม่เปลี่ยนเป็นค่าย้าย+ค่าเช่าช่วงว่าง เงินประหยัดจึงไม่ถูกนับซ้ำ</p></div>
       <div class="card"><h3>ค่าย้ายเครื่องระหว่างไซต์</h3><p class="sm mute">ถ้าไม่ใส่ ระบบประมาณจากค่าขนส่งที่สูงกว่าระหว่างขากลับของไซต์เดิมกับขาไปของไซต์ใหม่</p>
-        <form id="relForm"><div class="three"><div><label>จากไซต์</label><input name="a" list="siteL2"></div><div><label>ไปไซต์</label><input name="b" list="siteL2"></div><div><label>ค่าย้าย (บาท)</label><input name="c" type="number" inputmode="decimal"></div></div>
+        <form id="relForm"><div class="three"><div><label>จากไซต์</label>${pickField('a', '', [...new Set(live('rentals').map(r => r.site).filter(Boolean))])}</div><div><label>ไปไซต์</label>${pickField('b', '', [...new Set(live('rentals').map(r => r.site).filter(Boolean))])}</div><div><label>ค่าย้าย (บาท)</label><input name="c" type="number" inputmode="decimal"></div></div>
         <datalist id="siteL2">${[...new Set(live('rentals').map(r => r.site).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist>
         <div class="btns"><button class="b" type="submit">เพิ่ม</button></div></form>
         ${Object.keys(reloc).length ? `<div class="list">${Object.entries(reloc).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${baht(v)} <button class="b sm dan" data-act="delReloc" data-k="${esc(k)}">ลบ</button></span></div>`).join('')}</div>` : ''}</div>`;
@@ -422,7 +490,7 @@
     pre = pre || {};
     openDlg(head('ราคาเช่า · ' + esc(s.name)) + `<form id="pForm" data-id="${esc(sid)}">
       <div class="two"><div><label>วันที่</label><input name="date" type="date" value="${esc(pre.date || today())}"></div>
-      <div><label>เครื่อง</label><input name="equip" list="eqL" value="${esc(pre.equip || '')}" required><datalist id="eqL">${E.EQUIPMENT.map(e => `<option value="${esc(e)}">`).join('')}</datalist></div>
+      <div><label>เครื่อง</label>${pickField('equip', pre.equip || '', E.EQUIPMENT.filter(e => e !== 'Custom Equipment'), { required: true })}</div>
       <div><label>ราคา</label><input name="rate" type="number" inputmode="decimal" step="any" value="${esc(pre.rate ?? '')}" required></div>
       <div><label>ต่อ</label><select name="per">${['วัน', 'ชั่วโมง', 'เดือน', 'เหมา'].map(p => `<option ${p === pre.per ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
       <label>หมายเหตุ</label><input name="note" value="${esc(pre.note || '')}">
@@ -441,6 +509,10 @@
         <label>วันหยุด/วันที่ทำงานไม่ได้ทุกไซต์ (YYYY-MM-DD หนึ่งวันต่อบรรทัด หรือคั่นด้วย , )</label>
         <textarea name="holidays" rows="5">${esc((s.holidays || []).join('\n'))}</textarea>
         <div class="btns"><button class="b pri" type="submit">บันทึก</button></div></form></div>
+      <div class="card"><div class="row"><h3>ตาราง Productivity อ้างอิง</h3><button class="b sm pri" data-act="newRate">+ เพิ่มแถว</button></div>
+        <p class="sm mute">ใช้เลือก Productivity/วันให้อัตโนมัติเมื่อกรอกปริมาณงานกับความหนา/ความลึก ค่าเป็นค่าอ้างอิงต่อเครื่องต่อ 8 ชม. ควรแก้ให้ตรงกับหน้างานจริง</p>
+        ${rateTable()}
+        <div class="btns"><button class="b sm" data-act="resetRates">คืนค่าตั้งต้น</button></div></div>
       <div class="card"><h3>Export / Import</h3>
         <div class="btns"><button class="b" data-act="expJSON">Export JSON (ทั้งหมด)</button><button class="b" data-act="impJSON">Import JSON</button></div>
         <div class="btns"><button class="b" data-act="expCSV" data-k="rentals">CSV แผนเช่า</button><button class="b" data-act="expCSV" data-k="logs">CSV บันทึกรายวัน</button><button class="b" data-act="expCSV" data-k="suppliers">CSV ผู้ให้เช่า</button><button class="b" data-act="expCSV" data-k="costs">CSV สรุปต้นทุน</button></div>
@@ -456,12 +528,43 @@
       <div class="card"><h3>ข้อมูลตัวอย่าง & ล้างข้อมูล</h3><div class="btns"><button class="b" data-act="demo">โหลดตัวอย่าง (เพิ่มเข้าไป)</button><button class="b dan" data-act="wipe">ล้างข้อมูลในเครื่อง</button></div>
         <p class="sm mute">ไอคอนบนหน้าจอโฮมเก็บข้อมูลแยกจาก Safari ถ้าไม่ได้ซิงก์ ให้ Export JSON ไว้สำรอง</p></div>`;
   }
+  function rateTable() {
+    const rows = RATES();
+    if (!rows.length) return '<p class="mute sm">ยังไม่มีข้อมูล</p>';
+    const byEq = {};
+    rows.forEach(x => (byEq[x.equip] = byEq[x.equip] || []).push(x));
+    return Object.entries(byEq).map(([eq, list]) => `<h3 style="margin-top:10px">${esc(eq)}</h3><div class="list">${list.map(x => {
+      const url = /^https:\/\//.test(x.url || '') ? x.url : '';
+      return `<div><div class="row"><b class="sm">${esc(x.work)}${x.variant ? ' · ' + esc(x.variant) : ''}${x.measure ? ` · ${x.measure === 'depth' ? 'ลึก' : 'หนา'} ${esc(x.from)}–${esc(x.to)} ซม.` : ''}</b><button class="b sm" data-act="editRate" data-id="${esc(x.id)}">แก้ไข</button></div>
+        <div class="sm">${num(x.min)} / <b>${num(x.typ)}</b> / ${num(x.max)} ${esc(x.unit)}/วัน (ต่ำ/ปกติ/สูง · ${num(x.baseHours) || 8} ชม.)</div>
+        <div class="sm mute">แหล่ง: ${esc(x.source || 'ไม่ระบุ')}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดแหล่ง</a>' : ''}</div></div>`;
+    }).join('')}</div>`).join('');
+  }
+  function rateForm(x) {
+    x = x || { id: '', equip: E.EQUIPMENT[0], work: '', variant: '', measure: '', from: '', to: '', unit: 'ตร.ม.', min: '', typ: '', max: '', baseHours: 8, source: '', url: '' };
+    const works = [...new Set(RATES().map(r => r.work))];
+    openDlg(head(x.id ? 'แก้ไขค่า Productivity' : 'เพิ่มค่า Productivity') + `<form id="rtForm" data-id="${esc(x.id)}">
+      <div class="two"><div><label>เครื่องจักร</label>${pickField('equip', x.equip, E.EQUIPMENT.filter(e => e !== 'Custom Equipment'), { blank: false })}</div>
+      <div><label>ประเภทงาน</label>${pickField('work', x.work, works)}</div>
+      <div><label>ชนิดย่อย (เช่น เสริมเหล็ก)</label><input name="variant" value="${esc(x.variant || '')}"></div>
+      <div><label>ช่วงที่ใช้</label><select name="measure">${[['', 'ไม่มีช่วง'], ['thickness', 'ความหนา (ซม.)'], ['depth', 'ความลึก (ซม.)']].map(([v, t]) => `<option value="${v}" ${v === (x.measure || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label>ตั้งแต่ (ซม.)</label><input name="from" type="number" inputmode="decimal" step="any" value="${esc(x.from)}"></div>
+      <div><label>ถึง (ซม.)</label><input name="to" type="number" inputmode="decimal" step="any" value="${esc(x.to)}"></div>
+      <div><label>หน่วย</label>${pickField('unit', x.unit, UNITS, { blank: false })}</div>
+      <div><label>ชั่วโมงต่อวันของค่านี้</label><input name="baseHours" type="number" inputmode="decimal" step="any" value="${esc(x.baseHours)}"></div>
+      <div><label>ต่ำสุด / วัน</label><input name="min" type="number" inputmode="decimal" step="any" value="${esc(x.min)}" required></div>
+      <div><label>ปกติ / วัน</label><input name="typ" type="number" inputmode="decimal" step="any" value="${esc(x.typ)}" required></div>
+      <div><label>สูงสุด / วัน</label><input name="max" type="number" inputmode="decimal" step="any" value="${esc(x.max)}" required></div></div>
+      <label>แหล่งอ้างอิง / หมายเหตุ</label><textarea name="source">${esc(x.source || '')}</textarea>
+      <label>ลิงก์แหล่งอ้างอิง (https://)</label><input name="url" type="url" value="${esc(x.url || '')}">
+      <div class="btns"><button class="b pri" type="submit">บันทึก</button>${x.id ? `<button class="b dan" type="button" data-act="delRate" data-id="${esc(x.id)}">ลบ</button>` : ''}<button class="b" type="button" data-act="close">ยกเลิก</button></div></form>`);
+  }
   function download(name, text, type) {
     const blob = new Blob([type === 'text/csv' ? '\uFEFF' + text : text], { type: type + ';charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'note'];
+  const R_COLS = ['id', 'site', 'activity', 'equipType', 'customEquip', 'units', 'unitTag', 'supplierId', 'planMode', 'start', 'plannedFinish', 'qty', 'unit', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'blockedDays', 'billing', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturn', 'earlyReturnFee', 'breakdownCharged', 'standbyCharged', 'budget', 'noticeSent', 'actualOffHire', 'lumpConfirmed', 'confirmedTotal', 'workDone', 'workType', 'reinforced', 'measureVal', 'prodAuto', 'prodMin', 'prodMax', 'prodRateId', 'note'];
   const L_COLS = ['id', 'rentalId', 'date', 'status', 'qty', 'hours', 'equip', 'reason', 'note'];
   const S_COLS = ['id', 'name', 'contact', 'phone', 'line', 'area', 'equip', 'note'];
   function exportCSV(k) {
@@ -501,12 +604,13 @@
   }
   function importCSV(k, text) {
     const rows = E.parseCSV(text);
-    const numKeys = new Set(['units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal', 'hours']);
+    const numKeys = new Set(['prodMin', 'prodMax', 'measureVal', 'units', 'qty', 'prodPerDay', 'usageDays', 'workDaysPerWeek', 'hoursPerDay', 'rate', 'hourlyRate', 'minHoursPerDay', 'lumpSum', 'extRate', 'minDays', 'mob', 'demob', 'noticeDays', 'earlyReturnFee', 'budget', 'lumpConfirmed', 'confirmedTotal', 'hours']);
     const fix = r => {
       for (const key of Object.keys(r)) if (numKeys.has(key) || (k === 'logs' && key === 'qty')) r[key] = r[key] === '' ? '' : +r[key];
       if ('blockedDays' in r) r.blockedDays = String(r.blockedDays).split(/[;,\s]+/).filter(E.isDate);
       if ('equip' in r && k === 'suppliers') r.equip = String(r.equip).split(';').map(s => s.trim()).filter(Boolean);
       if ('workDone' in r) r.workDone = r.workDone === 'true';
+      if ('prodAuto' in r) r.prodAuto = r.prodAuto === 'true';
       return r;
     };
     return mergeRecords(k, rows.map(fix));
@@ -570,6 +674,10 @@
       case 'editSup': supForm(DB.suppliers[id]); break;
       case 'delSup': if (confirm('ลบผู้ให้เช่านี้? แผนเช่าที่ใช้อยู่ยังอยู่')) { remove('suppliers', id); closeDlg(); render(); } break;
       case 'addPrice': priceForm(id); break;
+      case 'newRate': rateForm(); break;
+      case 'editRate': rateForm(RATES().find(x => x.id === id)); break;
+      case 'delRate': if (confirm('ลบแถวนี้?')) { DB.settings.prodRates = DB.settings.prodRates.filter(x => x.id !== id); saveSettings(); closeDlg(); render(); } break;
+      case 'resetRates': if (confirm('คืนตาราง Productivity เป็นค่าตั้งต้น? แถวที่เพิ่ม/แก้เองจะหาย')) { DB.settings.prodRates = JSON.parse(JSON.stringify(E.DEFAULT_RATES)); saveSettings(); render(); toast('คืนค่าตั้งต้นแล้ว'); } break;
       case 'acceptOp': {
         const o = renderShare.ops && renderShare.ops.list[+a.dataset.i]; if (!o) break;
         save('links', { id: uid(), kind: o.kind, from: o.from, to: o.to, moveCost: o.moveCost || 0, gapCost: o.gapCost || 0, saving: o.saving, accepted: true, date: today() });
@@ -599,6 +707,15 @@
       const fd = Object.fromEntries(new FormData(f).entries()), s = Object.assign({}, DB.suppliers[f.dataset.id]);
       s.prices = (s.prices || []).concat([{ date: fd.date, equip: fd.equip.trim(), rate: +fd.rate, per: fd.per, note: fd.note.trim() }]);
       save('suppliers', s); closeDlg(); render(); toast('เก็บราคาแล้ว');
+    } else if (f.id === 'rtForm') {
+      const fd = Object.fromEntries(new FormData(f).entries());
+      const n = k => fd[k] === '' ? '' : +fd[k];
+      const rec = { id: f.dataset.id || 'u-' + uid(), equip: fd.equip.trim(), work: fd.work.trim(), variant: fd.variant.trim(), measure: fd.measure, from: n('from'), to: n('to'), unit: fd.unit.trim(), min: n('min'), typ: n('typ'), max: n('max'), baseHours: n('baseHours') || 8, source: fd.source.trim(), url: /^https:\/\//.test(fd.url.trim()) ? fd.url.trim() : '' };
+      if (!rec.equip || !rec.work) { toast('ใส่เครื่องจักรและประเภทงาน'); return; }
+      if (!(rec.min <= rec.typ && rec.typ <= rec.max)) { toast('ต้องเป็น ต่ำสุด ≤ ปกติ ≤ สูงสุด'); return; }
+      if (rec.measure && !(rec.from !== '' && rec.to !== '' && rec.from <= rec.to)) { toast('ใส่ช่วงความหนา/ความลึกให้ครบ'); return; }
+      const list = DB.settings.prodRates.filter(x => x.id !== rec.id); list.push(rec); DB.settings.prodRates = list;
+      saveSettings(); closeDlg(); render(); toast('บันทึกค่า Productivity แล้ว');
     } else if (f.id === 'setForm') {
       const fd = Object.fromEntries(new FormData(f).entries());
       Object.assign(DB.settings, { workDaysPerWeek: +fd.workDaysPerWeek, maxGapDays: +fd.maxGapDays || 14, backhaulShare: +fd.backhaulShare || 50, backhaulWindow: +fd.backhaulWindow || 2,
@@ -611,10 +728,13 @@
     } else if (f.id === 'cfgForm') saveCfg();
   });
   document.addEventListener('change', e => {
+    const ps = e.target.closest('select[data-pick]');
+    if (ps) { const inp = ps.parentElement.querySelector('input'); const oth = ps.value === '__other'; inp.classList.toggle('hide', !oth); if (!oth) inp.value = ps.value; else { inp.value = ''; inp.focus(); } inp.dispatchEvent(new Event('change', { bubbles: true })); }
     if (e.target.closest('#rForm')) applyFormMode();
     if (e.target.id === 'siteF') { rentFilter = e.target.value; renderRent(); }
   });
-  document.addEventListener('input', e => { if (e.target.closest('#rForm') && /qty|prodPerDay|usageDays|start|plannedFinish|rate|mob|demob|minDays|lumpSum|customEquip/.test(e.target.name)) applyFormMode(); });
+  document.addEventListener('input', e => {
+    if (e.target.name === 'prodPerDay' && e.target.closest('#rForm')) { const a = e.target.form.elements.prodAuto; if (a.checked) { a.checked = false; toast('ใช้ค่า Productivity ที่กรอกเอง'); } } if (e.target.closest('#rForm') && /qty|prodPerDay|usageDays|start|plannedFinish|rate|mob|demob|minDays|lumpSum|customEquip|measureVal|hoursPerDay|units/.test(e.target.name)) applyFormMode(); });
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
   $('fileIn').addEventListener('change', async () => {
     const file = $('fileIn').files[0]; if (!file) return;

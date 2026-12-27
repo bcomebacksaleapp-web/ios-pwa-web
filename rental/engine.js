@@ -36,6 +36,64 @@
     lump: 'Fixed Lump Sum — ราคาเหมา',
   };
   const STATUSES = ['Working', 'Idle', 'Breakdown', 'Standby'];
+
+  /* ---------- productivity reference rates (defaults; user can edit / add in Settings) ----------
+   * min / typ / max are per machine per 8-hour day (baseHours). measure = band the row applies to:
+   * 'thickness' or 'depth' in cm between from..to, or '' when there is no band.
+   */
+  const SRC_AI = 'Google AI Overview ค้นว่า "แม็คโครเล็ก ขุด เจาะได้วันละกี่ตรม" (แม็คโคร 1–3.5 ตัน, 8 ชม./วัน) — ผู้ใช้ส่งภาพหน้าจอ 27 ธ.ค. 2569 ยังไม่ได้ตรวจกับหน้างาน';
+  const DEFAULT_RATES = [
+    { id: 'sb-break-plain', equip: 'Small Backhoe', work: 'แย็ก/ทำลายพื้น-ถนนคอนกรีต', variant: 'ไม่เสริมเหล็ก', measure: 'thickness', from: 10, to: 15, unit: 'ตร.ม.', min: 60, typ: 90, max: 120, baseHours: 8, source: SRC_AI, url: '' },
+    { id: 'sb-break-rc', equip: 'Small Backhoe', work: 'แย็ก/ทำลายพื้น-ถนนคอนกรีต', variant: 'เสริมเหล็ก', measure: 'thickness', from: 15, to: 20, unit: 'ตร.ม.', min: 30, typ: 45, max: 60, baseHours: 8, source: SRC_AI, url: '' },
+    { id: 'sb-break-thick', equip: 'Small Backhoe', work: 'แย็ก/ทำลายพื้น-ถนนคอนกรีต', variant: '', measure: 'thickness', from: 25, to: 100, unit: 'ตร.ม.', min: 15, typ: 22.5, max: 30, baseHours: 8, source: SRC_AI + ' (พื้นหนาพิเศษหรือตอม่อ >25 ซม.)', url: '' },
+    { id: 'sb-grade', equip: 'Small Backhoe', work: 'ขุดปรับระดับหน้าดิน', variant: '', measure: 'depth', from: 0, to: 30, unit: 'ตร.ม.', min: 150, typ: 225, max: 300, baseHours: 8, source: SRC_AI + ' (≈30–60 ลบ.ม./วัน)', url: '' },
+    { id: 'sb-trench', equip: 'Small Backhoe', work: 'ขุดร่องวางท่อ/หลุมฐานราก', variant: '', measure: '', from: '', to: '', unit: 'ม.', min: 20, typ: 35, max: 50, baseHours: 8, source: SRC_AI + ' (ขึ้นกับความลึกและความกว้างร่อง)', url: '' },
+    { id: 'pile-drop', equip: 'Hydraulic Pile Machine', work: 'ตอกเสาเข็มต่อเชื่อม (เข็มสั้น)', variant: '', measure: '', from: '', to: '', unit: 'ต้น', min: 20, typ: 22, max: 25, baseHours: 8, source: 'เว็บผู้รับตอกเสาเข็ม โชคชัยปั้นจั่น แอนด์ เครน: "เฉลี่ยการทำงานตอกเสาเข็มเชื่อมต่อ 20-25 ต้นต่อวัน หรือมากกว่านั้นแล้วแต่ความยากง่ายของหน้างาน" (ไม่ระบุขนาด/ความยาวเข็ม เป็นปั้นจั่นตอก ไม่ใช่เครื่องกด)', url: 'https://chokchaipanjan.wixsite.com/chokchaicranegroup/page-5' },
+    { id: 'pile-hspd', equip: 'Hydraulic Pile Machine', work: 'กดเสาเข็มด้วยเครื่องกดไฮดรอลิก (HSPD) — คิดเป็นเมตร', variant: '', measure: '', from: '', to: '', unit: 'ม.', min: 130, typ: 160, max: 200, baseHours: 8, source: 'งานวิจัย HSPD 320/420 ตัน สนามบิน Sultan Thaha Jambi (อินโดนีเซีย): เข็มยาว 25.5–27.5 ม. ใช้ 62–96 นาที/ต้น ผมแปลงเป็นวันละ 8 ชม. ≈ 5–7.5 ต้น ≈ 130–200 ม./วัน', url: 'https://www.researchgate.net/publication/339404872_Kinerja_Alat_Hydraulic_Static_Pile_Driver_HSPD_Pada_Proyek_Perluasan_Terminal_Bandara_Sultan_Thaha_Jambi' },
+    { id: 'lb-excavate', equip: 'Large Backhoe', work: 'ขุดดิน/ตักดินขึ้นรถ', variant: '', measure: '', from: '', to: '', unit: 'ลบ.ม.', min: 364, typ: 400, max: 464, baseHours: 8, source: 'Civil Activities Productivity Rates (International): "Hydraulic Excavator, 0.5m3 bucket, Sand/Soil 45.5 50.0 58.0 m3/hr" ผมคูณ 8 ชม. · แม็คโครใหญ่ (PC200 บุ้งกี๋ ~0.8 ลบ.ม.) น่าทำได้มากกว่านี้ ค่านี้จึงเป็นค่าระวัง', url: 'https://www.slideshare.net/slideshow/civil-activities-productivity-rates-international-pdf/267598680' },
+    { id: 'crane25-lift', equip: 'Mobile Crane 25 Ton', work: 'ยกวัสดุ/เหล็กเสริม/ชิ้นส่วน', variant: '', measure: '', from: '', to: '', unit: 'ตัน', min: 79, typ: 90, max: 99, baseHours: 8, source: 'สคริปซี Politeknik Negeri Bali วัดเครน Zoomlion QY55D ยกเหล็กเสริมเสา 9.83–12.42 ตัน/ชม. ผมคูณ 8 ชม. · เป็นเครนรุ่น 55 ตัน ใช้กับเครน 25 ตันได้แค่อ้างอิงคร่าว ๆ (repository.pnb.ac.id)', url: 'http://repository.pnb.ac.id/id/eprint/6994/1/RAMA_22302_1915124026_0008047003_0024087803_part.pdf' },
+    { id: 'crane35-lift', equip: 'Mobile Crane 35 Ton', work: 'ยกวัสดุ/เหล็กเสริม/ชิ้นส่วน', variant: '', measure: '', from: '', to: '', unit: 'ตัน', min: 79, typ: 90, max: 99, baseHours: 8, source: 'สคริปซี Politeknik Negeri Bali วัดเครน Zoomlion QY55D ยกเหล็กเสริมเสา 9.83–12.42 ตัน/ชม. ผมคูณ 8 ชม. · เป็นเครนรุ่น 55 ตัน ใช้อ้างอิงคร่าว ๆ (repository.pnb.ac.id)', url: 'http://repository.pnb.ac.id/id/eprint/6994/1/RAMA_22302_1915124026_0008047003_0024087803_part.pdf' },
+    { id: 'scaf-erect', equip: 'Japanese Scaffolding', work: 'ตั้งนั่งร้าน/ค้ำยัน (คิดเป็นปริมาตร)', variant: '', measure: '', from: '', to: '', unit: 'ลบ.ม.', min: 140, typ: 140, max: 140, baseHours: 8, source: 'Civil Activities Productivity Rates (International): "Scaffold Erection, Steel Falsework - 140.0 - m3 /day" (แหล่งให้ค่าเฉลี่ยค่าเดียว ไม่มีช่วงต่ำ–สูง และเป็นค้ำยันเหล็ก ไม่ใช่นั่งร้านญี่ปุ่นโดยตรง)', url: 'https://www.slideshare.net/slideshow/civil-activities-productivity-rates-international-pdf/267598680' },
+  ];
+  /** Rate rows that apply to this equipment */
+  function ratesFor(rates, equip) {
+    const e = String(equip || '').trim().toLowerCase();
+    return (rates || []).filter(x => x && !x.del && (String(x.equip || '').trim().toLowerCase() === e || x.equip === '*'));
+  }
+  /**
+   * Pick a productivity rate: lookupRate(rates, { equip, work, variant, value, hoursPerDay, units })
+   * Chooses the row whose band contains `value`; otherwise the nearest band (outOfRange = true).
+   * Rates scale with hours per day (vs baseHours) and number of machines.
+   */
+  function lookupRate(rates, q) {
+    let rows = ratesFor(rates, q.equip).filter(x => !q.work || x.work === q.work);
+    if (!rows.length) return null;
+    if (q.variant) { const v = rows.filter(x => !x.variant || x.variant === q.variant); if (v.length) rows = v; }
+    const banded = rows.filter(x => x.measure);
+    let row = null, out = false;
+    const val = num(q.value);
+    if (banded.length && q.value !== '' && q.value != null) {
+      row = banded.find(x => val >= num(x.from) && val <= num(x.to));
+      if (!row) {
+        out = true;
+        const dist = x => (val < num(x.from) ? num(x.from) - val : val - num(x.to));
+        row = banded.slice().sort((a, b) => dist(a) - dist(b) || (a.variant ? -1 : 1))[0];
+      }
+    } else row = rows.find(x => !x.measure) || rows[0];
+    const factor = ((num(q.hoursPerDay) || num(row.baseHours) || 8) / (num(row.baseHours) || 8)) * (num(q.units) || 1);
+    const k = x => Math.round(num(x) * factor * 100) / 100;
+    return { row, outOfRange: out, factor, min: k(row.min), typ: k(row.typ), max: k(row.max), unit: row.unit };
+  }
+  /** Duration / cost range when the plan has prodMin / prodMax (fastest = max rate, slowest = min rate) */
+  function planRange(r, settings) {
+    if ((r.planMode || 'qty') !== 'qty' || !(num(r.qty) > 0) || !(num(r.prodMin) > 0) || !(num(r.prodMax) > 0)) return null;
+    const at = prod => {
+      const x = Object.assign({}, r, { prodPerDay: prod, logs: [] });
+      const p = planOf(x, settings);
+      return { prod, days: p.days, finish: p.finish, cost: costsOf(x, settings).planned.total };
+    };
+    return { fast: at(num(r.prodMax)), slow: at(num(r.prodMin)) };
+  }
   const equipName = r => (r.equipType === 'Custom Equipment' && r.customEquip ? r.customEquip : r.equipType || '');
 
   /* ---------- working calendar ---------- */
@@ -140,6 +198,10 @@
       f.progress = p.days > 0 ? Math.min(1, s.working / p.days) : 0;
     }
     f.remainingDays = remainingDays;
+    if (p.mode === 'qty' && s.working >= 2 && f.actualProd > 0) {
+      if (num(r.prodMin) > 0 && f.actualProd < num(r.prodMin)) f.warnings.push('Productivity จริง ' + round2(f.actualProd) + ' ต่ำกว่าค่าต่ำสุดอ้างอิง ' + num(r.prodMin) + ' ควรตรวจสาเหตุ');
+      if (num(r.prodMax) > 0 && f.actualProd > num(r.prodMax)) f.warnings.push('Productivity จริง ' + round2(f.actualProd) + ' สูงกว่าค่าสูงสุดอ้างอิง ' + num(r.prodMax) + ' ควรตรวจปริมาณที่บันทึก');
+    }
 
     if (!f.started) {
       f.finish = p.finish;
@@ -466,7 +528,7 @@
   }
 
   return {
-    EQUIPMENT, BILLING, STATUSES, equipName,
+    EQUIPMENT, BILLING, STATUSES, equipName, DEFAULT_RATES, ratesFor, lookupRate, planRange,
     isDate, addDays, diffDays, calDays, dow, maxD, minD, num,
     makeCal, isWorkDay, addWorkDays, countWorkDays, nextWorkDay,
     planOf, logStats, sortedLogs, forecastOf, rentalCharge, transportOf, costsOf, statusOf,

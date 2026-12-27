@@ -187,3 +187,45 @@ test('CSV round trip with commas, quotes and Thai text', () => {
   const back = E.parseCSV(E.toCSV(rows, ['name', 'note', 'n']));
   assert.deepEqual(back, [{ name: 'บจก. เครน, ไทย', note: 'ราคา "พิเศษ"\nบรรทัด 2', n: '3' }]);
 });
+
+test('Auto productivity: small backhoe breaking a concrete road picks the band from thickness', () => {
+  const R = E.DEFAULT_RATES, w = 'แย็ก/ทำลายพื้น-ถนนคอนกรีต';
+  const a = E.lookupRate(R, { equip: 'Small Backhoe', work: w, variant: 'ไม่เสริมเหล็ก', value: 12 });
+  assert.deepEqual([a.min, a.typ, a.max, a.unit, a.outOfRange], [60, 90, 120, 'ตร.ม.', false]);
+  const b = E.lookupRate(R, { equip: 'Small Backhoe', work: w, variant: 'เสริมเหล็ก', value: 18 });
+  assert.equal(b.typ, 45);
+  const c = E.lookupRate(R, { equip: 'Small Backhoe', work: w, variant: 'เสริมเหล็ก', value: 30 });
+  assert.equal(c.row.id, 'sb-break-thick');
+  const d = E.lookupRate(R, { equip: 'Small Backhoe', work: w, variant: 'เสริมเหล็ก', value: 22 }); // gap 20–25 → nearest band, flagged
+  assert.equal(d.row.id, 'sb-break-rc'); assert.equal(d.outOfRange, true);
+  const t = E.lookupRate(R, { equip: 'Small Backhoe', work: 'ขุดร่องวางท่อ/หลุมฐานราก' });
+  assert.equal(t.typ, 35);
+});
+
+test('Auto productivity scales with hours per day and number of machines; unknown equipment returns null', () => {
+  const R = E.DEFAULT_RATES;
+  const x = E.lookupRate(R, { equip: 'Small Backhoe', work: 'ขุดปรับระดับหน้าดิน', value: 20, hoursPerDay: 10, units: 2 });
+  assert.equal(x.typ, 225 * 1.25 * 2);
+  assert.equal(E.lookupRate(R, { equip: 'Forklift', work: '' }), null);
+});
+
+test('Range from reference productivity: 100 m2 reinforced slab 18 cm → 2 to 4 days, typical 3', () => {
+  const r = piles({ equipType: 'Small Backhoe', qty: 100, unit: 'ตร.ม.', prodPerDay: 45, prodMin: 30, prodMax: 60, rate: 1800, mob: 1500, demob: 1500 });
+  assert.equal(E.planOf(r, SET).days, 3);
+  const g = E.planRange(r, SET);
+  assert.equal(g.fast.days, 2); assert.equal(g.slow.days, 4);
+  assert.equal(g.fast.cost, 2 * 1800 + 3000); assert.equal(g.slow.cost, 4 * 1800 + 3000);
+});
+
+test('Warning when actual productivity is outside the reference range', () => {
+  const r = piles({ prodMin: 8, prodMax: 12, logs: logsFrom('2027-01-04', [4, 5]) });
+  assert.ok(E.forecastOf(r, SET).warnings.some(w => w.includes('ต่ำกว่า')));
+});
+
+test('Every default rate row has a source note and consistent numbers', () => {
+  for (const x of E.DEFAULT_RATES) {
+    assert.ok(x.source && x.source.length > 10, x.id);
+    assert.ok(x.min <= x.typ && x.typ <= x.max, x.id);
+    if (x.url) assert.match(x.url, /^https?:\/\//);
+  }
+});
