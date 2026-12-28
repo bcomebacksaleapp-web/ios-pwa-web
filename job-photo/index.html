@@ -179,6 +179,7 @@ details[open] summary::after{content:"ซ่อน"}
 
     <div class="card">
       <h2>4. รีทัช</h2>
+      <label class="tog"><span>แก้ภาพเป็นวุ้น (เก็บเนื้อผิว เนื้อผ้า เส้นผม)<small>คืนรายละเอียดเล็ก ๆ จากรูปจริงหลังรีทัช ให้ดูเป็นรูปถ่ายธรรมชาติ แนะนำให้เปิดไว้</small></span><input id="texture" type="checkbox" checked></label>
       <div id="slRetouch"></div>
     </div>
 
@@ -241,7 +242,7 @@ details[open] summary::after{content:"ซ่อน"}
   </div>
 </div>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

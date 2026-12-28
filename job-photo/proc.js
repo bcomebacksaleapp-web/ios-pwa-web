@@ -218,7 +218,7 @@ export function ironShirt(RGB, cloth, w, h, geo, s) {
     const W = b1[i] - b2[i], aw = Math.abs(W);
     const keep = 1 - smooth(t1, t2, aw); // ความต่างสูง = ตะเข็บ/ตัวหนังสือ เก็บไว้
     const z = Math.min(mz[i], m[i]);
-    const Ln = L[i] - s * 0.95 * W * keep * z;
+    const Ln = L[i] - s * 0.8 * W * keep * z;
     const k = L[i] > 1e-3 ? Math.max(0.5, Math.min(1.8, Ln / L[i])) : 1;
     oR[i] = clamp01(R[i] * k); oG[i] = clamp01(G[i] * k); oB[i] = clamp01(B[i] * k);
   }
@@ -301,7 +301,7 @@ export function smoothSkin(RGB, masks, w, h, geo, s) {
     const fine = gauss(C, w, h, Math.max(0.6, fw * 0.0018));
     const o = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const k = masks.skin[i] * s * 0.75;
+      const k = masks.skin[i] * s * 0.6;
       const tex = (C[i] - fine[i]) * 0.6; // เก็บเม็ดผิว ไม่ให้หน้าเป็นพลาสติก
       o[i] = clamp01(C[i] * (1 - k) + (q[i] + tex) * k);
     }
@@ -379,6 +379,25 @@ export function applyLight(RGB, alpha, w, h, geo, faceSoft, p, outU8) {
     outU8[j + 3] = alpha[i] * 255 + 0.5;
   }
   return outU8;
+}
+
+// แก้ภาพเป็นวุ้น: คืนรายละเอียดเล็ก ๆ (เม็ดผิว เนื้อผ้า เส้นผม) จากรูปจริงกลับมา
+// หลังรีทัช แล้วใส่เกรนบาง ๆ ให้ดูเป็นรูปถ่าย ไม่เรียบเหมือนพลาสติก
+// ไม่คืนรายละเอียดตรงจุดที่ลบสิวไปแล้ว
+export function restoreTexture(RGB, ORIG, zone, spots, w, h, geo, s) {
+  if (s <= 0.001) return RGB;
+  const n = w * h, sig = Math.max(0.8, geo.faceW * 0.0045);
+  return RGB.map((C, ci) => {
+    const O = ORIG[ci], bo = gauss(O, w, h, sig), bc = gauss(C, w, h, sig), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const z = zone[i] * s * (spots ? 1 - spots[i] : 1);
+      // เกรนคงที่ (สุ่มจากตำแหน่ง) ให้ทุกครั้งออกมาเหมือนเดิม
+      let hsh = (i * 2654435761 + ci * 40503) >>> 0; hsh ^= hsh >>> 15; hsh = Math.imul(hsh, 2246822519) >>> 0; hsh ^= hsh >>> 13;
+      const grain = ((hsh & 1023) / 1023 - 0.5) * 0.012 * zone[i] * s;
+      out[i] = clamp01(C[i] + z * ((O[i] - bo[i]) - (C[i] - bc[i])) + grain);
+    }
+    return out;
+  });
 }
 
 // หาขอบบนของศีรษะ (ปลายผม) จาก alpha

@@ -17,10 +17,10 @@ const TYPES = {
 
 // ---------- สไตล์การแต่ง (ค่าตั้งต้นของสไลเดอร์) ----------
 const STYLES = {
-  natural: { label: 'ธรรมชาติ', sub: 'แต่งน้อย', p: { spots: 0.45, skin: 0.15, faceLight: 0.1, shirt: 0.45, hair: 0.3, autoLight: 0.8, bright: 0, warm: 0, even: 0, contrast: 0.03, sat: 0.04 } },
-  neat: { label: 'สุภาพเรียบร้อย', sub: 'แนะนำ', p: { spots: 0.7, skin: 0.28, faceLight: 0.25, shirt: 0.7, hair: 0.55, autoLight: 1, bright: 0, warm: 0, even: 0, contrast: 0.06, sat: 0.08 } },
-  studio: { label: 'สตูดิโอ สว่างใส', sub: 'แต่งมาก', p: { spots: 0.9, skin: 0.45, faceLight: 0.45, shirt: 0.85, hair: 0.75, autoLight: 1, bright: 0.12, warm: 0.05, even: 0, contrast: 0.1, sat: 0.1 } },
-  none: { label: 'ไม่แต่ง', sub: 'แค่ตัดพื้นหลัง', p: { spots: 0, skin: 0, faceLight: 0, shirt: 0, hair: 0, autoLight: 0, bright: 0, warm: 0, even: 0, contrast: 0, sat: 0 } },
+  natural: { label: 'ธรรมชาติ', sub: 'แต่งน้อย', p: { spots: 0.45, skin: 0.1, faceLight: 0.1, shirt: 0.35, hair: 0.3, texture: 1, autoLight: 0.8, bright: 0, warm: 0, even: 0, contrast: 0.03, sat: 0.04 } },
+  neat: { label: 'สุภาพเรียบร้อย', sub: 'แนะนำ', p: { spots: 0.6, skin: 0.18, faceLight: 0.2, shirt: 0.5, hair: 0.5, texture: 1, autoLight: 1, bright: 0, warm: 0, even: 0, contrast: 0.06, sat: 0.08 } },
+  studio: { label: 'สตูดิโอ สว่างใส', sub: 'แต่งมาก', p: { spots: 0.8, skin: 0.3, faceLight: 0.35, shirt: 0.65, hair: 0.65, texture: 1, autoLight: 1, bright: 0.1, warm: 0.05, even: 0, contrast: 0.1, sat: 0.1 } },
+  none: { label: 'ไม่แต่ง', sub: 'แค่ตัดพื้นหลัง', p: { spots: 0, skin: 0, faceLight: 0, shirt: 0, hair: 0, texture: 0, autoLight: 0, bright: 0, warm: 0, even: 0, contrast: 0, sat: 0 } },
 };
 
 const BGS = [
@@ -48,7 +48,7 @@ const FRAME = [
   ['dy', 'เลื่อนขึ้น-ลง', '', -0.2, 0.2],
   ['dx', 'เลื่อนซ้าย-ขวา', '', -0.2, 0.2],
 ];
-const RETOUCH_KEYS = RETOUCH.map((r) => r[0]);
+const RETOUCH_KEYS = [...RETOUCH.map((r) => r[0]), 'texture'];
 
 // ---------- สถานะ ----------
 const S = {
@@ -104,11 +104,20 @@ function setLoad(msg, frac) { $('loadMsg').textContent = msg; if (frac != null) 
 function show(id) { for (const s of ['start', 'loading', 'editor']) $(s).classList.toggle('hidden', s !== id); $('btnNew').classList.toggle('hidden', id !== 'editor'); }
 
 // ---------- เปิดรูป ----------
-let cur = null, lastSaved = '', openTok = 0;
+let cur = null, lastSaved = '', openTok = 0, pendingFront = null;
+// รูปจากกล้องหน้า: iPhone บันทึกชื่อเลนส์ว่า "front camera" ไว้ในข้อมูลรูป
+async function isFrontCamera(file) {
+  try {
+    const buf = new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer());
+    let txt = ''; for (let i = 0; i < buf.length; i++) { const c = buf[i]; txt += c >= 32 && c < 127 ? String.fromCharCode(c) : ' '; }
+    return /front camera|FrontCamera|front TrueDepth/i.test(txt);
+  } catch (e) { return false; }
+}
 async function openFile(file) {
   $('err').classList.add('hidden');
   show('loading'); setLoad('กำลังเปิดรูป...', 0.02);
   try {
+    pendingFront = await isFrontCamera(file);
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url; await img.decode();
     URL.revokeObjectURL(url);
@@ -179,6 +188,14 @@ function applyState(st) {
 function restoreState() {
   const st = cur && META[cur] && META[cur].st;
   if (st) applyState(st);
+  else if (pendingFront !== null) {
+    // รูปใหม่: ถ้าถ่ายจากกล้องหน้า กลับด้านให้อัตโนมัติ (จำค่าที่ผู้ใช้เลือกล่าสุด)
+    S.flip = pendingFront && localStorage.getItem('jp.frontFlip') !== '0';
+    if (cur && META[cur]) META[cur].front = pendingFront;
+    syncUI();
+  }
+  if (S.texture === undefined && S.p.texture === undefined) S.p.texture = 1;
+  pendingFront = null;
   lastSaved = JSON.stringify(snapshot());
 }
 let saveT = 0;
@@ -393,6 +410,7 @@ function syncUI() {
   document.querySelectorAll('#styles .chip').forEach((b) => b.classList.toggle('on', b.dataset.k === S.style));
   document.querySelectorAll('#bgs .sw').forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === S.bg.toLowerCase()));
   document.querySelectorAll('input[type=range]').forEach((r) => r._sync && r._sync());
+  $('texture').checked = !!S.p.texture;
   $('grad').checked = S.grad; $('straight').checked = S.straight; $('guides').checked = S.guides;
   $('customBox').classList.toggle('hidden', S.type !== 'custom');
   $('typeNote').textContent = TYPES[S.type].note || '';
@@ -542,11 +560,16 @@ $('modal').onclick = (e) => { if (e.target === $('modal')) $('modal').classList.
 $('btnPick').onclick = () => $('file').click();
 $('btnNew').onclick = () => { $('file').value = ''; $('file').click(); };
 $('file').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) openFile(f); };
-$('btnFlip').onclick = () => { S.flip = !S.flip; syncUI(); drawPreview(); };
+$('btnFlip').onclick = () => {
+  S.flip = !S.flip;
+  if (cur && META[cur] && META[cur].front) localStorage.setItem('jp.frontFlip', S.flip ? '1' : '0');
+  syncUI(); drawPreview();
+};
 const before = (v) => () => { showBefore = v; drawPreview(); };
 $('btnBefore').addEventListener('pointerdown', before(true));
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('btnBefore').addEventListener(ev, before(false));
 $('btnBefore').addEventListener('contextmenu', (e) => e.preventDefault());
+$('texture').onchange = (e) => { S.p.texture = e.target.checked ? 1 : 0; requestRender(); };
 $('grad').onchange = (e) => { S.grad = e.target.checked; drawPreview(); };
 $('straight').onchange = (e) => { S.straight = e.target.checked; drawPreview(); };
 $('guides').onchange = (e) => { S.guides = e.target.checked; drawPreview(); };

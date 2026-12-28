@@ -20,14 +20,23 @@ export function prepare(rgba, seg, lm, w, h) {
 // ขั้นที่ 2: รีทัช (ทำใหม่เมื่อปล่อยสไลเดอร์รีทัช) → ได้ตัวคนพร้อม alpha แบบ float
 export function retouch(st, p) {
   const { w, h, geo, seg, masks, scale } = st;
-  const key = [p.hair, p.shirt, p.spots, p.skin].join('|');
+  const key = [p.hair, p.shirt, p.spots, p.skin, p.texture].join('|');
   if (st._rkey === key) return st._r;
   const alpha = P.chokeEdge(P.tameHair(st.alpha0, seg[1], w, h, geo, p.hair), w, h, scale);
   let RGB = st.RGB;
   RGB = P.ironShirt(RGB, seg[4], w, h, geo, p.shirt);
-  RGB = P.healSpots(RGB, masks, w, h, geo, p.spots).RGB;
+  const healed = P.healSpots(RGB, masks, w, h, geo, p.spots);
+  RGB = healed.RGB;
   RGB = P.smoothSkin(RGB, masks, w, h, geo, p.skin);
   RGB = P.smoothHair(RGB, seg[1], w, h, geo, p.hair);
+  if (p.texture) {
+    if (!st._tz) { // โซนที่รีทัชแตะ: ผิว เสื้อผ้า ผม
+      const z = new Float32Array(st.n);
+      for (let i = 0; i < st.n; i++) z[i] = Math.min(1, Math.max(masks.skin[i], seg[4][i], seg[1][i]));
+      st._tz = P.gauss(z, w, h, geo.faceW * 0.01);
+    }
+    RGB = P.restoreTexture(RGB, st.RGB, st._tz, healed.spots, w, h, geo, p.texture);
+  }
   RGB = P.decontaminate(...RGB, alpha, w, h, scale);
   const top = P.headTop(alpha, w, h, geo);
   st._rkey = key; st._r = { alpha, RGB, top };
