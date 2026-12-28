@@ -67,6 +67,11 @@ input[type=month],input[type=date]{text-align:center}
 .staff>.hd::after{content:"";width:8px;height:8px;border-right:2px solid #c4c4c7;border-bottom:2px solid #c4c4c7;transform:rotate(-45deg);flex:none;margin-left:2px;transition:transform .2s}
 .staff.open>.hd::after{transform:rotate(45deg)}
 .staff>.hd .nm{flex:1;min-width:0}
+.av{border-radius:50%;object-fit:cover;object-position:50% 20%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#8e8e93;overflow:hidden}
+.av.e{background:linear-gradient(135deg,#4a8ad6,#2f6fb5)}.av.f{background:linear-gradient(135deg,#33b88c,#17946c)}.av.w{background:linear-gradient(135deg,#e5964a,#cf7a26)}
+.ph34{width:120px;height:160px;border-radius:14px;object-fit:cover;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;text-align:center;flex:none;overflow:hidden}
+.ph34 img{width:100%;height:100%;object-fit:cover}
+.slipph{width:78px;height:104px;border-radius:10px;object-fit:cover;flex:none}
 .staff>.hd .nm b{font-weight:600}
 .staff>.hd .tot{font-weight:700;font-size:17px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .staff .bd{border-top:.5px solid var(--sep);padding:12px 16px 16px;display:none}
@@ -333,6 +338,33 @@ function saveLocal() { lsSet('s3p.rules', DB.rules); lsSet('s3p.staff', DB.staff
 function touch(kind, obj) { obj.updatedAt = now(); saveLocal(); Sync.mark(kind, obj.id); }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 
+/* ================= รูปถ่ายพนักงาน (เก็บใน IndexedDB, ซิงก์แยกคอลเลกชัน) ================= */
+const Photo = (() => {
+  const M = {}; let db = null;
+  const open = () => new Promise(res => { try { const r = indexedDB.open('s3p', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+  let ready = false;
+  async function load() { db = await open(); if (!db) { ready = true; return; } await new Promise(res => { try { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => { for (const x of q.result || []) M[x.id] = x; res(); }; q.onerror = () => res(); } catch { res(); } }); ready = true; }
+  function put(x) { M[x.id] = x; try { db && db.transaction('photos', 'readwrite').objectStore('photos').put(x); } catch {} }
+  function del(id) { delete M[id]; try { db && db.transaction('photos', 'readwrite').objectStore('photos').delete(id); } catch {} }
+  const get = id => (M[id] && typeof M[id].photo === 'string' && M[id].photo.startsWith('data:image/')) ? M[id] : null;
+  return { load, put, del, get, raw: id => M[id], all: () => Object.values(M), get ready() { return ready; } };
+})();
+const sigOf = s => s ? s.length + ':' + s.slice(-48) : '';
+function initials(name) { const w = String(name || '?').replace(/^(ตัวอย่าง|นาย|นางสาว|นาง|น\.ส\.)\s*/, '').trim(); const c = w.charAt(0); return /[เแโใไ]/.test(c) ? w.slice(0, 2) : (c || '?'); }
+function avatar(st, size) {
+  const p = Photo.get(st.id);
+  return p ? `<img class="av" src="${p.photo}" alt="" style="width:${size}px;height:${size}px">` : `<span class="av ${ROLE_CLASS[st.role] || ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px">${esc(initials(st.name))}</span>`;
+}
+async function makePhoto(file) { // ครอปแนวตั้ง 3:4 (ครึ่งตัว) ย่อเหลือ 360x480 และบีบให้ไม่เกิน ~150 KB
+  const url = URL.createObjectURL(file); const img = new Image(); img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error('เปิดรูปนี้ไม่ได้'); }
+  const iw = img.naturalWidth, ih = img.naturalHeight, tr = 3 / 4; let sx = 0, sy = 0, sw = iw, sh = ih;
+  if (iw / ih > tr) { sw = ih * tr; sx = (iw - sw) / 2; } else { sh = iw / tr; sy = (ih - sh) * 0.2; }
+  let w = 360, h = 480, q = 0.78, out = ''; const c = document.createElement('canvas');
+  for (let i = 0; i < 10; i++) { c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, sx, sy, sw, sh, 0, 0, w, h); out = c.toDataURL('image/jpeg', q); if (out.length <= 150000) break; if (q > 0.5) q -= 0.08; else { w = Math.round(w * .8); h = Math.round(h * .8); } }
+  URL.revokeObjectURL(url); return out;
+}
+
 /* ================= calculation ================= */
 function roleOf(st) { return DB.rules.roles[st.role] || DB.rules.roles.worker; }
 function gradeOf(st) { const r = roleOf(st); return r.grades.find(g => g.id === st.grade) || r.grades[0]; }
@@ -438,7 +470,7 @@ function renderEval() {
     const ev = evalFor(st, UI.month); const c = calc(st, ev); total += c.total; if (ev && ev.updatedAt) done++;
     const g = gradeOf(st); const open = UI.open.has(st.id);
     html += `<div class="staff ${open ? 'open' : ''}">
-      <div class="hd" data-tog="${st.id}"><div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.demo ? '<span class="tag">ตัวอย่าง</span>' : ''}
+      <div class="hd" data-tog="${st.id}">${avatar(st, 44)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.demo ? '<span class="tag">ตัวอย่าง</span>' : ''}
         <div class="mut">${esc(g.name)} · ${ev && ev.updatedAt ? 'ผลงาน ' + Math.round(c.kpiPct) + '%' + (c.gate ? ' · ⛔ งดโบนัส' : '') : 'ยังไม่ประเมิน'}${pipFlag(st, UI.month) ? ' · <b style="color:var(--bad)">⚠ เข้าแผนพัฒนา (PIP)</b>' : ''}</div>${staffBar(c)}</div>
         <div class="tot">${fmt(c.total)} ฿</div></div>
       <div class="bd">${open ? evalBody(st, ev, c) : ''}</div></div>`;
@@ -502,7 +534,7 @@ function slip(st) {
   const rows = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)}</td></tr>`; }).join('');
   const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
   openDlg('ใบแจ้งค่าตอบแทน', `<div class="slip"><div class="top"><b>${esc(DB.rules.company || 'ระบบค่าตอบแทน 3P')}</b><br>ใบแจ้งค่าตอบแทน ประจำเดือน ${monthName(UI.month)}</div><div class="body">
-  <table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table>
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="grow"><table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table></div>${Photo.get(st.id) ? `<img class="slipph" src="${Photo.get(st.id).photo}" alt="">` : ''}</div>
   <h3>รายได้</h3><table><tr><td>P1 ${c.daily ? 'ค่าแรง ' + fmt(c.base) + ' × ' + c.days + ' วัน' : 'เงินเดือนฐาน'}</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าความสามารถ (${sk.length} ทักษะ)</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน ${Math.round(c.kpiPct)}% ของ ${fmt(c.bonus)}</td><td class="n">${fmt(c.p3)}</td></tr>${c.pos ? `<tr><td>ค่าตำแหน่ง/คุมไซต์ (รวมใน P1)</td><td class="n">${fmt(c.pos)}</td></tr>` : ''}${c.ot ? `<tr><td>OT ${c.otMode === 'fixed' ? 'เหมาจ่าย' : '(' + c.otHrs.wd + '/' + c.otHrs.hol + '/' + c.otHrs.holot + ' ชม.)'}</td><td class="n">${fmt(c.ot)}</td></tr>` : ''}<tr><th>รวมรายได้ก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
   <h3>ผลการประเมิน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${rows}</table>${c.gate ? '<p class="err">งดโบนัสผลงานเดือนนี้ เพราะเหตุด้านความปลอดภัย</p>' : ''}${ev && ev.note ? `<p class="mut">หมายเหตุ: ${esc(ev.note)}</p>` : ''}
   <div class="row" style="margin-top:22px;justify-content:space-between"><div class="mut" style="text-align:center;flex:1">.............................<br>ผู้ประเมิน</div><div class="mut" style="text-align:center;flex:1">.............................<br>พนักงาน</div></div></div></div>
@@ -517,7 +549,7 @@ function renderStaff() {
   for (const st of all) {
     const r = roleOf(st), g = gradeOf(st), c = calc(st, null), rd = readiness(st);
     const own = r.skills.filter(s => st.skills && st.skills[s.id]).length;
-    html += `<div class="staff"><div class="hd" data-ed="${st.id}"><div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}
+    html += `<div class="staff"><div class="hd" data-ed="${st.id}">${avatar(st, 48)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}
      ${rd.next && !rd.missing.length ? `<span class="tag okk">ทักษะพร้อม ${esc(rd.next.id)}</span>` : ''}
      <div class="mut">${esc(r.name)} · ${esc(g.name)}${st.site ? ' · ' + esc(st.site) : ''} · ทักษะ ${own}/${r.skills.length}</div></div><div class="mut" style="text-align:right">${fmt(c.p1 + c.p2)} ฿<br>+โบนัสเป้า ${fmt(c.bonus)}</div></div></div>`;
   }
@@ -528,12 +560,16 @@ function renderStaff() {
 }
 function editStaff(st) {
   const isNew = !st; const d = st ? clone(st) : { id: uid(), name: '', code: '', site: '', start: '', role: 'worker', grade: 'W1', skills: {}, active: true };
+  let ph; // undefined = ไม่เปลี่ยน, '' = ลบรูป, data URL = รูปใหม่
   const draw = () => {
     const r = DB.rules.roles[d.role];
     if (!r.grades.find(g => g.id === d.grade)) d.grade = r.grades[0].id;
     const g = r.grades.find(x => x.id === d.grade);
     const rdy = readiness(d);
-    $('dlgB').innerHTML = `<div class="row"><label class="grow">ชื่อ-นามสกุล<input id="fNm" style="width:100%" value="${esc(d.name)}" maxlength="80"></label><label style="width:120px">รหัส<input id="fCode" style="width:100%" value="${esc(d.code || '')}" maxlength="20"></label></div>
+    const cur = ph !== undefined ? ph : (Photo.get(d.id) || {}).photo || '';
+    $('dlgB').innerHTML = `<div class="row" style="align-items:flex-end;flex-wrap:nowrap;margin-bottom:10px"><div class="ph34">${cur ? `<img src="${cur}" alt="">` : 'รูปครึ่งตัว<br>3:4'}</div>
+      <div class="grow" style="display:flex;flex-direction:column;gap:8px"><label class="btn" style="text-align:center">${cur ? 'เปลี่ยนรูป' : 'ถ่าย / เลือกรูป'}<input type="file" accept="image/*" id="fPhoto" hidden></label>${cur ? '<button class="btn danger" id="fPhDel">ลบรูป</button>' : ''}<span class="mut">ถ่ายครึ่งตัว หน้าตรง ระบบครอปแนวตั้งและย่อรูปให้เอง</span></div></div>
+    <div class="row"><label class="grow">ชื่อ-นามสกุล<input id="fNm" style="width:100%" value="${esc(d.name)}" maxlength="80"></label><label style="width:120px">รหัส<input id="fCode" style="width:100%" value="${esc(d.code || '')}" maxlength="20"></label></div>
     <div class="row" style="margin-top:6px"><label class="grow">โครงการ / ไซต์<input id="fSite" style="width:100%" value="${esc(d.site || '')}" maxlength="60"></label><label style="width:170px">วันเริ่มงาน<input id="fStart" type="date" style="width:100%" value="${esc(d.start || '')}"></label></div>
     <h3>สายงาน</h3><div class="lv lvh">${ROLE_KEYS.map(k => `<label><input type="radio" name="fRole" value="${k}" ${d.role === k ? 'checked' : ''}>${esc(DB.rules.roles[k].name)}</label>`).join('')}</div>
     <h3>ระดับขั้น (P1)</h3><div class="lv">${r.grades.map(x => `<label><input type="radio" name="fGr" value="${esc(x.id)}" ${d.grade === x.id ? 'checked' : ''}><span class="grow"><b>${esc(x.id)} ${esc(x.name)}</b> · ${fmt(x.base)}${r.pay === 'daily' ? '/วัน' : ''}<small>${esc(x.scope || '')}</small></span></label>`).join('')}</div>
@@ -545,13 +581,17 @@ function editStaff(st) {
     <label class="row" style="margin-top:10px"><input type="checkbox" id="fAct" ${d.active !== false ? 'checked' : ''}> ยังทำงานอยู่ (เอาออกจะไม่ขึ้นในหน้าประเมิน)</label>
     <div class="row" style="margin-top:14px"><button class="btn pri grow" id="fSave">บันทึก</button>${isNew ? '' : '<button class="btn danger" id="fDel">ลบ</button>'}</div>`;
     const bindTxt = (id, k) => $(id).oninput = e => d[k] = e.target.value;
+    $('fPhoto').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { toast('กำลังย่อรูป…'); ph = await makePhoto(f); draw(); } catch (err) { toast(err.message || 'ใช้รูปนี้ไม่ได้'); } };
+    if ($('fPhDel')) $('fPhDel').onclick = () => { ph = ''; draw(); };
     bindTxt('fNm', 'name'); bindTxt('fCode', 'code'); bindTxt('fSite', 'site'); $('fStart').onchange = e => d.start = e.target.value;
     document.querySelectorAll('[name=fRole]').forEach(x => x.onchange = () => { d.role = x.value; d.skills = {}; draw(); });
     document.querySelectorAll('[name=fGr]').forEach(x => x.onchange = () => { d.grade = x.value; draw(); });
     document.querySelectorAll('[data-sk]').forEach(x => x.onchange = () => { if (x.checked) d.skills[x.dataset.sk] = true; else delete d.skills[x.dataset.sk]; draw(); });
     $('fAct').onchange = e => d.active = e.target.checked;
     $('fBase').onchange = e => { const v = +e.target.value; if (v > 0) d.base = v; else delete d.base; draw(); };
-    $('fSave').onclick = () => { d.name = (d.name || '').trim(); if (!d.name) { toast('ใส่ชื่อก่อน'); return; } delete d.demo; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); toast('บันทึกแล้ว'); };
+    $('fSave').onclick = () => { d.name = (d.name || '').trim(); if (!d.name) { toast('ใส่ชื่อก่อน'); return; } delete d.demo;
+      if (ph !== undefined) { const sig = sigOf(ph); Photo.put({ id: d.id, photo: ph, sig, updatedAt: now() }); d.photoSig = sig; Sync.markPhoto(d.id); }
+      DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); toast('บันทึกแล้ว'); };
     if ($('fDel')) $('fDel').onclick = () => { if (!confirm('ลบ ' + d.name + '?')) return; d.deleted = true; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); };
   };
   openDlg(isNew ? 'เพิ่มพนักงาน' : 'แก้ไข ' + st.name, ''); draw();
@@ -819,6 +859,16 @@ const Sync = (() => {
   const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
   const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej({ code: 'load', message: src }); document.head.appendChild(e); });
   const col = () => S.fs.collection('users').doc(S.user.uid).collection(COL);
+  const pcol = () => S.fs.collection('users').doc(S.user.uid).collection(COL + 'Photos'); // รูปแยกคอลเลกชัน ไม่ให้ทุกครั้งที่เปิดแอปต้องโหลดรูปทั้งหมด
+  S.pdirty = new Set(lsGet('s3p.pdirty', [])); S.pulling = new Set();
+  function markPhoto(id) { S.pdirty.add(id); lsSet('s3p.pdirty', [...S.pdirty]); ui(); kick(); }
+  async function pullPhoto(id) {
+    if (S.pulling.has(id) || !S.user) return; S.pulling.add(id);
+    try { const snap = await TO(pcol().doc(id).get()); const x = snap.exists ? snap.data() : null; const st = DB.staff[id];
+      if (x && st && x.sig === st.photoSig) { Photo.put({ id, photo: x.photo || '', sig: x.sig || '', updatedAt: x.updatedAt || now() }); render(); } }
+    catch (e) { fail(e); } finally { S.pulling.delete(id); }
+  }
+  function syncPhotos() { if (!Photo.ready || !S.user) return; for (const st of Object.values(DB.staff)) { if (st.deleted) continue; const p = Photo.raw(st.id); if (st.photoSig && (!p || p.sig !== st.photoSig) && !S.pdirty.has(st.id)) pullPhoto(st.id); else if (!st.photoSig && p && p.photo && !S.pdirty.has(st.id)) { Photo.del(st.id); render(); } } }
   const key = (kind, id) => kind === 'r' ? 'rules' : kind + '_' + id;
   const objOf = k => k === 'rules' ? DB.rules : k.startsWith('s_') ? DB.staff[k.slice(2)] : DB.evals[k.slice(2)];
 
@@ -858,13 +908,21 @@ const Sync = (() => {
     }
     lsSet('s3p.dirty', [...S.dirty]);
     if (changed) { saveLocal(); render(); }
-    if (S.dirty.size) kick(800);
+    syncPhotos();
+    if (S.dirty.size || S.pdirty.size) kick(800);
   }
   function mark(kind, id) { S.dirty.add(key(kind, id)); lsSet('s3p.dirty', [...S.dirty]); ui(); kick(); }
   function kick(ms = 2000) { clearTimeout(S.timer); S.timer = setTimeout(flush, ms); }
   async function flush() {
     if (!S.user || !S.fs) return [];
     const bad = [];
+    for (const id of [...S.pdirty]) { // ส่งรูปก่อน แล้วค่อยส่งข้อมูลพนักงาน (photoSig = รูปขึ้น cloud แล้ว)
+      const p = Photo.raw(id) || { photo: '', sig: '' };
+      S.busy++; S.state = 'sending'; ui();
+      try { await TO(pcol().doc(id).set({ id, photo: p.photo || '', sig: p.sig || '', updatedAt: p.updatedAt || now() })); S.pdirty.delete(id); S.busy--; }
+      catch (e) { S.busy--; bad.push('รูป ' + ((DB.staff[id] || {}).name || id) + ': [' + (e.code || 'error') + '] ' + (e.message || e)); fail(e); }
+    }
+    lsSet('s3p.pdirty', [...S.pdirty]);
     for (const k of [...S.dirty]) {
       const o = objOf(k); if (!o) { S.dirty.delete(k); continue; }
       S.busy++; S.state = 'sending'; ui();
@@ -887,6 +945,7 @@ const Sync = (() => {
     S.dirty.add('rules');
     for (const s of Object.values(DB.staff)) if (!s.demo) S.dirty.add('s_' + s.id);
     for (const e of Object.values(DB.evals)) if (e.updatedAt > 1) S.dirty.add('e_' + e.id);
+    for (const x of Photo.all()) if (x.photo && DB.staff[x.id] && !DB.staff[x.id].demo) S.pdirty.add(x.id);
     if (!DB.rules.updatedAt) DB.rules.updatedAt = now();
     S.state = 'ok'; S.err = ''; const bad = await flush();
     return bad;
@@ -907,7 +966,7 @@ const Sync = (() => {
     const n = { s: Object.values(DB.staff).filter(s => !s.deleted).length, e: Object.values(DB.evals).filter(e => e.updatedAt > 1).length };
     openDlg('ซิงก์ข้อมูล', `
       <p>${S.user ? `บัญชี: <b>${esc(S.user.email)}</b>` : 'ยังไม่ได้ล็อกอิน ข้อมูลอยู่ในเครื่องนี้อย่างเดียว'}</p>
-      <p class="mut">ติดต่อ cloud ล่าสุด: ${lastTxt}<br>ในเครื่องนี้: พนักงาน ${n.s} คน · ผลประเมิน ${n.e} รายการ · ค้างส่ง ${S.dirty.size}<br>Firebase project: ${esc(c.projectId)}</p>
+      <p class="mut">ติดต่อ cloud ล่าสุด: ${lastTxt}<br>ในเครื่องนี้: พนักงาน ${n.s} คน · รูป ${Photo.all().filter(x => x.photo).length} รูป · ผลประเมิน ${n.e} รายการ · ค้างส่ง ${S.dirty.size}<br>Firebase project: ${esc(c.projectId)}</p>
       <p>${S.state === 'ok' ? '🟢 Working' : S.state === 'sick' ? '🔴 Sick' : S.state === 'sending' ? '🟡 กำลังส่ง' : '⚪ ' + (S.state === 'signedout' ? 'รอล็อกอิน' : 'ยังไม่เริ่ม')}</p>
       ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
       <div class="row" style="margin-top:12px">${S.user ? `<button class="btn pri" id="sAll">ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button><button class="btn" id="sList">ดูรายการที่สำรองบน cloud</button><button class="btn" id="sOut">ออกจากระบบ</button>` : `<button class="btn pri" id="sIn">ล็อกอินด้วย Google</button>`}</div>
@@ -935,12 +994,12 @@ const Sync = (() => {
       if ($('sMiss')) $('sMiss').onclick = async () => { rows.filter(x => x.st === 'ยังไม่ขึ้น' || x.st === 'มีแก้ใหม่ในเครื่อง').forEach(x => S.dirty.add(x.k)); const b = await flush(); if (!b.length) showList(); };
     } catch (e) { $('sOutBox').innerHTML = `<div class="err">${esc((HINT[e.code] || 'อ่านไม่ได้') + '\n[' + (e.code || 'error') + '] ' + (e.message || e))}</div>`; }
   }
-  return { init, mark, dialog, ui, get user() { return S.user; } };
+  return { init, mark, markPhoto, syncPhotos, dialog, ui, get user() { return S.user; } };
 })();
 
 
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
-render(); Sync.ui();
+render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
