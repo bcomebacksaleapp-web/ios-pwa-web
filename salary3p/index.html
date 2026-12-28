@@ -13,81 +13,102 @@
 <meta name="apple-mobile-web-app-title" content="เงินเดือน 3P">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--ink:#14202e;--mut:#5c6b7a;--line:#dde3ea;--pri:#0f2a4a;--acc:#e8a317;--p1:#2f6fb5;--p2:#1f9d74;--p3:#d9822b;--bad:#c0392b;--ok:#1f9d55}
+:root{--bg:#eef1f5;--card:#fff;--ink:#16212e;--mut:#5f6d7c;--line:#dfe4ea;--pri:#0f2a4a;--pri2:#1c4472;--acc:#c8962e;--p1:#2f6fb5;--p2:#17946c;--p3:#cf7a26;--bad:#b83227;--ok:#1d8a4f;--warn:#9a6a00}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(70px + env(safe-area-inset-bottom)) env(safe-area-inset-left);line-height:1.45}
-header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-top:calc(-1*env(safe-area-inset-top));padding-top:calc(10px + env(safe-area-inset-top))}
-header h1{font-size:18px;margin:0;flex:1}
+body{margin:0;font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(70px + env(safe-area-inset-bottom)) env(safe-area-inset-left);line-height:1.5;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,var(--pri),var(--pri2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-top:calc(-1*env(safe-area-inset-top));padding-top:calc(10px + env(safe-area-inset-top));box-shadow:0 2px 6px #0002}
+header .logo{width:34px;height:34px;border-radius:8px;background:var(--acc);color:var(--pri);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.25}
 header h1 small{font-weight:400;opacity:.75;font-size:12px;display:block}
 .chip{border:0;border-radius:999px;padding:7px 12px;font-size:13px;background:#ffffff22;color:#fff;touch-action:manipulation;min-height:36px}
-.chip.ok{background:#1f9d5566}.chip.sick{background:#c0392bcc}.chip.sending{background:#e8a31788}
-main{max-width:900px;margin:0 auto;padding:12px}
+.chip.ok{background:#1d8a4f88}.chip.sick{background:#b83227dd}.chip.sending{background:#c8962e99}
+main{max-width:960px;margin:0 auto;padding:12px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--mut);min-height:56px;touch-action:manipulation}
 nav button b{display:block;font-size:19px;line-height:1.2}
-nav button.on{color:var(--pri);font-weight:700}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
-.card h2{font-size:16px;margin:0 0 8px}.card h3{font-size:14px;margin:12px 0 6px;color:var(--mut)}
+nav button.on{color:var(--pri);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.card h2{font-size:16px;margin:0 0 8px}.card h3{font-size:13px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.02em}
+.sec{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.04em;margin:18px 2px 8px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 input,select,textarea{font-size:16px;font-family:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-height:40px;max-width:100%}
-input[type=checkbox]{min-height:auto;width:20px;height:20px}
+input[type=checkbox],input[type=radio]{min-height:auto;width:20px;height:20px;flex:none}
 .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;font-size:15px;min-height:44px;touch-action:manipulation;color:var(--ink);cursor:pointer}
 .btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
 .btn.danger{color:var(--bad);border-color:#e9b8b2}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
 .mut{color:var(--mut);font-size:13px}
-.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;background:#eef2f7;color:var(--mut);margin-left:4px}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;background:#eef2f7;color:var(--mut);margin-left:4px;font-weight:600}
 .tag.e{background:#e3eefb;color:#1d5a9e}.tag.f{background:#e2f5ee;color:#167257}.tag.w{background:#fbefe0;color:#a85d17}
+.tag.req{background:#fff2d6;color:var(--warn)}.tag.okk{background:#ddf3e6;color:var(--ok)}
 .staff{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden}
-.staff>.hd{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+.staff>.hd{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
 .staff>.hd .nm{flex:1;min-width:0}
-.staff>.hd .tot{font-weight:700;font-size:17px;white-space:nowrap}
+.staff>.hd .tot{font-weight:700;font-size:17px;white-space:nowrap;text-align:right}
 .staff .bd{border-top:1px solid var(--line);padding:10px 14px 14px;display:none}
 .staff.open .bd{display:block}
-.bar{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#eef2f7;margin-top:5px}
+.bar{display:flex;height:7px;border-radius:5px;overflow:hidden;background:#eef2f7;margin-top:6px}
 .bar i{display:block}
-.kpi{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.kpi{padding:9px 0;border-bottom:1px dashed var(--line)}
 .kpi:last-child{border-bottom:0}
-.kpi .k{flex:1;min-width:0;font-size:14px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:6px 9px;font-size:13px;min-height:38px;min-width:44px;touch-action:manipulation;color:var(--mut)}
+.kpi .k{font-size:14px;font-weight:600}
+.kpi .c{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:nowrap;max-width:100%}
+.seg button{border:0;background:#fff;padding:6px 8px;font-size:13px;min-height:38px;min-width:44px;touch-action:manipulation;color:var(--mut)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on0{background:#fbe3e0;color:var(--bad);font-weight:700}
-.seg button.on50{background:#fdf0d6;color:#a06a00;font-weight:700}
+.seg button.on50{background:#fdf0d6;color:var(--warn);font-weight:700}
 .seg button.on100{background:#dcf3e6;color:var(--ok);font-weight:700}
+.seg button.on120{background:#d6e8fb;color:#1d5a9e;font-weight:700}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center}
-.sum div{background:#f6f8fb;border-radius:9px;padding:7px 4px}
+.sum div{background:#f5f7fa;border-radius:9px;padding:7px 4px}
 .sum b{display:block;font-size:15px}.sum span{font-size:11px;color:var(--mut)}
 .sum .p1 b{color:var(--p1)}.sum .p2 b{color:var(--p2)}.sum .p3 b{color:var(--p3)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
-th{font-size:12px;color:var(--mut);font-weight:600}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#f7f9fb}
 td.n,th.n{text-align:right;white-space:nowrap}
+td.c,th.c{text-align:center;white-space:nowrap}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.edit td input{width:100%;min-width:60px}
-.edit td input.num{width:96px;text-align:right}
+.mx td.c{min-width:64px}
+.mx .req{color:var(--warn);font-weight:700}
+.mx .na{color:#b7c0ca}
+.edit input.num{width:84px;text-align:right}
+.edit td input{width:100%;min-width:56px}
 .note{background:#fff8e6;border:1px solid #f1dca6;border-radius:10px;padding:9px 12px;font-size:13px;margin:8px 0}
 .err{white-space:pre-wrap;background:#fdecea;border:1px solid #f3c1bb;border-radius:10px;padding:9px 12px;font-size:13px;color:#8a2a20}
-dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);max-height:88vh}
+.good{background:#e6f5ec;border:1px solid #b9e2c9;border-radius:10px;padding:9px 12px;font-size:13px;color:#145c35}
+dialog{border:0;border-radius:14px;padding:0;width:min(600px,95vw);max-height:90vh}
 dialog::backdrop{background:#0008}
-dialog .dh{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;align-items:center}
+dialog .dh{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;align-items:center;gap:8px}
 dialog .dh span{flex:1}
-dialog .db{padding:14px 16px;overflow:auto;max-height:70vh}
+dialog .db{padding:14px 16px;overflow:auto;max-height:76vh}
 .big{font-size:26px;font-weight:800}
 .formula{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f3f5f8;border-radius:8px;padding:8px 10px;white-space:pre-wrap}
 .empty{text-align:center;color:var(--mut);padding:24px 8px}
-.lv{display:flex;gap:6px;flex-wrap:wrap}
-.lv label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14px;min-height:40px;background:#fff}
-.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202eee;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.lv{display:flex;flex-direction:column;gap:6px}
+.lv label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:14px;min-height:42px;background:#fff}
+.lv label .grow small{display:block;color:var(--mut);font-size:12px}
+.lvh{flex-direction:row;flex-wrap:wrap}
+.grade{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fbfcfd}
+.grade h4{margin:0 0 4px;font-size:15px}
+.grade ul{margin:4px 0 0;padding-left:20px;font-size:14px}
+.slip{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.slip .top{background:var(--pri);color:#fff;padding:12px 14px}
+.slip .top b{font-size:16px}
+.slip .body{padding:12px 14px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16212eee;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
-@media (max-width:420px){.sum{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:6px 6px;font-size:12px}}
+@media print{header,nav,.noprint{display:none!important}body{padding:0;background:#fff}dialog{position:static;width:100%;max-height:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>เงินเดือน 3P<small>ฐาน + ทักษะ + ผลงาน · Engineer Foreman Worker</small></h1>
+  <div class="logo">3P</div>
+  <h1><span id="coName">ระบบค่าตอบแทน 3P</span><small>Position · Person · Performance</small></h1>
   <button class="chip" id="syncChip">ซิงก์: …</button>
 </header>
 <main id="view"></main>
@@ -95,10 +116,11 @@ dialog .db{padding:14px 16px;overflow:auto;max-height:70vh}
   <button data-t="eval" class="on"><b>📝</b>ประเมิน</button>
   <button data-t="staff"><b>👷</b>พนักงาน</button>
   <button data-t="sum"><b>📊</b>สรุป</button>
-  <button data-t="rules"><b>⚙️</b>เกณฑ์</button>
-  <button data-t="guide"><b>📘</b>หลักการ</button>
+  <button data-t="grade"><b>🏗️</b>โครงสร้าง</button>
+  <button data-t="test"><b>🎯</b>ทดสอบ</button>
+  <button data-t="guide"><b>⚖️</b>เทียบระบบ</button>
 </nav>
-<dialog id="dlg"><div class="dh"><span id="dlgT"></span><button class="btn sm" id="dlgX">ปิด</button></div><div class="db" id="dlgB"></div></dialog>
+<dialog id="dlg"><div class="dh"><span id="dlgT"></span><button class="btn sm noprint" id="dlgP" hidden>พิมพ์</button><button class="btn sm noprint" id="dlgX">ปิด</button></div><div class="db" id="dlgB"></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -116,72 +138,113 @@ let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.clas
 const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const monthName = m => { const [y, mm] = m.split('-').map(Number); return TH_M[mm - 1] + ' ' + (y + 543); };
+const SCORE = [ { v: 0, t: 'ต่ำกว่าเกณฑ์' }, { v: 50, t: 'บางส่วน' }, { v: 100, t: 'ตามเป้า' }, { v: 120, t: 'เกินเป้า' } ];
+const scoreName = v => (SCORE.find(x => x.v === v) || { t: '-' }).t;
 
-/* ================= default rules (เกณฑ์เริ่มต้น แก้ได้ในแท็บ เกณฑ์) ================= */
+/* ================= โครงสร้างเริ่มต้น v2 =================
+   - ทุกระดับขั้นมี: เงินเดือนฐาน, โบนัสเป้าหมาย, ขอบเขตงาน, หน้าที่หลัก, เกณฑ์เลื่อนขั้น
+   - ทักษะ: ค่าตอบแทนต่างกันตามระดับ (amt[ระดับ]) 0 = ไม่จ่ายในระดับนั้น
+     req = ระดับที่ "ต้องมี" ทักษะนี้ (ใช้ตรวจความพร้อมเลื่อนขั้น)
+   - KPI: น้ำหนัก % ต่อข้อ, โบนัสจริง = โบนัสเป้าหมายของระดับ × คะแนนถ่วงน้ำหนัก (สูงสุด 120%) */
 const DEFAULT_RULES = {
-  id: 'rules', updatedAt: 0,
+  id: 'rules', v: 2, updatedAt: 0, company: 'ระบบค่าตอบแทน 3P',
   roles: {
     engineer: {
       name: 'วิศวกร', short: 'E', pay: 'monthly', workDays: 26,
       grades: [
-        { id: 'E1', name: 'วิศวกรสนาม (0-2 ปี)', base: 22000 },
-        { id: 'E2', name: 'วิศวกรโครงการ (2-5 ปี)', base: 26000 },
-        { id: 'E3', name: 'วิศวกรอาวุโส (5-8 ปี)', base: 32000 },
-        { id: 'E4', name: 'Project Engineer / PM (8 ปีขึ้นไป)', base: 40000 }
+        { id: 'E1', minY: 0, name: 'วิศวกรสนาม', yrs: '0-2 ปี', base: 22000, bonus: 6000,
+          scope: 'รับผิดชอบงานในโซนที่ได้รับมอบหมาย ภายใต้การกำกับของวิศวกรอาวุโส',
+          duties: ['ควบคุมงานหน้างานให้ตรงแบบและสเปก', 'ตรวจงานก่อนเท และขอตรวจรับจาก Consultant', 'บันทึกรายงานประจำวัน รูปถ่าย และปริมาณงาน', 'คุมความปลอดภัยของทีมในโซน'],
+          promote: 'ทำงานครบ 2 ปี KPI เฉลี่ย 90% ขึ้นไป 6 เดือนล่าสุด และผ่านทักษะที่ E2 ต้องมีครบ' },
+        { id: 'E2', minY: 2, name: 'วิศวกรโครงการ', yrs: '2-5 ปี', base: 27000, bonus: 8000,
+          scope: 'รับผิดชอบงานทั้งอาคาร หรือทั้งระบบงานหนึ่งในโครงการ',
+          duties: ['ถอดปริมาณงานและประมาณราคางานเพิ่ม-ลด', 'วางแผนงานรายสัปดาห์และติดตามโฟร์แมน', 'ตรวจเบิกงวดงานผู้รับเหมาช่วงเบื้องต้น', 'สอนงานวิศวกรสนาม'],
+          promote: 'ทำงานในระดับ E2 ครบ 3 ปี คุมงานจบอย่างน้อย 1 โครงการ KPI เฉลี่ย 95% และผ่านทักษะที่ E3 ต้องมีครบ' },
+        { id: 'E3', minY: 5, name: 'วิศวกรอาวุโส', yrs: '5-8 ปี', base: 34000, bonus: 11000,
+          scope: 'รับผิดชอบโครงการขนาดกลางทั้งโครงการ หรือหลายอาคารในโครงการใหญ่',
+          duties: ['จัดทำแผนงานหลัก (Master Schedule / S-Curve)', 'ประสาน Owner Consultant และผู้รับเหมาช่วง', 'คุมต้นทุนและงบประมาณโครงการ', 'อนุมัติงานก่อนส่งตรวจรับ และแก้ปัญหาทางเทคนิค'],
+          promote: 'บริหารโครงการจบตามกำหนดและงบอย่างน้อย 2 โครงการ และผ่านทักษะที่ E4 ต้องมีครบ' },
+        { id: 'E4', minY: 8, name: 'Project Engineer / ผู้จัดการโครงการ', yrs: '8 ปีขึ้นไป', base: 42000, bonus: 15000,
+          scope: 'รับผิดชอบผลกำไร เวลา คุณภาพ และความปลอดภัยของโครงการทั้งหมด',
+          duties: ['บริหารทีมวิศวกรและโฟร์แมนทั้งโครงการ', 'เจรจาสัญญา งานเพิ่ม-ลด และงวดเงินกับ Owner', 'รายงานผลกำไรขาดทุนโครงการต่อผู้บริหาร', 'พัฒนาและประเมินทีมงาน'],
+          promote: 'ขั้นสูงสุดของสายงาน ปรับเงินเดือนตามผลงานประจำปี' }
       ],
       skills: [
-        { id: 'es1', name: 'คุมงานก่อสร้างได้เองทั้งโซน', amt: 1000 },
-        { id: 'es2', name: 'ถอดปริมาณงาน (BOQ) และประมาณราคา', amt: 2000 },
-        { id: 'es3', name: 'วางแผนงานก่อสร้าง (Schedule / S-Curve)', amt: 3000 },
-        { id: 'es4', name: 'เขียนแบบ Shop Drawing / As-built (AutoCAD)', amt: 1000 },
-        { id: 'es5', name: 'ประสาน Owner / Consultant / ผู้รับเหมาช่วง', amt: 1500 }
+        { id: 'es1', name: 'ควบคุมงานก่อสร้างและตรวจงานตามแบบ', amt: { E1: 1000, E2: 1500, E3: 2000, E4: 2500 }, req: 'E1' },
+        { id: 'es4', name: 'Shop Drawing / As-built (AutoCAD)', amt: { E1: 1000, E2: 1500, E3: 2000, E4: 2000 }, req: '' },
+        { id: 'es2', name: 'ถอดปริมาณงาน (BOQ) และประมาณราคา', amt: { E1: 2000, E2: 2500, E3: 3500, E4: 4500 }, req: 'E2' },
+        { id: 'es7', name: 'ความปลอดภัย (บัตร จป. หัวหน้างาน / บริหาร)', amt: { E1: 500, E2: 1000, E3: 1500, E4: 2000 }, req: 'E2' },
+        { id: 'es3', name: 'วางแผนงาน Schedule / S-Curve', amt: { E1: 3000, E2: 3500, E3: 4500, E4: 6000 }, req: 'E3' },
+        { id: 'es5', name: 'ประสาน Owner / Consultant / ผู้รับเหมาช่วง', amt: { E1: 1500, E2: 2000, E3: 3000, E4: 4000 }, req: 'E3' },
+        { id: 'es6', name: 'ควบคุมต้นทุนและตรวจเบิกงวดงาน', amt: { E1: 0, E2: 2000, E3: 3000, E4: 4500 }, req: 'E4' },
+        { id: 'es8', name: 'บริหารทีมและสอนงานวิศวกรรุ่นน้อง', amt: { E1: 0, E2: 0, E3: 2000, E4: 3000 }, req: 'E4' }
       ],
       kpis: [
-        { id: 'ek1', name: 'งานเสร็จตามกำหนด (ตามแผนรายเดือน)', amt: 2000 },
-        { id: 'ek2', name: 'ผ่านตรวจรับครั้งแรกอย่างน้อย 98%', amt: 1500 },
-        { id: 'ek3', name: 'คุมค่าใช้จ่ายไม่เกินงบ', amt: 1500 },
-        { id: 'ek4', name: 'ส่งรายงานครบ และทำตามกฎความปลอดภัย', amt: 1000 }
+        { id: 'ek1', name: 'ความก้าวหน้างานตามแผน', w: 35, crit: 'ตามเป้า = ได้ตามแผนรายเดือน · บางส่วน = ช้ากว่าแผนไม่เกิน 5% · เกินเป้า = เร็วกว่าแผนโดยไม่เสียคุณภาพ' },
+        { id: 'ek2', name: 'คุณภาพ: ผ่านตรวจรับครั้งแรก', w: 25, crit: 'ตามเป้า = ผ่านครั้งแรกอย่างน้อย 98% ของรายการ · บางส่วน = 90-97%' },
+        { id: 'ek3', name: 'ต้นทุน: ค่าใช้จ่ายไม่เกินงบ', w: 25, crit: 'ตามเป้า = ไม่เกินงบเดือน · เกินเป้า = ประหยัดได้จริงมีหลักฐาน · บางส่วน = เกินงบไม่เกิน 3% มีเหตุผล' },
+        { id: 'ek4', name: 'รายงานและความปลอดภัย', w: 15, crit: 'ตามเป้า = รายงานประจำวัน/สัปดาห์ครบตรงเวลา และไม่มีอุบัติเหตุถึงหยุดงาน' }
       ]
     },
     foreman: {
       name: 'โฟร์แมน', short: 'F', pay: 'monthly', workDays: 26,
       grades: [
-        { id: 'F1', name: 'โฟร์แมนฝึกหัด / หัวหน้าชุด', base: 15000 },
-        { id: 'F2', name: 'โฟร์แมน', base: 18000 },
-        { id: 'F3', name: 'โฟร์แมนอาวุโส / หัวหน้าโฟร์แมน', base: 23000 }
+        { id: 'F1', minY: 0, name: 'โฟร์แมน / หัวหน้าชุด', yrs: '0-3 ปี', base: 15000, bonus: 3000,
+          scope: 'คุมทีมช่างไม่เกิน 5 คน ในงานระบบเดียว',
+          duties: ['แจกงานรายวันและคุมช่างให้ตรงแบบ', 'เช็กวัสดุและเครื่องมือก่อนเริ่มงาน', 'คุมการสวม PPE ของทีม', 'รายงานความคืบหน้าให้วิศวกรทุกวัน'],
+          promote: 'ทำงานครบ 2 ปี KPI เฉลี่ย 90% และผ่านทักษะที่ F2 ต้องมีครบ' },
+        { id: 'F2', minY: 3, name: 'โฟร์แมน', yrs: '3-6 ปี', base: 18500, bonus: 4500,
+          scope: 'คุมทีมช่าง 6-10 คน หรือหลายชุดงาน',
+          duties: ['วางผังและอ่านแบบเพื่อแตกงานให้ชุดช่าง', 'ตรวจคุณภาพงานก่อนเรียกวิศวกรตรวจ', 'ประสานผู้รับเหมาช่วงหน้างาน', 'สอนงานโฟร์แมนฝึกหัดและช่าง'],
+          promote: 'ทำงานในระดับ F2 ครบ 3 ปี คุมงานจบ 1 อาคาร KPI เฉลี่ย 95% และผ่านทักษะที่ F3 ต้องมีครบ' },
+        { id: 'F3', minY: 6, name: 'โฟร์แมนอาวุโส / หัวหน้าโฟร์แมน', yrs: '6 ปีขึ้นไป', base: 24000, bonus: 6500,
+          scope: 'คุมโฟร์แมนหลายคน และทีมช่างมากกว่า 10 คน',
+          duties: ['วางแผนกำลังคนและวัสดุล่วงหน้ารายสัปดาห์', 'คุมการทำงานหลายระบบให้ไม่ชนกัน', 'ควบคุมของเสียและงานแก้ทั้งโครงการ', 'เป็นผู้แทนหน้างานเมื่อวิศวกรไม่อยู่'],
+          promote: 'ขั้นสูงสุดของสายงาน หรือเปลี่ยนสายเป็นวิศวกร/ผู้ควบคุมงานตามคุณวุฒิ' }
       ],
       skills: [
-        { id: 'fs1', name: 'อ่านแบบโครงสร้าง/สถาปัตย์ และวางผังได้เอง', amt: 1000 },
-        { id: 'fs2', name: 'คุมทีมช่าง 10 คนขึ้นไป', amt: 1000 },
-        { id: 'fs3', name: 'ตรวจคุณภาพงานก่อนส่ง (QC checklist)', amt: 1000 },
-        { id: 'fs4', name: 'วางแผนวัสดุล่วงหน้า / สั่งของทันงาน', amt: 1000 },
-        { id: 'fs5', name: 'บัตร จป. หัวหน้างาน', amt: 500 }
+        { id: 'fs1', name: 'อ่านแบบโครงสร้าง/สถาปัตย์ และวางผังได้เอง', amt: { F1: 800, F2: 1000, F3: 1500 }, req: 'F1' },
+        { id: 'fs2', name: 'บริหารทีมช่างตามขนาดทีมของระดับ', amt: { F1: 500, F2: 1000, F3: 1500 }, req: 'F2' },
+        { id: 'fs3', name: 'ตรวจคุณภาพงานก่อนส่ง (QC checklist)', amt: { F1: 500, F2: 1000, F3: 1500 }, req: 'F2' },
+        { id: 'fs5', name: 'บัตร จป. หัวหน้างาน', amt: { F1: 500, F2: 500, F3: 800 }, req: 'F2' },
+        { id: 'fs4', name: 'วางแผนวัสดุและกำลังคนล่วงหน้า', amt: { F1: 500, F2: 1000, F3: 1500 }, req: 'F3' },
+        { id: 'fs6', name: 'คุมงานได้หลายระบบ (โครงสร้าง สถาปัตย์ งานระบบ)', amt: { F1: 0, F2: 800, F3: 1200 }, req: 'F3' }
       ],
       kpis: [
-        { id: 'fk1', name: 'งานเสร็จตามแผนรายสัปดาห์', amt: 1500 },
-        { id: 'fk2', name: 'งานแก้ไข (rework) ไม่เกิน 2%', amt: 1000 },
-        { id: 'fk3', name: 'วัสดุสูญเสียไม่เกินที่กำหนด', amt: 750 },
-        { id: 'fk4', name: 'ทีมไม่เกิดอุบัติเหตุ และสวม PPE ครบ', amt: 750 }
+        { id: 'fk1', name: 'งานเสร็จตามแผนรายสัปดาห์', w: 35, crit: 'ตามเป้า = ได้ตามแผนทุกสัปดาห์ · บางส่วน = พลาด 1 สัปดาห์ในเดือน' },
+        { id: 'fk2', name: 'งานแก้ไข (rework) ไม่เกิน 2%', w: 25, crit: 'ตามเป้า = rework ไม่เกิน 2% · บางส่วน = 2-5%' },
+        { id: 'fk3', name: 'วัสดุสูญเสียไม่เกินที่กำหนด', w: 20, crit: 'ตามเป้า = ไม่เกินค่าเผื่อที่ตั้งไว้ในงบ' },
+        { id: 'fk4', name: 'ทีมไม่เกิดอุบัติเหตุ และสวม PPE ครบ', w: 20, crit: 'ตามเป้า = ไม่มีอุบัติเหตุ และผ่านเดินตรวจ PPE ทุกครั้ง' }
       ]
     },
     worker: {
       name: 'ช่าง/คนงาน', short: 'W', pay: 'daily', workDays: 26,
       grades: [
-        { id: 'W1', name: 'กรรมกร / ผู้ช่วยช่าง', base: 400 },
-        { id: 'W2', name: 'ช่างฝีมือ', base: 500 },
-        { id: 'W3', name: 'ช่างหัวหน้าชุด', base: 600 }
+        { id: 'W1', minY: 0, name: 'กรรมกร / ผู้ช่วยช่าง', yrs: 'เริ่มงาน', base: 400, bonus: 1000,
+          scope: 'ทำงานตามที่ช่างและโฟร์แมนมอบหมาย',
+          duties: ['ขนย้ายวัสดุ เตรียมพื้นที่ และช่วยช่าง', 'ใช้เครื่องมือพื้นฐานได้ปลอดภัย', 'รักษาความสะอาดหน้างานทุกวัน'],
+          promote: 'ทำงานต่อเนื่อง 6 เดือน มาทำงานสม่ำเสมอ และผ่านทดสอบฝีมือช่าง 1 สาขา' },
+        { id: 'W2', minY: 1, name: 'ช่างฝีมือ', yrs: '1 ปีขึ้นไป', base: 520, bonus: 1500,
+          scope: 'ทำงานช่างได้เองตามแบบในสาขาของตน',
+          duties: ['ทำงานช่างได้ตามมาตรฐานโดยไม่ต้องคุมใกล้ชิด', 'ตรวจงานตัวเองก่อนส่งโฟร์แมน', 'สอนผู้ช่วยช่าง'],
+          promote: 'เป็นช่างฝีมือครบ 2 ปี ไม่มีงานแก้ซ้ำ และคุมผู้ช่วยได้ 2-4 คน' },
+        { id: 'W3', minY: 3, name: 'ช่างหัวหน้าชุด', yrs: '3 ปีขึ้นไป', base: 650, bonus: 2000,
+          scope: 'นำชุดช่าง 3-6 คนในงานสาขาของตน',
+          duties: ['แบ่งงานในชุดและคุมคุณภาพ', 'ประเมินวัสดุที่ต้องใช้รายวัน', 'คุมความปลอดภัยในชุด'],
+          promote: 'ขั้นสูงสุดของสายช่าง หรือเลื่อนเป็นโฟร์แมน F1' }
       ],
       skills: [
-        { id: 'ws1', name: 'ทำได้ 2 งานช่างขึ้นไป (หลายทักษะ)', amt: 30 },
-        { id: 'ws2', name: 'ใบรับรองช่างเชื่อม / ช่างไฟ', amt: 50 },
-        { id: 'ws3', name: 'อบรมทำงานบนที่สูง / นั่งร้าน', amt: 30 },
-        { id: 'ws4', name: 'ขับ / ใช้เครื่องจักรได้ (รถยก, เครื่องตัด)', amt: 50 }
+        { id: 'ws1', name: 'ทำงานช่างได้ 2 สาขาขึ้นไป', amt: { W1: 20, W2: 30, W3: 40 }, req: '' },
+        { id: 'ws3', name: 'ผ่านอบรมทำงานบนที่สูง / นั่งร้าน', amt: { W1: 20, W2: 30, W3: 30 }, req: 'W2' },
+        { id: 'ws2', name: 'ใบรับรองมาตรฐานฝีมือแรงงาน (เชื่อม ไฟฟ้า ฯลฯ)', amt: { W1: 0, W2: 50, W3: 60 }, req: '' },
+        { id: 'ws4', name: 'ใช้เครื่องจักรได้ (รถยก เครื่องตัด ปั้นจั่น)', amt: { W1: 30, W2: 50, W3: 60 }, req: '' },
+        { id: 'ws5', name: 'นำชุดช่างและสอนงาน', amt: { W1: 0, W2: 0, W3: 50 }, req: 'W3' }
       ],
       kpis: [
-        { id: 'wk1', name: 'มาทำงานครบ ไม่สายไม่ขาด', amt: 500 },
-        { id: 'wk2', name: 'ผลงานได้ตามเป้าที่โฟร์แมนกำหนด', amt: 500 },
-        { id: 'wk3', name: 'ไม่มีงานต้องรื้อแก้', amt: 300 },
-        { id: 'wk4', name: 'สวม PPE ครบ ไม่ผิดกฎความปลอดภัย', amt: 200 }
+        { id: 'wk1', name: 'มาทำงานครบ ไม่สายไม่ขาด', w: 30, crit: 'ตามเป้า = ไม่ขาด ไม่สาย · บางส่วน = สายหรือลาไม่แจ้งไม่เกิน 2 ครั้ง' },
+        { id: 'wk2', name: 'ผลงานได้ตามเป้าที่โฟร์แมนกำหนด', w: 30, crit: 'ตามเป้า = ทำได้ตามปริมาณงานต่อวันที่กำหนด' },
+        { id: 'wk3', name: 'ไม่มีงานต้องรื้อแก้', w: 25, crit: 'ตามเป้า = ไม่มีงานรื้อแก้จากฝีมือตัวเอง' },
+        { id: 'wk4', name: 'สวม PPE ครบ ไม่ผิดกฎความปลอดภัย', w: 15, crit: 'ตามเป้า = ไม่ถูกตักเตือนเรื่องความปลอดภัย' }
       ]
     }
   }
@@ -189,22 +252,28 @@ const DEFAULT_RULES = {
 const ROLE_KEYS = ['engineer', 'foreman', 'worker'];
 const ROLE_CLASS = { engineer: 'e', foreman: 'f', worker: 'w' };
 
-/* ================= local store ================= */
-const DB = {
-  rules: lsGet('s3p.rules', null) || clone(DEFAULT_RULES),
-  staff: lsGet('s3p.staff', null),
-  evals: lsGet('s3p.evals', {})
-};
-if (!DB.staff) { // ตัวอย่าง 3 คน (id คงที่ เพื่อไม่ให้ซ้ำเมื่อเปิดหลายเครื่อง, updatedAt=1 ให้ข้อมูลบน cloud ชนะเสมอ)
+/* ================= local store + migration ================= */
+function isV2(r) { return !!(r && r.v === 2 && r.roles && ROLE_KEYS.every(k => r.roles[k])); }
+const DB = { rules: null, staff: lsGet('s3p.staff', null), evals: lsGet('s3p.evals', {}) };
+{
+  const old = lsGet('s3p.rules', null);
+  if (isV2(old)) DB.rules = old;
+  else { // เกณฑ์รุ่นแรก (ทักษะคงที่) → เปลี่ยนเป็นโครงสร้างใหม่ ข้อมูลพนักงานและผลประเมินเดิมยังใช้ได้ (รหัสทักษะ/KPI เดิมคงไว้)
+    DB.rules = clone(DEFAULT_RULES);
+    if (old && old.updatedAt) { DB.rules.updatedAt = now(); const d = new Set(lsGet('s3p.dirty', [])); d.add('rules'); lsSet('s3p.dirty', [...d]); }
+    lsSet('s3p.rules', DB.rules);
+  }
+}
+if (!DB.staff) { // ตัวอย่าง 3 คน (id คงที่ ไม่ซ้ำเมื่อเปิดหลายเครื่อง, updatedAt=1 ให้ข้อมูลบน cloud ชนะเสมอ)
   const m = thisMonth();
   DB.staff = {
-    'demo-e': { id: 'demo-e', name: 'ตัวอย่าง วิศวกรสนาม', role: 'engineer', grade: 'E1', skills: { es1: true, es2: true }, active: true, demo: true, updatedAt: 1 },
-    'demo-f': { id: 'demo-f', name: 'ตัวอย่าง โฟร์แมน', role: 'foreman', grade: 'F2', skills: { fs1: true, fs3: true }, active: true, demo: true, updatedAt: 1 },
-    'demo-w': { id: 'demo-w', name: 'ตัวอย่าง ช่างฝีมือ', role: 'worker', grade: 'W2', skills: { ws1: true, ws3: true }, active: true, demo: true, updatedAt: 1 }
+    'demo-e': { id: 'demo-e', code: 'DEMO-01', name: 'ตัวอย่าง วิศวกรสนาม', role: 'engineer', grade: 'E1', skills: { es1: true, es4: true, es2: true }, active: true, demo: true, updatedAt: 1 },
+    'demo-f': { id: 'demo-f', code: 'DEMO-02', name: 'ตัวอย่าง โฟร์แมน', role: 'foreman', grade: 'F2', skills: { fs1: true, fs2: true, fs3: true }, active: true, demo: true, updatedAt: 1 },
+    'demo-w': { id: 'demo-w', code: 'DEMO-03', name: 'ตัวอย่าง ช่างฝีมือ', role: 'worker', grade: 'W2', skills: { ws1: true, ws3: true }, active: true, demo: true, updatedAt: 1 }
   };
   DB.evals = {
     [m + '_demo-e']: { id: m + '_demo-e', month: m, staffId: 'demo-e', days: 26, kpi: { ek1: 100, ek2: 100, ek3: 50, ek4: 100 }, gate: false, updatedAt: 1 },
-    [m + '_demo-f']: { id: m + '_demo-f', month: m, staffId: 'demo-f', days: 26, kpi: { fk1: 100, fk2: 50, fk3: 100, fk4: 100 }, gate: false, updatedAt: 1 },
+    [m + '_demo-f']: { id: m + '_demo-f', month: m, staffId: 'demo-f', days: 26, kpi: { fk1: 120, fk2: 50, fk3: 100, fk4: 100 }, gate: false, updatedAt: 1 },
     [m + '_demo-w']: { id: m + '_demo-w', month: m, staffId: 'demo-w', days: 24, kpi: { wk1: 50, wk2: 100, wk3: 100, wk4: 100 }, gate: false, updatedAt: 1 }
   };
   lsSet('s3p.staff', DB.staff); lsSet('s3p.evals', DB.evals);
@@ -213,89 +282,98 @@ function saveLocal() { lsSet('s3p.rules', DB.rules); lsSet('s3p.staff', DB.staff
 function touch(kind, obj) { obj.updatedAt = now(); saveLocal(); Sync.mark(kind, obj.id); }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 
-/* ================= calculation (หัวใจของระบบ) ================= */
+/* ================= calculation ================= */
 function roleOf(st) { return DB.rules.roles[st.role] || DB.rules.roles.worker; }
 function gradeOf(st) { const r = roleOf(st); return r.grades.find(g => g.id === st.grade) || r.grades[0]; }
+function gradeIdx(r, gid) { const i = r.grades.findIndex(g => g.id === gid); return i < 0 ? 0 : i; }
+const skillAmt = (s, gid) => Math.max(0, +((s.amt && typeof s.amt === 'object') ? s.amt[gid] : s.amt) || 0);
+function reqAt(r, s, gid) { return !!s.req && gradeIdx(r, gid) >= gradeIdx(r, s.req) && r.grades.some(g => g.id === s.req); }
 function calc(st, ev) {
   const r = roleOf(st), g = gradeOf(st);
   const wd = Math.max(1, +r.workDays || 26);
   const days = ev ? Math.max(0, +ev.days || 0) : wd;
   const ratio = Math.min(days / wd, 1);
-  const skillSum = r.skills.reduce((a, s) => a + (st.skills && st.skills[s.id] ? +s.amt || 0 : 0), 0);
-  const kpiMax = r.kpis.reduce((a, k) => a + (+k.amt || 0), 0);
-  const kpiEarn = r.kpis.reduce((a, k) => a + (+k.amt || 0) * ((ev && ev.kpi && ev.kpi[k.id] != null ? ev.kpi[k.id] : 0) / 100), 0);
-  const kpiPct = kpiMax ? kpiEarn / kpiMax * 100 : 0;
-  let p1, p2;
-  if (r.pay === 'daily') { p1 = (+g.base || 0) * days; p2 = skillSum * days; }
-  else { p1 = (+g.base || 0) * ratio; p2 = skillSum * ratio; }
+  const skillSum = r.skills.reduce((a, s) => a + (st.skills && st.skills[s.id] ? skillAmt(s, g.id) : 0), 0);
+  const wSum = r.kpis.reduce((a, k) => a + (+k.w || 0), 0) || 1;
+  const kpiPct = r.kpis.reduce((a, k) => a + (+k.w || 0) * Math.min(120, Math.max(0, ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0)), 0) / wSum;
+  const bonus = +g.bonus || 0;
+  const daily = r.pay === 'daily';
+  const p1 = daily ? (+g.base || 0) * days : (+g.base || 0) * ratio;
+  const p2 = daily ? skillSum * days : skillSum * ratio;
   const gate = !!(ev && ev.gate);
-  const p3 = gate ? 0 : kpiEarn * ratio;
-  return { p1, p2, p3, total: p1 + p2 + p3, days, wd, ratio, skillSum, kpiMax, kpiEarn, kpiPct, gate, daily: r.pay === 'daily', base: +g.base || 0 };
+  const p3 = gate ? 0 : bonus * kpiPct / 100 * ratio;
+  return { p1, p2, p3, total: p1 + p2 + p3, days, wd, ratio, skillSum, bonus, kpiPct, gate, daily, base: +g.base || 0 };
 }
-function maxOf(roleKey, grade) { // เพดานรายได้ต่อเดือนของแต่ละขั้น เมื่อมีทักษะครบและผลงานเต็ม
-  const r = DB.rules.roles[roleKey]; const k = r.kpis.reduce((a, x) => a + (+x.amt || 0), 0); const s = r.skills.reduce((a, x) => a + (+x.amt || 0), 0);
-  return r.pay === 'daily' ? { min: grade.base * r.workDays, max: (grade.base + s) * r.workDays + k } : { min: grade.base, max: grade.base + s + k };
+function rangeOf(r, g) { // ช่วงรายได้ต่อเดือนของระดับขั้น: ฐานอย่างเดียว → ทักษะครบ + ผลงานเกินเป้า 120%
+  const s = r.skills.reduce((a, x) => a + skillAmt(x, g.id), 0); const k = (+g.bonus || 0) * 1.2;
+  return r.pay === 'daily' ? { min: g.base * r.workDays, max: (g.base + s) * r.workDays + k, s } : { min: +g.base, max: +g.base + s + k, s };
+}
+function readiness(st) { // ความพร้อมเลื่อนขั้น: ทักษะที่ระดับถัดไปต้องมี
+  const r = roleOf(st); const i = gradeIdx(r, st.grade); const next = r.grades[i + 1];
+  if (!next) return { next: null, missing: [] };
+  const missing = r.skills.filter(s => reqAt(r, s, next.id) && !(st.skills && st.skills[s.id]));
+  return { next, missing };
 }
 
-/* ================= UI state ================= */
-const UI = { tab: 'eval', month: lsGet('s3p.month', thisMonth()), open: new Set(), roleFilter: 'all' };
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { UI.tab = b.dataset.t; RD = null; document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b)); render(); window.scrollTo(0, 0); });
+/* ================= UI ================= */
+const UI = { tab: 'eval', testRole: 'worker', test: { yrs: 0, skills: {}, duties: {} }, month: lsGet('s3p.month', thisMonth()), open: new Set(), roleFilter: 'all', gradeRole: 'engineer', editMode: false };
+let RD = null; // ร่างโครงสร้างที่กำลังแก้
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { UI.tab = b.dataset.t; RD = null; UI.editMode = false; document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b)); render(); window.scrollTo(0, 0); });
 $('dlgX').onclick = () => $('dlg').close();
-function openDlg(t, html) { $('dlgT').textContent = t; $('dlgB').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); }
+$('dlgP').onclick = () => window.print();
+function openDlg(t, html, printable) { $('dlgT').textContent = t; $('dlgB').innerHTML = html; $('dlgP').hidden = !printable; if (!$('dlg').open) $('dlg').showModal(); }
+function setCompany() { $('coName').textContent = DB.rules.company || 'ระบบค่าตอบแทน 3P'; }
 
-function activeStaff() { return Object.values(DB.staff).filter(s => !s.deleted && s.active !== false).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || a.name.localeCompare(b.name, 'th')); }
-function evalFor(st, m) { return DB.evals[m + '_' + st.id]; }
+function activeStaff() { return Object.values(DB.staff).filter(s => !s.deleted && s.active !== false).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || gradeIdx(roleOf(b), b.grade) - gradeIdx(roleOf(a), a.grade) || a.name.localeCompare(b.name, 'th')); }
+function evalFor(st, m) { const e = DB.evals[m + '_' + st.id]; return e && !e.deleted ? e : null; }
 function ensureEval(st, m) {
   const id = m + '_' + st.id;
-  if (!DB.evals[id] || DB.evals[id].deleted) { const r = roleOf(st); DB.evals[id] = { id, month: m, staffId: st.id, days: r.workDays, kpi: {}, gate: false, updatedAt: 0 }; }
+  if (!DB.evals[id] || DB.evals[id].deleted) DB.evals[id] = { id, month: m, staffId: st.id, days: roleOf(st).workDays, kpi: {}, gate: false, updatedAt: 0 };
   return DB.evals[id];
 }
-function render() { ({ eval: renderEval, staff: renderStaff, sum: renderSum, rules: renderRules, guide: renderGuide })[UI.tab](); }
-
-function monthPicker() {
-  return `<div class="row"><button class="btn sm" data-mv="-1">◀</button><input type="month" id="mPick" value="${UI.month}" class="grow"><button class="btn sm" data-mv="1">▶</button></div>`;
-}
+function render() { setCompany(); ({ eval: renderEval, staff: renderStaff, sum: renderSum, grade: renderGrade, test: renderTest, guide: renderGuide })[UI.tab](); }
+function monthPicker() { return `<div class="row"><button class="btn sm" data-mv="-1">◀</button><input type="month" id="mPick" value="${UI.month}" class="grow"><button class="btn sm" data-mv="1">▶</button></div>`; }
 function bindMonth() {
   $('mPick').onchange = e => { if (e.target.value) { UI.month = e.target.value; lsSet('s3p.month', UI.month); render(); } };
   document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [y, m] = UI.month.split('-').map(Number); const d = new Date(y, m - 1 + (+b.dataset.mv), 1); UI.month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); lsSet('s3p.month', UI.month); render(); });
 }
-function filterBar() {
-  const opts = [['all', 'ทั้งหมด'], ...ROLE_KEYS.map(k => [k, DB.rules.roles[k].name])];
-  return `<div class="seg" style="margin-top:8px">${opts.map(([k, n]) => `<button data-rf="${k}" class="${UI.roleFilter === k ? 'on100' : ''}">${esc(n)}</button>`).join('')}</div>`;
+function roleSeg(cur, attr, withAll) {
+  const opts = [...(withAll ? [['all', 'ทั้งหมด']] : []), ...ROLE_KEYS.map(k => [k, DB.rules.roles[k].name])];
+  return `<div class="seg" style="margin-top:8px">${opts.map(([k, n]) => `<button ${attr}="${k}" class="${cur === k ? 'on100' : ''}">${esc(n)}</button>`).join('')}</div>`;
 }
-function bindFilter() { document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.roleFilter = b.dataset.rf; render(); }); }
 
-/* ---------- แท็บ ประเมิน ---------- */
+/* ---------- ประเมิน ---------- */
 function staffBar(c) { const t = c.total || 1; return `<div class="bar"><i style="width:${c.p1 / t * 100}%;background:var(--p1)"></i><i style="width:${c.p2 / t * 100}%;background:var(--p2)"></i><i style="width:${c.p3 / t * 100}%;background:var(--p3)"></i></div>`; }
 function renderEval() {
   const list = activeStaff().filter(s => UI.roleFilter === 'all' || s.role === UI.roleFilter);
-  let html = `<div class="card"><h2>ประเมินผลงานเดือน ${monthName(UI.month)}</h2>${monthPicker()}${filterBar()}
-  <p class="mut" style="margin:8px 0 0">แตะชื่อเพื่อกรอกวันทำงานและคะแนน KPI ระบบคำนวณเงินให้ทันที (ผ่าน = เต็ม, บางส่วน = ครึ่ง, ไม่ผ่าน = 0)</p></div>`;
+  let html = `<div class="card"><h2>ประเมินผลงานประจำเดือน ${monthName(UI.month)}</h2>${monthPicker()}${roleSeg(UI.roleFilter, 'data-rf', true)}
+  <p class="mut" style="margin:8px 0 0">แตะชื่อเพื่อกรอกวันทำงานและผลงานแต่ละตัวชี้วัด โบนัสจริง = โบนัสเป้าหมายของระดับ × คะแนนถ่วงน้ำหนัก (สูงสุด 120%)</p></div>`;
   if (!list.length) html += `<div class="empty">ยังไม่มีพนักงาน<br><button class="btn pri" onclick="document.querySelector('[data-t=staff]').click()">เพิ่มพนักงาน</button></div>`;
-  let total = 0;
+  let total = 0, done = 0;
   for (const st of list) {
-    const ev = evalFor(st, UI.month); const c = calc(st, ev); total += c.total;
-    const r = roleOf(st), g = gradeOf(st); const open = UI.open.has(st.id);
-    html += `<div class="staff ${open ? 'open' : ''}" data-sid="${st.id}">
+    const ev = evalFor(st, UI.month); const c = calc(st, ev); total += c.total; if (ev && ev.updatedAt) done++;
+    const g = gradeOf(st); const open = UI.open.has(st.id);
+    html += `<div class="staff ${open ? 'open' : ''}">
       <div class="hd" data-tog="${st.id}"><div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.demo ? '<span class="tag">ตัวอย่าง</span>' : ''}
-        <div class="mut">${esc(g.name)} · ${ev && ev.updatedAt ? 'KPI ' + Math.round(c.kpiPct) + '%' + (c.gate ? ' · ⛔ ตัดโบนัส' : '') : 'ยังไม่ประเมิน'}</div>${staffBar(c)}</div>
+        <div class="mut">${esc(g.name)} · ${ev && ev.updatedAt ? 'ผลงาน ' + Math.round(c.kpiPct) + '%' + (c.gate ? ' · ⛔ งดโบนัส' : '') : 'ยังไม่ประเมิน'}</div>${staffBar(c)}</div>
         <div class="tot">${fmt(c.total)} ฿</div></div>
-      <div class="bd">${open ? evalBody(st, ev, c, r) : ''}</div></div>`;
+      <div class="bd">${open ? evalBody(st, ev, c) : ''}</div></div>`;
   }
-  if (list.length) html += `<div class="card"><div class="row"><span class="grow">รวมจ่ายเดือนนี้ (${list.length} คน)</span><span class="big">${fmt(total)} ฿</span></div></div>`;
-  $('view').innerHTML = html; bindMonth(); bindFilter();
+  if (list.length) html += `<div class="card"><div class="row"><span class="grow">รวมค่าตอบแทนเดือนนี้ · ประเมินแล้ว ${done}/${list.length} คน</span><span class="big">${fmt(total)} ฿</span></div></div>`;
+  $('view').innerHTML = html; bindMonth();
+  document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.roleFilter = b.dataset.rf; render(); });
   document.querySelectorAll('[data-tog]').forEach(h => h.onclick = () => { const id = h.dataset.tog; UI.open.has(id) ? UI.open.delete(id) : UI.open.add(id); render(); });
   bindEvalInputs();
 }
-function evalBody(st, ev, c, r) {
-  const e = ev || { days: r.workDays, kpi: {}, gate: false };
+function evalBody(st, ev, c) {
+  const r = roleOf(st); const e = ev || { days: r.workDays, kpi: {}, gate: false };
   return `<div class="row"><label class="grow">วันทำงานจริง <span class="mut">(${c.daily ? 'จ่ายรายวัน' : 'เต็มเดือน ' + c.wd + ' วัน'})</span></label><input type="number" inputmode="numeric" min="0" max="31" style="width:90px" value="${e.days}" data-days="${st.id}"></div>
-  <h3>ผลงานรายเดือน (P3) เต็ม ${fmt(c.kpiMax)} ฿</h3>
-  ${r.kpis.map(k => { const v = e.kpi && e.kpi[k.id] != null ? e.kpi[k.id] : null; return `<div class="kpi"><div class="k">${esc(k.name)}<div class="mut">${fmt(k.amt)} ฿</div></div><div class="seg">${[0, 50, 100].map(x => `<button data-k="${st.id}|${k.id}|${x}" class="${v === x ? 'on' + x : ''}">${x === 0 ? 'ไม่ผ่าน' : x === 50 ? 'บางส่วน' : 'ผ่าน'}</button>`).join('')}</div></div>`; }).join('')}
-  <label class="row" style="margin-top:10px;font-size:14px"><input type="checkbox" data-gate="${st.id}" ${e.gate ? 'checked' : ''}> ⛔ เกิดอุบัติเหตุร้ายแรง / ผิดกฎความปลอดภัยร้ายแรง (ตัดโบนัส P3 ทั้งเดือน)</label>
-  <input placeholder="หมายเหตุ เช่น เหตุผลที่ให้บางส่วน" style="width:100%;margin-top:8px" value="${esc(e.note || '')}" data-note="${st.id}">
-  <div class="sum"><div class="p1"><b>${fmt(c.p1)}</b><span>P1 ฐาน${c.daily ? ' (' + fmt(c.base) + '×' + c.days + ')' : ''}</span></div><div class="p2"><b>${fmt(c.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(c.p3)}</b><span>P3 ผลงาน</span></div><div><b>${fmt(c.total)}</b><span>รวม</span></div></div>
-  <div class="row" style="margin-top:10px"><button class="btn sm" data-explain="${st.id}">ดูวิธีคำนวณ</button><button class="btn sm" data-slip="${st.id}">สลิป</button></div>`;
+  <h3>ตัวชี้วัดผลงาน · โบนัสเป้าหมาย ${fmt(c.bonus)} ฿</h3>
+  ${r.kpis.map(k => { const v = e.kpi && e.kpi[k.id] != null ? +e.kpi[k.id] : null; return `<div class="kpi"><div class="row"><span class="k grow">${esc(k.name)}</span><span class="tag">${+k.w || 0}%</span></div>${k.crit ? `<div class="c">${esc(k.crit)}</div>` : ''}<div class="seg">${SCORE.map(x => `<button data-k="${st.id}|${k.id}|${x.v}" class="${v === x.v ? 'on' + x.v : ''}">${x.t}</button>`).join('')}</div></div>`; }).join('')}
+  <label class="row" style="margin-top:10px;font-size:14px"><input type="checkbox" data-gate="${st.id}" ${e.gate ? 'checked' : ''}> ⛔ เกิดอุบัติเหตุร้ายแรง หรือผิดกฎความปลอดภัยร้ายแรง (งดโบนัสผลงานทั้งเดือน)</label>
+  <input placeholder="หมายเหตุ / หลักฐาน เช่น เลขใบตรวจรับ" style="width:100%;margin-top:8px" value="${esc(e.note || '')}" data-note="${st.id}">
+  <div class="sum"><div class="p1"><b>${fmt(c.p1)}</b><span>P1 ฐาน${c.daily ? ' (' + fmt(c.base) + '×' + c.days + ')' : ''}</span></div><div class="p2"><b>${fmt(c.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(c.p3)}</b><span>P3 ผลงาน ${Math.round(c.kpiPct)}%</span></div><div><b>${fmt(c.total)}</b><span>รวม</span></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-explain="${st.id}">วิธีคำนวณ</button><button class="btn sm" data-slip="${st.id}">ใบแจ้งค่าตอบแทน</button></div>`;
 }
 function bindEvalInputs() {
   const upd = (sid, fn) => { const st = DB.staff[sid]; const ev = ensureEval(st, UI.month); fn(ev); touch('e', ev); };
@@ -311,30 +389,39 @@ function explain(st) {
   const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
   const rt = c.daily ? '' : ` × ${c.days}/${c.wd} วัน`;
   let f = c.daily
-    ? `P1 = ค่าแรง ${fmt(g.base)} × ${c.days} วัน = ${fmt(c.p1)}\nP2 = ค่าทักษะ ${fmt(c.skillSum)}/วัน × ${c.days} วัน = ${fmt(c.p2)}`
-    : `P1 = ฐาน ${fmt(g.base)}${rt} = ${fmt(c.p1)}\nP2 = ค่าทักษะ ${fmt(c.skillSum)}${rt} = ${fmt(c.p2)}`;
-  f += `\nP3 = ${c.gate ? '0 (ตัดโบนัสเพราะเหตุด้านความปลอดภัย)' : `ผลงาน ${fmt(c.kpiEarn)} จาก ${fmt(c.kpiMax)} (${Math.round(c.kpiPct)}%)` + (c.ratio < 1 ? ` × ${c.days}/${c.wd} วัน` : '') + ` = ${fmt(c.p3)}`}\nรวม = ${fmt(c.total)} บาท`;
-  openDlg('วิธีคำนวณ: ' + st.name, `<div class="formula">${esc(f)}</div><h3>ทักษะที่ได้รับ</h3>${sk.length ? '<ul>' + sk.map(s => `<li>${esc(s.name)} +${fmt(s.amt)}${c.daily ? '/วัน' : ''}</li>`).join('') + '</ul>' : '<p class="mut">ยังไม่มี</p>'}
-  <h3>ถ้าอยากได้มากขึ้น</h3><ul>${r.skills.filter(s => !(st.skills && st.skills[s.id])).map(s => `<li>ฝึก "${esc(s.name)}" +${fmt(s.amt)}${c.daily ? '/วัน' : '/เดือน'}</li>`).join('') || '<li>มีทักษะครบแล้ว ขั้นต่อไปคือเลื่อนระดับ</li>'}</ul>`);
+    ? `P1 = ค่าแรง ${g.id} ${fmt(g.base)} × ${c.days} วัน = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}/วัน × ${c.days} วัน = ${fmt(c.p2)}`
+    : `P1 = ฐาน ${g.id} ${fmt(g.base)}${rt} = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}${rt} = ${fmt(c.p2)}`;
+  f += `\nP3 = ${c.gate ? '0 (งดโบนัสเพราะเหตุด้านความปลอดภัย)' : `โบนัสเป้าหมาย ${fmt(c.bonus)} × ผลงาน ${Math.round(c.kpiPct)}%` + (c.ratio < 1 ? ` × ${c.days}/${c.wd} วัน` : '') + ` = ${fmt(c.p3)}`}\nรวม = ${fmt(c.total)} บาท`;
+  const kp = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)} (${v}%)</td></tr>`; }).join('');
+  const rd = readiness(st);
+  openDlg('วิธีคำนวณ: ' + st.name, `<div class="formula">${esc(f)}</div>
+  <h3>ทักษะที่ได้รับ (อัตราของระดับ ${esc(g.id)})</h3>${sk.length ? '<ul>' + sk.map(s => `<li>${esc(s.name)} +${fmt(skillAmt(s, g.id))}${c.daily ? '/วัน' : ''}</li>`).join('') + '</ul>' : '<p class="mut">ยังไม่มี</p>'}
+  <h3>คะแนนผลงาน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${kp}</table>
+  <h3>เส้นทางเติบโต</h3>${rd.next ? (rd.missing.length ? `<p>ถ้าจะเลื่อนเป็น <b>${esc(rd.next.id)} ${esc(rd.next.name)}</b> ต้องผ่านทักษะเพิ่ม:</p><ul>${rd.missing.map(s => `<li>${esc(s.name)}</li>`).join('')}</ul>` : `<p class="good">ทักษะครบสำหรับ ${esc(rd.next.id)} แล้ว ดูเงื่อนไขอื่นในแท็บโครงสร้าง</p>`) + `<p class="mut">เกณฑ์: ${esc(g.promote || '-')}</p>` : '<p class="mut">อยู่ระดับสูงสุดของสายงานแล้ว</p>'}`);
 }
 function slip(st) {
   const ev = evalFor(st, UI.month), c = calc(st, ev), r = roleOf(st), g = gradeOf(st);
-  const rows = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${v === 100 ? 'ผ่าน' : v === 50 ? 'บางส่วน' : 'ไม่ผ่าน'}</td></tr>`; }).join('');
-  openDlg('สลิป ' + monthName(UI.month), `<p><b>${esc(st.name)}</b> · ${esc(r.name)} ${esc(g.id)} ${esc(g.name)}<br><span class="mut">วันทำงาน ${c.days} วัน</span></p>
-  <table><tr><td>P1 เงินเดือนฐาน / ค่าแรง</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าตำแหน่งและความสามารถ</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน (${Math.round(c.kpiPct)}%)</td><td class="n">${fmt(c.p3)}</td></tr><tr><th>รวมก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
-  <h3>ผลงานเดือนนี้</h3><table>${rows}</table>${c.gate ? '<p class="err">ตัดโบนัส P3 เดือนนี้ เพราะเหตุด้านความปลอดภัย</p>' : ''}${ev && ev.note ? `<p class="mut">หมายเหตุ: ${esc(ev.note)}</p>` : ''}
-  <p class="mut">แคปหน้าจอนี้ส่งให้พนักงานได้ ยอดนี้ยังไม่หักภาษีและประกันสังคม</p>`);
+  const rows = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)}</td></tr>`; }).join('');
+  const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
+  openDlg('ใบแจ้งค่าตอบแทน', `<div class="slip"><div class="top"><b>${esc(DB.rules.company || 'ระบบค่าตอบแทน 3P')}</b><br>ใบแจ้งค่าตอบแทน ประจำเดือน ${monthName(UI.month)}</div><div class="body">
+  <table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table>
+  <h3>รายได้</h3><table><tr><td>P1 ${c.daily ? 'ค่าแรง ' + fmt(c.base) + ' × ' + c.days + ' วัน' : 'เงินเดือนฐาน'}</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าความสามารถ (${sk.length} ทักษะ)</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน ${Math.round(c.kpiPct)}% ของ ${fmt(c.bonus)}</td><td class="n">${fmt(c.p3)}</td></tr><tr><th>รวมรายได้ก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
+  <h3>ผลการประเมิน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${rows}</table>${c.gate ? '<p class="err">งดโบนัสผลงานเดือนนี้ เพราะเหตุด้านความปลอดภัย</p>' : ''}${ev && ev.note ? `<p class="mut">หมายเหตุ: ${esc(ev.note)}</p>` : ''}
+  <div class="row" style="margin-top:22px;justify-content:space-between"><div class="mut" style="text-align:center;flex:1">.............................<br>ผู้ประเมิน</div><div class="mut" style="text-align:center;flex:1">.............................<br>พนักงาน</div></div></div></div>
+  <p class="mut">แคปหน้าจอ หรือกด พิมพ์ เพื่อบันทึกเป็น PDF ยอดนี้ยังไม่หักภาษี ประกันสังคม และไม่รวม OT</p>`, true);
 }
 
-/* ---------- แท็บ พนักงาน ---------- */
+/* ---------- พนักงาน ---------- */
 function renderStaff() {
-  const all = Object.values(DB.staff).filter(s => !s.deleted).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || a.name.localeCompare(b.name, 'th'));
+  const all = Object.values(DB.staff).filter(s => !s.deleted).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || gradeIdx(roleOf(b), b.grade) - gradeIdx(roleOf(a), a.grade) || a.name.localeCompare(b.name, 'th'));
   let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">พนักงาน (${all.length})</h2><button class="btn pri" id="addSt">+ เพิ่ม</button></div>
    ${all.some(s => s.demo) ? '<p class="note">มีข้อมูลตัวอย่าง 3 คนไว้ให้ลองกด ลบได้เมื่อใส่คนจริงแล้ว <button class="btn sm danger" id="delDemo">ลบตัวอย่าง</button></p>' : ''}</div>`;
   for (const st of all) {
-    const r = roleOf(st), g = gradeOf(st), c = calc(st, null);
+    const r = roleOf(st), g = gradeOf(st), c = calc(st, null), rd = readiness(st);
+    const own = r.skills.filter(s => st.skills && st.skills[s.id]).length;
     html += `<div class="staff"><div class="hd" data-ed="${st.id}"><div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}
-     <div class="mut">${esc(r.name)} · ${esc(g.name)} · ทักษะ ${r.skills.filter(s => st.skills && st.skills[s.id]).length}/${r.skills.length}</div></div><div class="mut" style="text-align:right">${fmt(c.p1 + c.p2)} ฿<br>+ผลงานสูงสุด ${fmt(c.kpiMax)}</div></div></div>`;
+     ${rd.next && !rd.missing.length ? `<span class="tag okk">ทักษะพร้อม ${esc(rd.next.id)}</span>` : ''}
+     <div class="mut">${esc(r.name)} · ${esc(g.name)}${st.site ? ' · ' + esc(st.site) : ''} · ทักษะ ${own}/${r.skills.length}</div></div><div class="mut" style="text-align:right">${fmt(c.p1 + c.p2)} ฿<br>+โบนัสเป้า ${fmt(c.bonus)}</div></div></div>`;
   }
   $('view').innerHTML = html;
   $('addSt').onclick = () => editStaff(null);
@@ -342,49 +429,54 @@ function renderStaff() {
   document.querySelectorAll('[data-ed]').forEach(h => h.onclick = () => editStaff(DB.staff[h.dataset.ed]));
 }
 function editStaff(st) {
-  const isNew = !st; const d = st ? clone(st) : { id: uid(), name: '', role: 'worker', grade: 'W1', skills: {}, active: true };
+  const isNew = !st; const d = st ? clone(st) : { id: uid(), name: '', code: '', site: '', start: '', role: 'worker', grade: 'W1', skills: {}, active: true };
   const draw = () => {
     const r = DB.rules.roles[d.role];
     if (!r.grades.find(g => g.id === d.grade)) d.grade = r.grades[0].id;
-    $('dlgB').innerHTML = `<label>ชื่อ-นามสกุล / ชื่อเล่น<input id="fNm" style="width:100%" value="${esc(d.name)}" maxlength="80"></label>
-    <h3>ตำแหน่ง</h3><div class="lv">${ROLE_KEYS.map(k => `<label><input type="radio" name="fRole" value="${k}" ${d.role === k ? 'checked' : ''}>${esc(DB.rules.roles[k].name)}</label>`).join('')}</div>
-    <h3>ระดับขั้น (P1)</h3><div class="lv">${r.grades.map(g => `<label><input type="radio" name="fGr" value="${esc(g.id)}" ${d.grade === g.id ? 'checked' : ''}>${esc(g.id)} ${esc(g.name)} · ${fmt(g.base)}${r.pay === 'daily' ? '/วัน' : ''}</label>`).join('')}</div>
-    <h3>ทักษะที่ผ่านการประเมินแล้ว (P2)</h3><div class="lv">${r.skills.map(s => `<label><input type="checkbox" data-sk="${esc(s.id)}" ${d.skills[s.id] ? 'checked' : ''}>${esc(s.name)} +${fmt(s.amt)}${r.pay === 'daily' ? '/วัน' : ''}</label>`).join('')}</div>
+    const g = r.grades.find(x => x.id === d.grade);
+    const rdy = readiness(d);
+    $('dlgB').innerHTML = `<div class="row"><label class="grow">ชื่อ-นามสกุล<input id="fNm" style="width:100%" value="${esc(d.name)}" maxlength="80"></label><label style="width:120px">รหัส<input id="fCode" style="width:100%" value="${esc(d.code || '')}" maxlength="20"></label></div>
+    <div class="row" style="margin-top:6px"><label class="grow">โครงการ / ไซต์<input id="fSite" style="width:100%" value="${esc(d.site || '')}" maxlength="60"></label><label style="width:170px">วันเริ่มงาน<input id="fStart" type="date" style="width:100%" value="${esc(d.start || '')}"></label></div>
+    <h3>สายงาน</h3><div class="lv lvh">${ROLE_KEYS.map(k => `<label><input type="radio" name="fRole" value="${k}" ${d.role === k ? 'checked' : ''}>${esc(DB.rules.roles[k].name)}</label>`).join('')}</div>
+    <h3>ระดับขั้น (P1)</h3><div class="lv">${r.grades.map(x => `<label><input type="radio" name="fGr" value="${esc(x.id)}" ${d.grade === x.id ? 'checked' : ''}><span class="grow"><b>${esc(x.id)} ${esc(x.name)}</b> · ${fmt(x.base)}${r.pay === 'daily' ? '/วัน' : ''}<small>${esc(x.scope || '')}</small></span></label>`).join('')}</div>
+    <h3>ทักษะที่ผ่านการประเมิน (P2 อัตราของ ${esc(g.id)})</h3><div class="lv">${r.skills.map(s => { const a = skillAmt(s, g.id); const need = reqAt(r, s, g.id); return `<label><input type="checkbox" data-sk="${esc(s.id)}" ${d.skills[s.id] ? 'checked' : ''}><span class="grow">${esc(s.name)}${need ? ' <span class="tag req">ต้องมีที่ ' + esc(g.id) + '</span>' : ''}<small>${a ? '+' + fmt(a) + (r.pay === 'daily' ? '/วัน' : '/เดือน') : 'ระดับนี้ยังไม่จ่าย'}</small></span></label>`; }).join('')}</div>
+    ${rdy.next ? `<p class="${rdy.missing.length ? 'note' : 'good'}">${rdy.missing.length ? `เลื่อนเป็น ${esc(rdy.next.id)} ต้องผ่านเพิ่ม: ${rdy.missing.map(s => esc(s.name)).join(', ')}` : `ทักษะครบสำหรับเลื่อนเป็น ${esc(rdy.next.id)} แล้ว`}<br><span class="mut">เงื่อนไข: ${esc(g.promote || '-')}</span></p>` : ''}
     <label class="row" style="margin-top:10px"><input type="checkbox" id="fAct" ${d.active !== false ? 'checked' : ''}> ยังทำงานอยู่ (เอาออกจะไม่ขึ้นในหน้าประเมิน)</label>
     <div class="row" style="margin-top:14px"><button class="btn pri grow" id="fSave">บันทึก</button>${isNew ? '' : '<button class="btn danger" id="fDel">ลบ</button>'}</div>`;
-    $('fNm').oninput = e => d.name = e.target.value;
+    const bindTxt = (id, k) => $(id).oninput = e => d[k] = e.target.value;
+    bindTxt('fNm', 'name'); bindTxt('fCode', 'code'); bindTxt('fSite', 'site'); $('fStart').onchange = e => d.start = e.target.value;
     document.querySelectorAll('[name=fRole]').forEach(x => x.onchange = () => { d.role = x.value; d.skills = {}; draw(); });
-    document.querySelectorAll('[name=fGr]').forEach(x => x.onchange = () => d.grade = x.value);
-    document.querySelectorAll('[data-sk]').forEach(x => x.onchange = () => { if (x.checked) d.skills[x.dataset.sk] = true; else delete d.skills[x.dataset.sk]; });
+    document.querySelectorAll('[name=fGr]').forEach(x => x.onchange = () => { d.grade = x.value; draw(); });
+    document.querySelectorAll('[data-sk]').forEach(x => x.onchange = () => { if (x.checked) d.skills[x.dataset.sk] = true; else delete d.skills[x.dataset.sk]; draw(); });
     $('fAct').onchange = e => d.active = e.target.checked;
-    $('fSave').onclick = () => { d.name = d.name.trim(); if (!d.name) { toast('ใส่ชื่อก่อน'); return; } delete d.demo; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); toast('บันทึกแล้ว'); };
-    if ($('fDel')) $('fDel').onclick = () => { if (!confirm('ลบ ' + d.name + '? ประวัติการประเมินจะยังอยู่บน cloud แต่ไม่แสดง')) return; d.deleted = true; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); };
+    $('fSave').onclick = () => { d.name = (d.name || '').trim(); if (!d.name) { toast('ใส่ชื่อก่อน'); return; } delete d.demo; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); toast('บันทึกแล้ว'); };
+    if ($('fDel')) $('fDel').onclick = () => { if (!confirm('ลบ ' + d.name + '?')) return; d.deleted = true; DB.staff[d.id] = d; touch('s', d); $('dlg').close(); render(); };
   };
   openDlg(isNew ? 'เพิ่มพนักงาน' : 'แก้ไข ' + st.name, ''); draw();
 }
 
-/* ---------- แท็บ สรุป ---------- */
+/* ---------- สรุป ---------- */
 function renderSum() {
   const list = activeStaff();
   const rows = list.map(st => ({ st, c: calc(st, evalFor(st, UI.month)), ev: evalFor(st, UI.month) }));
-  const by = {}; let T = { p1: 0, p2: 0, p3: 0, total: 0 };
+  const by = {}; const T = { p1: 0, p2: 0, p3: 0, total: 0 };
   for (const x of rows) { const k = x.st.role; by[k] = by[k] || { n: 0, total: 0, kpi: 0 }; by[k].n++; by[k].total += x.c.total; by[k].kpi += x.c.kpiPct; for (const f of ['p1', 'p2', 'p3', 'total']) T[f] += x.c[f]; }
   const notDone = rows.filter(x => !x.ev || !x.ev.updatedAt).length;
-  let html = `<div class="card"><h2>สรุปเงินเดือน ${monthName(UI.month)}</h2>${monthPicker()}
+  $('view').innerHTML = `<div class="card"><h2>สรุปค่าตอบแทน ${monthName(UI.month)}</h2>${monthPicker()}
    ${notDone ? `<p class="note">ยังไม่ได้ประเมิน ${notDone} คน ยอดของคนกลุ่มนี้คิดวันทำงานเต็มเดือนและผลงาน 0%</p>` : ''}
    <div class="sum"><div class="p1"><b>${fmt(T.p1)}</b><span>P1 ฐาน</span></div><div class="p2"><b>${fmt(T.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(T.p3)}</b><span>P3 ผลงาน</span></div><div><b>${fmt(T.total)}</b><span>รวม</span></div></div>
-   <p class="mut">สัดส่วนเงินแปรผัน (P2+P3) = ${T.total ? Math.round((T.p2 + T.p3) / T.total * 100) : 0}% ของค่าจ้างทั้งหมด</p></div>
-   <div class="card"><h2>ตามตำแหน่ง</h2><table><tr><th>ตำแหน่ง</th><th class="n">คน</th><th class="n">KPI เฉลี่ย</th><th class="n">รวม (฿)</th></tr>
+   <p class="mut">สัดส่วนเงินแปรผัน (P2+P3) = ${T.total ? Math.round((T.p2 + T.p3) / T.total * 100) : 0}% ของค่าตอบแทนทั้งหมด</p></div>
+   <div class="card"><h2>ตามสายงาน</h2><table><tr><th>สายงาน</th><th class="n">คน</th><th class="n">ผลงานเฉลี่ย</th><th class="n">รวม (฿)</th></tr>
    ${ROLE_KEYS.filter(k => by[k]).map(k => `<tr><td>${esc(DB.rules.roles[k].name)}</td><td class="n">${by[k].n}</td><td class="n">${Math.round(by[k].kpi / by[k].n)}%</td><td class="n">${fmt(by[k].total)}</td></tr>`).join('')}</table></div>
    <div class="card"><div class="row"><h2 class="grow" style="margin:0">รายคน</h2><button class="btn sm" id="csv">ดาวน์โหลด CSV (Excel)</button></div><div class="scroll"><table>
-   <tr><th>ชื่อ</th><th>ขั้น</th><th class="n">วัน</th><th class="n">P1</th><th class="n">P2</th><th class="n">KPI</th><th class="n">P3</th><th class="n">รวม</th></tr>
+   <tr><th>ชื่อ</th><th>ระดับ</th><th class="n">วัน</th><th class="n">P1</th><th class="n">P2</th><th class="n">ผลงาน</th><th class="n">P3</th><th class="n">รวม</th></tr>
    ${rows.map(x => `<tr><td>${esc(x.st.name)}</td><td>${esc(gradeOf(x.st).id)}</td><td class="n">${x.c.days}</td><td class="n">${fmt(x.c.p1)}</td><td class="n">${fmt(x.c.p2)}</td><td class="n">${Math.round(x.c.kpiPct)}%${x.c.gate ? '⛔' : ''}</td><td class="n">${fmt(x.c.p3)}</td><td class="n"><b>${fmt(x.c.total)}</b></td></tr>`).join('')}
    </table></div></div>`;
-  $('view').innerHTML = html; bindMonth();
+  bindMonth();
   $('csv').onclick = () => {
-    const head = ['เดือน', 'ชื่อ', 'ตำแหน่ง', 'ขั้น', 'วันทำงาน', 'P1 ฐาน', 'P2 ทักษะ', 'KPI %', 'ตัดโบนัส', 'P3 ผลงาน', 'รวม', 'หมายเหตุ'];
+    const head = ['เดือน', 'รหัส', 'ชื่อ', 'โครงการ', 'สายงาน', 'ระดับ', 'วันทำงาน', 'P1 ฐาน', 'P2 ทักษะ', 'ผลงาน %', 'งดโบนัส', 'P3 ผลงาน', 'รวม', 'หมายเหตุ'];
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [head.map(q).join(',')].concat(rows.map(x => [UI.month, x.st.name, roleOf(x.st).name, gradeOf(x.st).id, x.c.days, Math.round(x.c.p1), Math.round(x.c.p2), Math.round(x.c.kpiPct), x.c.gate ? 'ใช่' : '', Math.round(x.c.p3), Math.round(x.c.total), x.ev && x.ev.note || ''].map(q).join(',')));
+    const lines = [head.map(q).join(',')].concat(rows.map(x => [UI.month, x.st.code || '', x.st.name, x.st.site || '', roleOf(x.st).name, gradeOf(x.st).id, x.c.days, Math.round(x.c.p1), Math.round(x.c.p2), Math.round(x.c.kpiPct), x.c.gate ? 'ใช่' : '', Math.round(x.c.p3), Math.round(x.c.total), x.ev && x.ev.note || ''].map(q).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const name = 'salary3p-' + UI.month + '.csv';
     const file = new File([blob], name, { type: 'text/csv' });
@@ -393,58 +485,177 @@ function renderSum() {
   };
 }
 
-/* ---------- แท็บ เกณฑ์ ---------- */
-let RD = null; // ร่างเกณฑ์ที่กำลังแก้ (ยังไม่บันทึก)
-function renderRules() {
-  if (!RD) RD = clone(DB.rules);
-  let html = `<div class="card"><h2>เกณฑ์ P1 P2 P3</h2><p class="mut">แก้ตัวเลขหรือชื่อได้เลย แล้วกด บันทึกเกณฑ์ ท้ายหน้า ค่าทั้งหมดซิงก์ไปทุกเครื่อง</p></div>`;
-  for (const k of ROLE_KEYS) {
-    const r = RD.roles[k]; const daily = r.pay === 'daily';
-    html += `<div class="card edit" data-role="${k}"><h2>${esc(r.name)} <span class="tag ${ROLE_CLASS[k]}">${daily ? 'จ่ายรายวัน' : 'จ่ายรายเดือน'}</span></h2>
-    <div class="row"><span class="grow mut">วันทำงานเต็มเดือน (ใช้เฉลี่ยเมื่อมาไม่ครบ)</span><input class="num" type="number" inputmode="numeric" data-f="workDays" value="${r.workDays}" style="width:90px"></div>
-    ${['grades', 'skills', 'kpis'].map(list => {
-      const title = { grades: 'P1 ระดับขั้น ' + (daily ? '(ค่าแรง/วัน)' : '(เงินเดือนฐาน)'), skills: 'P2 ทักษะ ' + (daily ? '(บาท/วัน)' : '(บาท/เดือน)'), kpis: 'P3 ผลงานรายเดือน (บาท เมื่อผ่านเต็ม)' }[list];
-      const key = list === 'grades' ? 'base' : 'amt';
-      return `<h3>${title}</h3><table>${r[list].map((it, i) => `<tr>${list === 'grades' ? `<td style="width:64px"><input data-l="${list}" data-i="${i}" data-p="id" value="${esc(it.id)}" maxlength="6"></td>` : ''}<td><input data-l="${list}" data-i="${i}" data-p="name" value="${esc(it.name)}"></td><td class="n"><input class="num" type="number" inputmode="numeric" data-l="${list}" data-i="${i}" data-p="${key}" value="${it[key]}"></td><td style="width:44px"><button class="btn sm danger" data-rm="${list}|${i}">✕</button></td></tr>`).join('')}</table>
-      <button class="btn sm" data-add="${list}">+ เพิ่ม</button>`;
-    }).join('')}</div>`;
-  }
-  html += `<div class="card"><div class="row"><button class="btn pri grow" id="rSave">บันทึกเกณฑ์</button><button class="btn" id="rUndo">ยกเลิกที่แก้</button><button class="btn" id="rReset">คืนค่าเริ่มต้น</button></div>
-  <p class="mut">ค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำของจังหวัดที่ทำงาน ถ้าจะลดเกณฑ์ที่ใช้อยู่ ควรแจ้งพนักงานล่วงหน้า</p></div>`;
+/* ---------- โครงสร้าง (Job Grade + Competency Matrix) ---------- */
+function renderGrade() {
+  if (UI.editMode) return renderGradeEdit();
+  const k = UI.gradeRole, r = DB.rules.roles[k], daily = r.pay === 'daily', u = daily ? '/วัน' : '';
+  let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">โครงสร้างตำแหน่งและค่าตอบแทน</h2><button class="btn sm" id="gEdit">แก้ไขโครงสร้าง</button></div>${roleSeg(k, 'data-gr', false)}
+  <p class="mut" style="margin:8px 0 0">ระดับสูงขึ้น = ขอบเขตงานกว้างขึ้น รับผิดชอบมากขึ้น ฐานเงินเดือน ค่าทักษะ และโบนัสเป้าหมายจึงสูงขึ้นตาม</p></div>`;
+  html += `<div class="card"><h2>ตารางระดับขั้น ${esc(r.name)}</h2><div class="scroll"><table><tr><th>ระดับ</th><th class="n">ฐาน${u}</th><th class="n">ทักษะเต็ม${u}</th><th class="n">โบนัสเป้า/เดือน</th><th class="n">ช่วงรายได้/เดือน</th></tr>
+   ${r.grades.map(g => { const m = rangeOf(r, g); return `<tr><td><b>${esc(g.id)}</b> ${esc(g.name)}<div class="mut">${esc(g.yrs || '')}</div></td><td class="n">${fmt(g.base)}</td><td class="n">${fmt(m.s)}</td><td class="n">${fmt(g.bonus)}</td><td class="n">${fmt(m.min)} - <b>${fmt(m.max)}</b></td></tr>`; }).join('')}</table></div>
+   <p class="mut">ช่วงรายได้: ต่ำสุด = ฐานอย่างเดียว · สูงสุด = ทักษะครบทุกข้อ + ผลงานเกินเป้า 120%${daily ? ' (คิด ' + r.workDays + ' วัน)' : ''}</p></div>`;
+  html += `<div class="card"><h2>ตารางทักษะ (Competency Matrix)</h2><div class="scroll"><table class="mx"><tr><th>ทักษะ</th>${r.grades.map(g => `<th class="c">${esc(g.id)}</th>`).join('')}</tr>
+   ${r.skills.map(s => `<tr><td>${esc(s.name)}</td>${r.grades.map(g => { const a = skillAmt(s, g.id); const need = reqAt(r, s, g.id); return `<td class="c ${need ? 'req' : ''} ${a ? '' : 'na'}">${a ? fmt(a) : '–'}${need ? ' ★' : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>
+   <p class="mut">ตัวเลข = ค่าทักษะ${daily ? 'ต่อวัน' : 'ต่อเดือน'} ณ ระดับนั้น · ★ = ทักษะที่ต้องมีเมื่ออยู่ในระดับนั้น (ใช้ตรวจความพร้อมเลื่อนขั้น) · – = ระดับนี้ยังไม่จ่าย</p></div>`;
+  html += `<div class="card"><h2>หน้าที่ความรับผิดชอบและเกณฑ์เลื่อนขั้น</h2>${r.grades.map(g => `<div class="grade"><h4>${esc(g.id)} ${esc(g.name)} <span class="mut">${esc(g.yrs || '')}</span></h4><div class="mut">${esc(g.scope || '')}</div><ul>${(g.duties || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mut" style="margin:6px 0 0">⬆ เกณฑ์เลื่อนขั้น: ${esc(g.promote || '-')}</p></div>`).join('')}</div>`;
+  html += `<div class="card"><h2>ตัวชี้วัดผลงาน (P3)</h2><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th></tr>${r.kpis.map(x => `<tr><td><b>${esc(x.name)}</b><div class="mut">${esc(x.crit || '')}</div></td><td class="n">${+x.w || 0}%</td></tr>`).join('')}</table>
+   <p class="mut">ให้คะแนนแต่ละข้อ: ต่ำกว่าเกณฑ์ 0% · บางส่วน 50% · ตามเป้า 100% · เกินเป้า 120% แล้วถ่วงน้ำหนัก</p></div>`;
   $('view').innerHTML = html;
-  document.querySelectorAll('[data-role]').forEach(card => {
-    const k = card.dataset.role, r = RD.roles[k];
-    card.querySelector('[data-f=workDays]').onchange = e => r.workDays = Math.max(1, Math.min(31, +e.target.value || 26));
-    card.querySelectorAll('[data-l]').forEach(inp => inp.onchange = () => { const it = r[inp.dataset.l][+inp.dataset.i]; const p = inp.dataset.p; it[p] = (p === 'base' || p === 'amt') ? Math.max(0, +inp.value || 0) : inp.value.trim(); });
-    card.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const [l, i] = b.dataset.rm.split('|'); if (r[l].length < 2) { toast('ต้องมีอย่างน้อย 1 รายการ'); return; } r[l].splice(+i, 1); renderRules(); });
-    card.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const l = b.dataset.add; if (l === 'grades') r.grades.push({ id: r.short + (r.grades.length + 1), name: 'ขั้นใหม่', base: 0 }); else r[l].push({ id: (l === 'skills' ? 's' : 'k') + uid(), name: 'รายการใหม่', amt: 0 }); renderRules(); });
-  });
-  $('rSave').onclick = () => { DB.rules = RD; RD = null; touch('r', DB.rules); toast('บันทึกเกณฑ์แล้ว'); render(); };
-  $('rUndo').onclick = () => { RD = null; render(); };
-  $('rReset').onclick = () => { if (!confirm('คืนเกณฑ์ทั้งหมดเป็นค่าเริ่มต้น?')) return; DB.rules = clone(DEFAULT_RULES); RD = null; touch('r', DB.rules); render(); };
+  document.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { UI.gradeRole = b.dataset.gr; render(); });
+  $('gEdit').onclick = () => { UI.editMode = true; RD = clone(DB.rules); render(); };
+}
+function renderGradeEdit() {
+  if (!RD) RD = clone(DB.rules);
+  const k = UI.gradeRole, r = RD.roles[k], daily = r.pay === 'daily', u = daily ? '/วัน' : '';
+  const wSum = r.kpis.reduce((a, x) => a + (+x.w || 0), 0);
+  let html = `<div class="card"><h2>แก้ไขโครงสร้าง</h2>
+   <label>ชื่อบริษัท (แสดงบนหัวแอปและใบแจ้งค่าตอบแทน)<input id="eCo" style="width:100%" value="${esc(RD.company || '')}" maxlength="80"></label>
+   ${roleSeg(k, 'data-gr', false)}
+   <div class="row" style="margin-top:8px"><span class="grow mut">วันทำงานเต็มเดือน (ใช้เฉลี่ยเมื่อมาไม่ครบ)</span><input class="num" type="number" inputmode="numeric" id="eWd" value="${r.workDays}" style="width:90px"></div></div>
+  <div class="card edit"><h2>ระดับขั้น</h2>${r.grades.map((g, i) => `<div class="grade">
+     <div class="row"><input data-g="${i}|id" value="${esc(g.id)}" maxlength="6" style="width:70px"><input data-g="${i}|name" value="${esc(g.name)}" class="grow"><button class="btn sm danger" data-grm="${i}">✕</button></div>
+     <div class="row" style="margin-top:6px"><label class="mut">ประสบการณ์ <input data-g="${i}|yrs" value="${esc(g.yrs || '')}" style="width:100px"></label><label class="mut">ขั้นต่ำ (ปี) <input class="num" type="number" inputmode="numeric" data-g="${i}|minY" value="${+g.minY || 0}" style="width:64px"></label><label class="mut">ฐาน${u} <input class="num" type="number" inputmode="numeric" data-g="${i}|base" value="${g.base}"></label><label class="mut">โบนัสเป้า <input class="num" type="number" inputmode="numeric" data-g="${i}|bonus" value="${g.bonus || 0}"></label></div>
+     <label class="mut">ขอบเขตงาน<input data-g="${i}|scope" value="${esc(g.scope || '')}" style="width:100%"></label>
+     <label class="mut">หน้าที่หลัก (บรรทัดละข้อ)<textarea data-g="${i}|duties" rows="3" style="width:100%">${esc((g.duties || []).join('\n'))}</textarea></label>
+     <label class="mut">เกณฑ์เลื่อนขั้น<textarea data-g="${i}|promote" rows="2" style="width:100%">${esc(g.promote || '')}</textarea></label></div>`).join('')}
+   <button class="btn sm" id="gAdd">+ เพิ่มระดับ</button></div>
+  <div class="card edit"><h2>ค่าทักษะตามระดับ${daily ? ' (บาท/วัน)' : ' (บาท/เดือน)'}</h2><div class="scroll"><table><tr><th>ทักษะ</th>${r.grades.map(g => `<th class="c">${esc(g.id)}</th>`).join('')}<th>ต้องมีที่</th><th></th></tr>
+   ${r.skills.map((s, i) => `<tr><td style="min-width:180px"><input data-s="${i}|name" value="${esc(s.name)}"></td>${r.grades.map(g => `<td><input class="num" type="number" inputmode="numeric" data-sa="${i}|${esc(g.id)}" value="${skillAmt(s, g.id)}" style="width:76px"></td>`).join('')}<td><select data-s="${i}|req"><option value="">ไม่บังคับ</option>${r.grades.map(g => `<option ${s.req === g.id ? 'selected' : ''}>${esc(g.id)}</option>`).join('')}</select></td><td><button class="btn sm danger" data-srm="${i}">✕</button></td></tr>`).join('')}</table></div>
+   <button class="btn sm" id="sAdd">+ เพิ่มทักษะ</button></div>
+  <div class="card edit"><h2>ตัวชี้วัดผลงาน <span class="tag ${wSum === 100 ? 'okk' : 'req'}">น้ำหนักรวม ${wSum}%</span></h2><table><tr><th>ตัวชี้วัด / เกณฑ์วัด</th><th class="n">น้ำหนัก %</th><th></th></tr>
+   ${r.kpis.map((x, i) => `<tr><td><input data-kp="${i}|name" value="${esc(x.name)}"><input data-kp="${i}|crit" value="${esc(x.crit || '')}" placeholder="เกณฑ์วัด เช่น ตามเป้า = ..." style="margin-top:4px"></td><td class="n"><input class="num" type="number" inputmode="numeric" data-kp="${i}|w" value="${+x.w || 0}" style="width:70px"></td><td><button class="btn sm danger" data-krm="${i}">✕</button></td></tr>`).join('')}</table>
+   <button class="btn sm" id="kAdd">+ เพิ่มตัวชี้วัด</button></div>
+  <div class="card"><div class="row"><button class="btn pri grow" id="rSave">บันทึกโครงสร้าง</button><button class="btn" id="rUndo">ยกเลิก</button><button class="btn" id="rReset">คืนค่าเริ่มต้น</button></div>
+  <p class="mut">ค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำของจังหวัด ถ้าจะลดอัตราที่ใช้อยู่ ควรแจ้งพนักงานล่วงหน้า เปลี่ยนรหัสระดับแล้ว พนักงานในระดับนั้นต้องเลือกระดับใหม่</p></div>`;
+  $('view').innerHTML = html;
+  const num = v => Math.max(0, +v || 0);
+  $('eCo').onchange = e => RD.company = e.target.value.trim();
+  $('eWd').onchange = e => r.workDays = Math.max(1, Math.min(31, +e.target.value || 26));
+  document.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { UI.gradeRole = b.dataset.gr; render(); });
+  document.querySelectorAll('[data-g]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.g.split('|'); const g = r.grades[+i]; if (p === 'base' || p === 'bonus' || p === 'minY') g[p] = num(inp.value); else if (p === 'duties') g.duties = inp.value.split('\n').map(x => x.trim()).filter(Boolean); else if (p === 'id') { const old = g.id, nv = inp.value.trim() || old; g.id = nv; r.skills.forEach(s => { if (s.amt && typeof s.amt === 'object' && old in s.amt) { s.amt[nv] = s.amt[old]; if (nv !== old) delete s.amt[old]; } if (s.req === old) s.req = nv; }); } else g[p] = inp.value.trim(); });
+  document.querySelectorAll('[data-s]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.s.split('|'); r.skills[+i][p] = inp.value.trim(); });
+  document.querySelectorAll('[data-sa]').forEach(inp => inp.onchange = () => { const [i, gid] = inp.dataset.sa.split('|'); const s = r.skills[+i]; if (!s.amt || typeof s.amt !== 'object') s.amt = {}; s.amt[gid] = num(inp.value); });
+  document.querySelectorAll('[data-kp]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.kp.split('|'); r.kpis[+i][p] = p === 'w' ? num(inp.value) : inp.value.trim(); if (p === 'w') renderGradeEdit(); });
+  const rm = (list, i) => { if (r[list].length < 2) { toast('ต้องมีอย่างน้อย 1 รายการ'); return; } r[list].splice(i, 1); renderGradeEdit(); };
+  document.querySelectorAll('[data-grm]').forEach(b => b.onclick = () => rm('grades', +b.dataset.grm));
+  document.querySelectorAll('[data-srm]').forEach(b => b.onclick = () => rm('skills', +b.dataset.srm));
+  document.querySelectorAll('[data-krm]').forEach(b => b.onclick = () => rm('kpis', +b.dataset.krm));
+  $('gAdd').onclick = () => { const last = r.grades[r.grades.length - 1]; r.grades.push({ id: r.short + (r.grades.length + 1), minY: (+last.minY || 0) + 2, name: 'ระดับใหม่', yrs: '', base: last.base, bonus: last.bonus, scope: '', duties: [], promote: '' }); renderGradeEdit(); };
+  $('sAdd').onclick = () => { r.skills.push({ id: 's' + uid(), name: 'ทักษะใหม่', amt: {}, req: '' }); renderGradeEdit(); };
+  $('kAdd').onclick = () => { r.kpis.push({ id: 'k' + uid(), name: 'ตัวชี้วัดใหม่', w: 0, crit: '' }); renderGradeEdit(); };
+  $('rSave').onclick = () => {
+    const bad = ROLE_KEYS.filter(x => RD.roles[x].kpis.reduce((a, y) => a + (+y.w || 0), 0) !== 100);
+    if (bad.length && !confirm('น้ำหนัก KPI ของ ' + bad.map(x => RD.roles[x].name).join(', ') + ' ไม่ครบ 100% ระบบจะเฉลี่ยให้อัตโนมัติ บันทึกต่อไหม?')) return;
+    DB.rules = RD; RD = null; UI.editMode = false; touch('r', DB.rules); toast('บันทึกโครงสร้างแล้ว'); render();
+  };
+  $('rUndo').onclick = () => { RD = null; UI.editMode = false; render(); };
+  $('rReset').onclick = () => { if (!confirm('คืนโครงสร้างทั้งหมดเป็นค่าเริ่มต้น?')) return; RD = clone(DEFAULT_RULES); RD.company = DB.rules.company; renderGradeEdit(); toast('กด บันทึกโครงสร้าง เพื่อยืนยัน'); };
 }
 
-/* ---------- แท็บ หลักการ ---------- */
+/* ---------- ทดสอบ: หาระดับที่เหมาะ ---------- */
+const YRS_OPT = [[0, 'ไม่ถึง 1 ปี'], [1, '1-2 ปี'], [2, '2-3 ปี'], [3, '3-5 ปี'], [5, '5-8 ปี'], [8, '8 ปีขึ้นไป']];
+function assess(roleKey, t) {
+  const r = DB.rules.roles[roleKey];
+  const top = r.grades[r.grades.length - 1];
+  const skW = r.skills.reduce((a, s) => a + skillAmt(s, top.id), 0) || 1;
+  const skillScore = r.skills.reduce((a, s) => a + (t.skills[s.id] ? skillAmt(s, top.id) : 0), 0) / skW;
+  const allDuties = r.grades.flatMap((g, gi) => (g.duties || []).map((d, di) => gi + '|' + di));
+  const dutyScore = allDuties.length ? allDuties.filter(k => t.duties[k]).length / allDuties.length : 0;
+  const maxY = Math.max(1, ...r.grades.map(g => +g.minY || 0));
+  const expScore = Math.min(1, (+t.yrs || 0) / maxY);
+  const score = Math.round(skillScore * 50 + dutyScore * 30 + expScore * 20);
+  const per = r.grades.map((g, gi) => {
+    const needSk = r.skills.filter(s => reqAt(r, s, g.id));
+    const missSk = needSk.filter(s => !t.skills[s.id]);
+    const du = (g.duties || []).map((d, di) => gi + '|' + di); const duOk = du.filter(k => t.duties[k]).length;
+    const duNeed = gi === 0 ? 0 : Math.ceil(du.length / 2);
+    const yOk = (+t.yrs || 0) >= (+g.minY || 0);
+    return { g, gi, missSk, duOk, duTot: du.length, duNeed, yOk, ok: !missSk.length && duOk >= duNeed && yOk };
+  });
+  let fit = per[0]; for (const p of per) if (p.ok) fit = p;
+  const next = per[fit.gi + 1] || null;
+  return { score, skillScore, dutyScore, expScore, per, fit, next, firstOk: per[0].ok };
+}
+function renderTest() {
+  const k = UI.testRole, r = DB.rules.roles[k], t = UI.test;
+  const res = assess(k, t);
+  const daily = r.pay === 'daily';
+  let html = `<div class="card"><h2>แบบทดสอบประเมินระดับ</h2><p class="mut" style="margin:0">ใช้ตอนรับคนใหม่ หรือทบทวนระดับของคนเดิม ตอบตามที่ทำได้จริงและมีหลักฐาน (ใบรับรอง ผลงานจริง คำยืนยันจากหัวหน้า) ระบบจะให้คะแนนและแนะนำระดับที่เหมาะ</p>${roleSeg(k, 'data-tr', false)}</div>
+  <div class="card"><h2>1. ประสบการณ์ในสายงานนี้</h2><div class="lv lvh">${YRS_OPT.map(([v, n]) => `<label><input type="radio" name="tY" value="${v}" ${+t.yrs === v ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+  <div class="card"><h2>2. ทักษะที่ทำได้เองโดยไม่ต้องมีคนคุม</h2><div class="lv">${r.skills.map(s => `<label><input type="checkbox" data-ts="${esc(s.id)}" ${t.skills[s.id] ? 'checked' : ''}><span class="grow">${esc(s.name)}${s.req ? ` <span class="tag req">ต้องมีตั้งแต่ ${esc(s.req)}</span>` : ''}</span></label>`).join('')}</div></div>
+  <div class="card"><h2>3. หน้าที่ที่เคยรับผิดชอบเองจริง</h2>${r.grades.map((g, gi) => `<h3>งานระดับ ${esc(g.id)}</h3><div class="lv">${(g.duties || []).map((d, di) => `<label><input type="checkbox" data-td="${gi}|${di}" ${t.duties[gi + '|' + di] ? 'checked' : ''}><span class="grow">${esc(d)}</span></label>`).join('')}</div>`).join('')}</div>
+  <div class="card" id="tRes"><h2>ผลประเมิน</h2>
+   <div class="row"><div class="grow"><div class="mut">คะแนนเทียบทั้งสายงาน</div><div class="big">${res.score}<span class="mut" style="font-size:15px">/100</span></div></div>
+   <div style="text-align:right"><div class="mut">ระดับที่เหมาะ</div><div class="big" style="color:var(--pri)">${esc(res.fit.g.id)}</div><div>${esc(res.fit.g.name)}</div></div></div>
+   <div class="sum"><div class="p2"><b>${Math.round(res.skillScore * 100)}%</b><span>ทักษะ (50)</span></div><div class="p1"><b>${Math.round(res.dutyScore * 100)}%</b><span>หน้าที่ (30)</span></div><div class="p3"><b>${Math.round(res.expScore * 100)}%</b><span>ประสบการณ์ (20)</span></div><div><b>${fmt(rangeOf(r, res.fit.g).min)}+</b><span>ฐาน/เดือน</span></div></div>
+   ${!res.firstOk && res.fit.gi === 0 ? `<p class="note">ยังไม่ผ่านเกณฑ์ ${esc(res.fit.g.id)} ครบ แนะนำให้เริ่มที่ ${esc(res.fit.g.id)} แบบทดลองงาน แล้วฝึกทักษะที่ขาด</p>` : ''}
+   <h3>เหตุผลรายระดับ</h3><div class="scroll"><table><tr><th>ระดับ</th><th>ทักษะที่ต้องมี</th><th class="c">หน้าที่</th><th class="c">ประสบการณ์</th><th class="c">ผล</th></tr>
+   ${res.per.map(p => `<tr><td><b>${esc(p.g.id)}</b></td><td>${p.missSk.length ? '<span class="mut">ขาด: ' + p.missSk.map(s => esc(s.name)).join(', ') + '</span>' : '✓ ครบ'}</td><td class="c">${p.duOk}/${p.duTot}${p.duNeed ? ' (ต้อง ' + p.duNeed + ')' : ''}</td><td class="c">${p.yOk ? '✓' : 'ต้อง ' + (+p.g.minY || 0) + ' ปี'}</td><td class="c">${p.ok ? '<span class="tag okk">ผ่าน</span>' : '<span class="tag req">ยัง</span>'}</td></tr>`).join('')}</table></div>
+   ${res.next ? `<p class="mut">ก้าวต่อไปสู่ ${esc(res.next.g.id)}: ${[res.next.missSk.length ? 'ฝึก ' + res.next.missSk.map(s => s.name).join(', ') : '', res.next.duOk < res.next.duNeed ? 'รับผิดชอบงานระดับ ' + res.next.g.id + ' เพิ่มอีก ' + (res.next.duNeed - res.next.duOk) + ' ข้อ' : '', res.next.yOk ? '' : 'ประสบการณ์ครบ ' + (+res.next.g.minY || 0) + ' ปี'].filter(Boolean).map(esc).join(' · ') || 'ผ่านเกณฑ์แล้ว'}</p>` : `<p class="mut">อยู่ระดับสูงสุดของสายงาน ${esc(res.fit.g.promote || '')}</p>`}
+   <h3>นำผลไปใช้</h3><div class="row"><input id="tName" placeholder="ชื่อผู้ถูกประเมิน" class="grow"><button class="btn pri" id="tApply">เพิ่มเป็นพนักงาน ${esc(res.fit.g.id)}</button></div>
+   <div class="row" style="margin-top:8px"><select id="tStaff" class="grow"><option value="">หรือเลือกพนักงานเดิมเพื่อปรับระดับ/ทักษะ…</option>${Object.values(DB.staff).filter(s => !s.deleted && s.role === k).map(s => `<option value="${s.id}">${esc(s.name)} (${esc(gradeOf(s).id)})</option>`).join('')}</select><button class="btn" id="tUpd">ปรับตามผล</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm" id="tReset">ล้างคำตอบ</button></div></div>`;
+  $('view').innerHTML = html;
+  document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { UI.testRole = b.dataset.tr; UI.test = { yrs: 0, skills: {}, duties: {} }; render(); });
+  const keep = () => { const y = window.scrollY; renderTest(); window.scrollTo(0, y); };
+  document.querySelectorAll('[name=tY]').forEach(x => x.onchange = () => { t.yrs = +x.value; keep(); });
+  document.querySelectorAll('[data-ts]').forEach(x => x.onchange = () => { if (x.checked) t.skills[x.dataset.ts] = true; else delete t.skills[x.dataset.ts]; keep(); });
+  document.querySelectorAll('[data-td]').forEach(x => x.onchange = () => { if (x.checked) t.duties[x.dataset.td] = true; else delete t.duties[x.dataset.td]; keep(); });
+  $('tReset').onclick = () => { UI.test = { yrs: 0, skills: {}, duties: {} }; render(); };
+  $('tApply').onclick = () => { const name = $('tName').value.trim(); if (!name) { toast('ใส่ชื่อก่อน'); return; } const d = { id: uid(), name, code: '', site: '', start: '', role: k, grade: res.fit.g.id, skills: clone(t.skills), active: true }; DB.staff[d.id] = d; touch('s', d); toast('เพิ่ม ' + name + ' เป็น ' + res.fit.g.id + ' แล้ว'); render(); };
+  $('tUpd').onclick = () => { const st = DB.staff[$('tStaff').value]; if (!st) { toast('เลือกพนักงานก่อน'); return; } if (!confirm(`ปรับ ${st.name} จาก ${gradeOf(st).id} เป็น ${res.fit.g.id} และใช้ทักษะตามแบบทดสอบ?`)) return; st.grade = res.fit.g.id; st.skills = clone(t.skills); touch('s', st); toast('ปรับแล้ว'); render(); };
+}
+
+/* ---------- เทียบระบบเก่า vs 3P + หลักการ ---------- */
 function renderGuide() {
-  let ladder = '';
-  for (const k of ROLE_KEYS) {
-    const r = DB.rules.roles[k];
-    ladder += `<h3>${esc(r.name)}</h3><table><tr><th>ขั้น</th><th class="n">ขั้นต่ำ/เดือน</th><th class="n">สูงสุด/เดือน</th></tr>${r.grades.map(g => { const m = maxOf(k, g); return `<tr><td>${esc(g.id)} ${esc(g.name)}</td><td class="n">${fmt(m.min)}</td><td class="n"><b>${fmt(m.max)}</b></td></tr>`; }).join('')}</table>`;
-  }
-  $('view').innerHTML = `<div class="card"><h2>ระบบ 3P คืออะไร</h2>
-  <p>ค่าจ้างแบ่งเป็น 3 ก้อน เพื่อให้คนที่เก่งขึ้นและทำงานดีได้เงินมากขึ้นทันที ไม่ต้องรอขึ้นเงินเดือนปลายปี</p>
-  <ul><li><b style="color:var(--p1)">P1 Position</b> เงินเดือนฐานตามตำแหน่งและระดับขั้น จ่ายแน่นอนทุกเดือน</li>
-  <li><b style="color:var(--p2)">P2 Person</b> ค่าความสามารถ ได้เมื่อผ่านการประเมินทักษะ ได้ทุกเดือนตราบที่ยังใช้ทักษะนั้น</li>
-  <li><b style="color:var(--p3)">P3 Performance</b> โบนัสผลงานรายเดือน คิดจาก KPI ที่วัดได้จริงหน้างาน</li></ul>
-  <div class="formula">รายเดือน (วิศวกร/โฟร์แมน)
-  รวม = (ฐาน + ทักษะ) × วันทำงาน/วันเต็ม + โบนัส × KPI%
-รายวัน (ช่าง/คนงาน)
-  รวม = (ค่าแรง + ค่าทักษะ/วัน) × วันทำงาน + โบนัส × KPI%
-KPI แต่ละข้อ: ผ่าน 100% · บางส่วน 50% · ไม่ผ่าน 0%
-อุบัติเหตุร้ายแรง/ผิดกฎร้ายแรง → P3 = 0</div></div>
-  <div class="card"><h2>เส้นทางรายได้ (ทักษะครบ + ผลงานเต็ม)</h2><p class="mut">ใช้คุยกับพนักงานตอนรับเข้า/ประเมิน ให้เห็นว่าทำอะไรแล้วจะได้เท่าไหร่</p>${ladder}</div>
-  <div class="card"><h2>วิธีใช้ทุกเดือน</h2><ol><li>ต้นเดือน: แจ้ง KPI และเป้าให้ทีมรู้ก่อน</li><li>ระหว่างเดือน: เก็บหลักฐาน เช่น แผนงานจริง ใบตรวจรับ รายงานประจำวัน</li><li>สิ้นเดือน: แท็บ ประเมิน ใส่วันทำงานและกดผ่าน/บางส่วน/ไม่ผ่าน</li><li>แท็บ สรุป ดาวน์โหลด CSV ส่งบัญชี หรือกด สลิป แคปให้พนักงาน</li><li>ทุก 3-6 เดือน: ทดสอบทักษะใหม่ ติ๊กเพิ่มในแท็บ พนักงาน</li></ol></div>
-  <div class="card"><h2>ข้อควรระวัง</h2><ul class="mut"><li>KPI ต้องวัดได้ มีหลักฐาน ไม่ใช่ความรู้สึก ป้องกันข้อพิพาท</li><li>P3 ไม่ควรเกิน 15-25% ของรายได้ ไม่งั้นคนจะกลัวรายได้ไม่แน่นอน</li><li>เงินเดือนฐานรวมค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำตามกฎหมาย</li><li>ยอดในแอปยังไม่หักภาษี ประกันสังคม และไม่รวม OT</li></ul></div>`;
+  const list = activeStaff(); let pay = 0, varp = 0;
+  for (const st of list) { const c = calc(st, evalFor(st, UI.month)); pay += c.total; varp += c.p2 + c.p3; }
+  const est = lsGet('s3p.est', { pay: 0, prod: 8, cost: 5, quit: 2, sal: 18000 });
+  const payIn = est.pay || Math.round(pay);
+  const rows = [
+    ['หลักขึ้นเงินเดือน', 'ตามอายุงาน หรือความรู้สึกหัวหน้า ปีละครั้ง', 'ตามระดับ ทักษะ และผลงาน เห็นผลทุกเดือน'],
+    ['ค่าแรงช่าง', 'อัตราเดียวกัน เก่งหรือไม่เก่งได้เท่ากัน', 'ค่าแรงตามระดับ + ค่าทักษะต่อวันตามระดับ'],
+    ['ทักษะ', 'ไม่มีราคา คนไม่อยากเรียนเพิ่ม', 'ทักษะมีราคา และราคาสูงขึ้นเมื่อรับผิดชอบมากขึ้น'],
+    ['โบนัส', 'ปลายปี ตามกำไรหรือความพอใจ', 'รายเดือน ตามตัวชี้วัดที่มีน้ำหนักและหลักฐาน'],
+    ['เส้นทางเติบโต', 'ไม่ชัด ต้องรอคนข้างบนออก', 'มีระดับ หน้าที่ และเกณฑ์เลื่อนขั้นเขียนไว้'],
+    ['ความโปร่งใส', 'ไม่รู้ว่าทำอย่างไรจะได้เพิ่ม', 'เห็นสูตรและใบแจ้งค่าตอบแทนทุกเดือน'],
+    ['ต้นทุนบริษัท', 'คงที่ แม้งานช้า งานเสีย', 'ส่วนแปรผันจ่ายเมื่อได้ผลงานจริง'],
+    ['ความปลอดภัย', 'ไม่ผูกกับค่าตอบแทน', 'ผิดกฎร้ายแรง งดโบนัสทั้งเดือน']
+  ];
+  const yGain = payIn * 12 * ((+est.prod || 0) - (+est.cost || 0)) / 100;
+  const tGain = (+est.quit || 0) * (+est.sal || 0) * 12 * 0.5;
+  $('view').innerHTML = `<div class="card"><h2>ระบบเงินเดือนแบบเก่า vs 3P</h2><div class="scroll"><table><tr><th>เรื่อง</th><th>แบบเก่า</th><th>3P ตามระดับ</th></tr>${rows.map(x => `<tr><td><b>${x[0]}</b></td><td class="mut">${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</table></div>
+   ${pay ? `<p class="mut">ข้อมูลเดือน ${monthName(UI.month)} ในแอป: เงินที่จ่ายตามทักษะและผลงาน ${fmt(varp)} บาท = ${Math.round(varp / pay * 100)}% ของ ${fmt(pay)} บาท (ระบบเก่าเป็น 0%)</p>` : ''}</div>
+  <div class="card"><h2>ผลจากงานวิจัย (ต่างประเทศ ต่างอุตสาหกรรม)</h2>
+   <table><tr><th>งานวิจัย</th><th>ผลที่วัดได้</th></tr>
+   <tr><td><b>Lazear (2000)</b> ช่างติดตั้งกระจกรถยนต์ เปลี่ยนจากรายชั่วโมงเป็นจ่ายตามผลงาน</td><td>ผลผลิตต่อคน <b>+20% ถึง +36%</b> ราวครึ่งหนึ่งของส่วนที่เพิ่มกลับไปเป็นค่าจ้างพนักงาน</td></tr>
+   <tr><td><b>Murray &amp; Gerhart (1998)</b> โรงงานที่ใช้ค่าจ้างตามทักษะ เทียบโรงงานที่ไม่ใช้ 37 เดือน</td><td>ผลผลิต <b>+58%</b> · ต้นทุนแรงงานต่อชิ้น <b>−16%</b> · ของเสีย <b>−82%</b></td></tr>
+   <tr><td><b>Garbers &amp; Konradt (2014)</b> รวม 146 งานวิจัยเรื่องแรงจูงใจทางการเงิน</td><td>ผลงานดีขึ้นระดับเล็กถึงกลาง (รายคน g = 0.32 · รายทีม g = 0.45)</td></tr>
+   <tr><td><b>Gallup (2019)</b> ต้นทุนเมื่อพนักงานลาออก</td><td>หาคนใหม่แทน 1 คน เสีย <b>0.5 ถึง 2 เท่า</b>ของเงินเดือนทั้งปี</td></tr></table>
+   <p class="mut">แหล่งที่มา: <a href="https://www.nber.org/papers/w5672" target="_blank" rel="noopener">NBER w5672</a> · <a href="https://academicnewsletter.sufe.edu.cn/info/363570" target="_blank" rel="noopener">สรุป Murray &amp; Gerhart, AMJ 1998</a> · <a href="https://stafforini.com/works/garbers-2014-effect-financial-incentives/" target="_blank" rel="noopener">Garbers &amp; Konradt 2014</a> · <a href="https://www.gallup.com/workplace/247391/fixable-cost-replacing-employee.aspx" target="_blank" rel="noopener">Gallup 2019</a> · ตัวเลขเหล่านี้มาจากโรงงานและงานบริการ ไม่ใช่งานก่อสร้างไทยโดยตรง</p></div>
+  <div class="card"><h2>ประมาณการประโยชน์ต่อบริษัท <span class="tag req">สมมติฐาน ไม่ใช่ผลวิจัย</span></h2>
+   <p class="mut" style="margin-top:0">ช่วงที่ตั้งไว้ต่ำกว่างานวิจัยมาก เพราะงานก่อสร้างวัดผลรายคนยากกว่าโรงงาน ใช้คุยภายในก่อนทดลองจริง ควรเก็บตัวเลขจริง 3-6 เดือนแล้วแทนค่า</p>
+   <table><tr><th>ด้าน</th><th class="n">ประมาณการ</th></tr><tr><td>ผลผลิตต่อคน</td><td class="n">+5% ถึง +15%</td></tr><tr><td>งานแก้ (rework)</td><td class="n">−20% ถึง −40%</td></tr><tr><td>คนเก่งลาออก</td><td class="n">−10% ถึง −30%</td></tr><tr><td>ค่าจ้างรวมที่เพิ่มขึ้น</td><td class="n">+0% ถึง +8%</td></tr><tr><td>อุบัติเหตุ</td><td class="n">ไม่ใส่ตัวเลข (ไม่มีข้อมูลที่เชื่อได้)</td></tr></table>
+   <h3>เครื่องคิดประมาณการ (ใส่ตัวเลขของคุณเอง)</h3>
+   <div class="lv">
+    <label><span class="grow">ค่าจ้างรวมต่อเดือน (บาท)</span><input class="num" type="number" inputmode="numeric" data-est="pay" value="${payIn}" style="width:130px"></label>
+    <label><span class="grow">ผลผลิตที่คาดว่าเพิ่ม (%)</span><input class="num" type="number" inputmode="decimal" data-est="prod" value="${est.prod}" style="width:90px"></label>
+    <label><span class="grow">ค่าจ้างที่เพิ่มจากระบบ 3P (%)</span><input class="num" type="number" inputmode="decimal" data-est="cost" value="${est.cost}" style="width:90px"></label>
+    <label><span class="grow">คนลาออกที่ลดได้ต่อปี (คน)</span><input class="num" type="number" inputmode="numeric" data-est="quit" value="${est.quit}" style="width:90px"></label>
+    <label><span class="grow">เงินเดือนเฉลี่ยของคนที่ลาออก (บาท)</span><input class="num" type="number" inputmode="numeric" data-est="sal" value="${est.sal}" style="width:110px"></label></div>
+   <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div class="p2"><b>${fmt(yGain)}</b><span>ผลผลิตสุทธิ/ปี</span></div><div class="p3"><b>${fmt(tGain)}</b><span>ลดต้นทุนคนลาออก/ปี</span></div><div><b>${fmt(yGain + tGain)}</b><span>รวม/ปี (บาท)</span></div></div>
+   <p class="mut">สูตร: ค่าจ้าง × 12 × (ผลผลิตเพิ่ม% − ค่าจ้างเพิ่ม%) + คนที่ไม่ลาออก × เงินเดือน × 12 × 0.5 (ใช้ค่าต่ำสุดของ Gallup) · มูลค่าผลผลิตคิดเท่ากับค่าจ้างเป็นสมมติฐานแบบระมัดระวัง</p></div>
+  <div class="card"><h2>สูตร 3P</h2>
+  <ul><li><b style="color:var(--p1)">P1 Pay for Position</b> เงินเดือนฐานตามระดับ สะท้อนขอบเขตงานและภาระความรับผิดชอบ</li>
+  <li><b style="color:var(--p2)">P2 Pay for Person</b> ค่าความสามารถ อัตราสูงขึ้นตามระดับ เพราะทักษะเดียวกันในระดับสูงใช้กับงานที่ใหญ่และเสี่ยงกว่า</li>
+  <li><b style="color:var(--p3)">P3 Pay for Performance</b> โบนัสเป้าหมายของระดับ × คะแนนตัวชี้วัดถ่วงน้ำหนัก</li></ul>
+  <div class="formula">รายเดือน = (ฐาน + ค่าทักษะของระดับ) × วันทำงาน/วันเต็ม + โบนัสเป้า × ผลงาน% × วันทำงาน/วันเต็ม
+รายวัน  = (ค่าแรง + ค่าทักษะ/วัน) × วันทำงาน + โบนัสเป้า × ผลงาน% × วันทำงาน/วันเต็ม
+คะแนน: ต่ำกว่าเกณฑ์ 0 · บางส่วน 50 · ตามเป้า 100 · เกินเป้า 120
+ผิดกฎความปลอดภัยร้ายแรง → งด P3</div></div>
+  <div class="card"><h2>รอบการบริหาร</h2><ol><li><b>ต้นเดือน</b> แจ้งตัวชี้วัดและเป้าหมายให้ทีม</li><li><b>ระหว่างเดือน</b> เก็บหลักฐาน: แผนเทียบงานจริง ใบตรวจรับ รายงานประจำวัน</li><li><b>สิ้นเดือน</b> ประเมินในแท็บ ประเมิน แล้วส่งยอดจากแท็บ สรุป ให้บัญชี</li><li><b>ทุก 6 เดือน</b> ใช้แท็บ ทดสอบ ทบทวนระดับและทักษะ</li><li><b>ทุกปี</b> ทบทวนอัตราเทียบตลาดและผลประกอบการ</li></ol>
+  <p class="mut">ฐานรวมค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำตามกฎหมาย ยอดในแอปเป็นรายได้ก่อนหักภาษี ประกันสังคม และไม่รวม OT</p></div>`;
+  document.querySelectorAll('[data-est]').forEach(i => i.onchange = () => { est[i.dataset.est] = Math.max(0, +i.value || 0); lsSet('s3p.est', est); const y = window.scrollY; renderGuide(); window.scrollTo(0, y); });
 }
 
 /* ================= Firestore sync (PC ↔ iPhone) ================= */
@@ -486,6 +697,7 @@ const Sync = (() => {
       if (!r || !r.k) continue; seen.add(r.k);
       const l = objOf(r.k); const d = r.data;
       if (!d) continue;
+      if (r.k === 'rules' && !isV2(d)) { if (!DB.rules.updatedAt) DB.rules.updatedAt = now(); S.dirty.add('rules'); continue; } // เกณฑ์รุ่นเก่าบน cloud → เขียนทับด้วยรุ่นใหม่
       if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) {
         if (r.k === 'rules') DB.rules = d; else if (r.k.startsWith('s_')) DB.staff[d.id] = d; else DB.evals[d.id] = d;
         S.dirty.delete(r.k); changed = true;
@@ -578,6 +790,7 @@ const Sync = (() => {
   }
   return { init, mark, dialog, ui, get user() { return S.user; } };
 })();
+
 
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 render(); Sync.ui();
