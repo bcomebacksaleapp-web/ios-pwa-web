@@ -435,12 +435,24 @@ function gradeIdx(r, gid) { const i = r.grades.findIndex(g => g.id === gid); ret
 function skillAmt(s, gid) { return Math.max(0, +((s.amt && typeof s.amt === "object") ? s.amt[gid] : s.amt) || 0); }
 function payType(s) { return s && s.pay === 'fixed' ? 'fixed' : 'use'; } // fixed = ประจำทุกเดือน · use = จ่ายเฉพาะเดือนที่ทำจริง
 function passedOf(st, r) { return r.skills.filter(s => st && st.skills && st.skills[s.id]); }
-function normOv(st) { // ข้อมูลเก่า {type:'baht', v} → แตกเป็นรายทักษะ ตามสัดส่วนอัตราระดับ
+function weightSplit(d, r, gid, T) { // แบ่งยอดรวมค่าทักษะของคน ตามน้ำหนักความยาก (ไม่แบ่งเท่ากัน)
+  const all = passedOf(d, r), use0 = all.filter(s => skillAmt(s, gid) > 0), use = use0.length ? use0 : all, per = {}; if (!use.length) return per;
+  const step = r.pay === 'daily' ? 5 : 50, W = use.reduce((a, s) => a + (+s.w || 1.5), 0);
+  for (const s of all) per[s.id] = 0; for (const s of use) per[s.id] = Math.round(T * (+s.w || 1.5) / W / step) * step;
+  const diff = T - use.reduce((a, s) => a + per[s.id], 0); if (diff) { const top = use.reduce((m, s) => (+s.w || 0) >= (+m.w || 0) ? s : m, use[0]); per[top.id] = Math.max(0, per[top.id] + diff); }
+  return per;
+}
+function normOv(st) { // ข้อมูลเก่า {type:'baht', v} → แตกเป็นรายทักษะตามความยาก
   const o = st && st.skillOv; if (!o || o.per) return o;
-  const r = roleOf(st), gid = st.grade, ps = passedOf(st, r), v = Math.max(0, +o.v || 0), T = ps.reduce((a, x) => a + skillAmt(x, gid), 0), per = {};
-  ps.forEach(x => per[x.id] = ps.length ? Math.round((T > 0 ? v * skillAmt(x, gid) / T : v / ps.length) / 50) * 50 : 0);
-  const diff = v - Object.values(per).reduce((a, b) => a + b, 0); if (ps.length && diff) { const top = ps.reduce((m, x) => per[x.id] >= per[m.id] ? x : m, ps[0]); per[top.id] = Math.max(0, per[top.id] + diff); }
-  st.skillOv = { g: gid, per }; return st.skillOv;
+  st.skillOv = { g: st.grade, per: weightSplit(st, roleOf(st), st.grade, Math.max(0, +o.v || 0)), wsplit: 1 }; return st.skillOv;
+}
+function migrateEqualOv() { // ค่าเฉพาะคนที่แบ่งเท่ากันจากรุ่นก่อน → แบ่งตามความยากครั้งเดียว ยอดรวมเท่าเดิม ย้อนกลับได้
+  for (const st of Object.values(DB.staff || {})) { if (!st || st.deleted || !st.skillOv || !st.skillOv.per || st.skillOv.wsplit) continue;
+    const r = roleOf(st), ps = passedOf(st, r), vals = ps.map(x => +st.skillOv.per[x.id] || 0), nz = vals.filter(v => v > 0);
+    st.skillOv.wsplit = 1;
+    if (nz.length >= 2 && nz.every(v => v === nz[0]) && ps.some(x => +x.w !== +ps[0].w)) { const T = vals.reduce((a, v) => a + v, 0);
+      st.skillOv.prev = clone(st.skillOv.per); st.skillOv.per = weightSplit(st, r, st.skillOv.g || st.grade, T); }
+    touch('s', st); }
 }
 function ovOn(st, gid) { const o = normOv(st); return !!(o && o.per && (o.g || st.grade) === gid); }
 function skillRate(st, s, gid) { if (ovOn(st, gid) && st.skillOv.per[s.id] != null) return Math.max(0, +st.skillOv.per[s.id] || 0); return skillAmt(s, gid); }
@@ -603,7 +615,7 @@ function breakdown(c) { // แจงยอดรวมทีละรายก�
 }
 function useBlock(st, c) { // ค่าทักษะเดือนนี้ จ่ายตามทักษะที่ใช้จริง
   const r = roleOf(st), g = gradeOf(st), u = c.daily ? '/วัน' : '', ps = passedOf(st, r), pu = prevUsed(st, UI.month), me = ovOn(st, g.id);
-  return `<div class="row" style="margin-top:12px;align-items:center"><div class="grow"><b>ค่าทักษะเดือนนี้ ${fmt(c.skillSum)} ฿${u}</b>${me ? ' <span class="tag">ทักษะเฉพาะคนนี้</span>' : ''}<div class="mut">จ่ายเฉพาะทักษะที่ใช้จริงเดือนนี้ · ทำครบได้ ${fmt(c.skillFull)}${u} · ฐาน ${fmt(c.base)}${u}</div></div><button class="btn sm" data-sedit="${st.id}">ปรับทักษะ</button></div>
+  return `${st.skillOv && st.skillOv.prev ? `<p class="note" style="margin:10px 0 0">แบ่งค่าทักษะตามความยากแล้ว (ยอดรวมเท่าเดิม) <button class="btn sm" data-ovundo="${st.id}">ย้อนกลับ</button> <button class="btn sm" data-ovok="${st.id}">ตกลง</button></p>` : ''}<div class="row" style="margin-top:12px;align-items:center"><div class="grow"><b>ค่าทักษะเดือนนี้ ${fmt(c.skillSum)} ฿${u}</b>${me ? ' <span class="tag">ทักษะเฉพาะคนนี้</span>' : ''}<div class="mut">จ่ายเฉพาะทักษะที่ใช้จริงเดือนนี้ · ทำครบได้ ${fmt(c.skillFull)}${u} · ฐาน ${fmt(c.base)}${u}</div></div><button class="btn sm" data-sedit="${st.id}">ปรับทักษะ</button></div>
   ${ps.length ? `<div class="lv" style="margin-top:6px">${ps.map(x => { const fx = payType(x) === 'fixed', on = fx || !!c.used[x.id], ev = evalFor(st, UI.month), n = evCount(ev, x.id), pay = c.paidIds.includes(x.id), wait = on && !pay; const ub = ev && ev.usedBy && ev.usedBy[x.id];
     return `<label><input type="checkbox" data-use="${st.id}|${esc(x.id)}" ${on ? 'checked' : ''} ${fx ? 'disabled' : ''}><span class="grow">${esc(x.name)} ${wTag(x)}<small>${fx ? 'ประจำ จ่ายทุกเดือน' : wait ? '<span style="color:var(--bad)">รอหลักฐาน · ยังไม่จ่าย</span>' : on ? 'ทำเดือนนี้' + (ub ? ' · ' + esc(ub.by) + ' ' + dtTxt(ub.at) : '') : 'เดือนนี้ไม่ได้ทำ'}</small>${on && !fx ? `<button class="btn sm evb${n ? ' has' : ''}" data-evd="${st.id}|${esc(x.id)}">${n ? 'หลักฐาน ' + n : '+ แนบหลักฐาน'}</button>` : ''}</span><b style="white-space:nowrap;${pay ? '' : 'color:var(--mut);font-weight:400'}">+${fmt(skillRate(st, x, g.id))}</b></label>`; }).join('')}</div>
   <div class="row" style="margin-top:6px"><button class="btn sm" data-useall="${st.id}">ทำครบทุกทักษะ</button><button class="btn sm" data-useclr="${st.id}">ล้าง</button>${pu ? `<button class="btn sm" data-useprev="${st.id}">เหมือนเดือนก่อน</button>` : ''}</div>`
@@ -683,11 +695,8 @@ function bindSkillList(d, r, gid, p, redraw) {
   document.querySelectorAll(`[data-${p}m]`).forEach(b => b.onclick = e => { e.preventDefault(); const m = b.getAttribute(`data-${p}m`);
     if (m === 'me' && !ovOn(d, gid)) d.skillOv = { g: gid, per: Object.fromEntries(r.skills.map(s => [s.id, skillAmt(s, gid)])) };
     if (m === 'lv') delete d.skillOv; redraw(); });
-  document.querySelectorAll(`[data-${p}w]`).forEach(b => b.onclick = e => { e.preventDefault(); const ps = passedOf(d, r).filter(s => skillAmt(s, gid) > 0); const use = ps.length ? ps : passedOf(d, r); if (!use.length) return;
-    const step = r.pay === 'daily' ? 5 : 50, T = use.reduce((a, s) => a + skillRate(d, s, gid), 0), W = use.reduce((a, s) => a + (+s.w || 1.5), 0);
-    for (const s of passedOf(d, r)) d.skillOv.per[s.id] = 0; for (const s of use) d.skillOv.per[s.id] = Math.round(T * (+s.w || 1.5) / W / step) * step;
-    const diff = T - use.reduce((a, s) => a + d.skillOv.per[s.id], 0); if (diff) { const top = use.reduce((m, s) => (+s.w || 0) >= (+m.w || 0) ? s : m, use[0]); d.skillOv.per[top.id] = Math.max(0, d.skillOv.per[top.id] + diff); }
-    redraw(); toast('จัดตามความยากแล้ว ยอดรวม ' + fmt(T) + ' เท่าเดิม กดบันทึกเพื่อใช้'); });
+  document.querySelectorAll(`[data-${p}w]`).forEach(b => b.onclick = e => { e.preventDefault(); const T = passedOf(d, r).reduce((a, s) => a + skillRate(d, s, gid), 0); if (!T) return;
+    d.skillOv.per = weightSplit(d, r, gid, T); delete d.skillOv.prev; redraw(); toast('จัดตามความยากแล้ว ยอดรวม ' + fmt(T) + ' เท่าเดิม กดบันทึกเพื่อใช้'); });
   document.querySelectorAll(`[data-${p}r]`).forEach(x => { x.onclick = e => e.stopPropagation();
     x.oninput = () => { d.skillOv.per[x.getAttribute(`data-${p}r`)] = Math.max(0, Math.round(+x.value || 0)); const t = $(`${p}Tot`); if (t) t.textContent = skillTotTxt(d, r, gid); };
     x.onchange = () => redraw(); });
@@ -764,6 +773,8 @@ function bindEvalInputs() {
   document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const [sid, kid, x] = b.dataset.k.split('|'); upd(sid, ev => { ev.kpi = ev.kpi || {}; ev.kpi[kid] = +x; }); render(); });
   const setUsed = (sid, f) => { const st = DB.staff[sid]; upd(sid, ev => { const cur = { ...usedMap(st, ev) }; ev.used = f(cur, st); }); render(); };
   document.querySelectorAll('[data-use]').forEach(x => x.onchange = () => { const [sid, k] = x.dataset.use.split('|'); upd(sid, ev => { ev.usedBy = ev.usedBy || {}; if (x.checked) ev.usedBy[k] = { by: whoAmI(), at: now() }; else delete ev.usedBy[k]; }); setUsed(sid, cur => { if (x.checked) cur[k] = true; else delete cur[k]; return cur; }); });
+  document.querySelectorAll('[data-ovundo]').forEach(b => b.onclick = () => { const st = DB.staff[b.dataset.ovundo]; st.skillOv.per = st.skillOv.prev; delete st.skillOv.prev; touch('s', st); render(); toast('ย้อนกลับเป็นค่าเดิมแล้ว'); });
+  document.querySelectorAll('[data-ovok]').forEach(b => b.onclick = () => { const st = DB.staff[b.dataset.ovok]; delete st.skillOv.prev; touch('s', st); render(); });
   document.querySelectorAll('[data-evd]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const [sid, k] = b.dataset.evd.split('|'); editEvidence(DB.staff[sid], k); });
   document.querySelectorAll('[data-useall]').forEach(b => b.onclick = () => { const sid = b.dataset.useall; upd(sid, ev => { ev.usedBy = ev.usedBy || {}; for (const s of passedOf(DB.staff[sid], roleOf(DB.staff[sid]))) if (!ev.usedBy[s.id]) ev.usedBy[s.id] = { by: whoAmI(), at: now() }; }); setUsed(sid, (cur, st) => Object.fromEntries(passedOf(st, roleOf(st)).map(s => [s.id, true]))); });
   document.querySelectorAll('[data-useclr]').forEach(b => b.onclick = () => { upd(b.dataset.useclr, ev => { ev.usedBy = {}; }); setUsed(b.dataset.useclr, () => ({})); });
@@ -1328,7 +1339,7 @@ const Sync = (() => {
       S.first = false;
     }
     lsSet('s3p.dirty', [...S.dirty]);
-    if (changed) { saveLocal(); render(); }
+    if (changed) { migrateEqualOv(); saveLocal(); render(); }
     syncPhotos(); syncFiles();
     if (S.dirty.size || S.pdirty.size) kick(800);
   }
@@ -1441,9 +1452,10 @@ const Sync = (() => {
 
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 if (DB.rules.__mig) { delete DB.rules.__mig; if (MIG_PRE) { DB.rules.undo = { at: now(), label: 'ก่อนจัดค่าทักษะตามความยาก', rules: MIG_PRE }; touch('r', DB.rules); } else saveLocal(); }
+migrateEqualOv();
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); Sync.syncFiles(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v21';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
 async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
   if (location.protocol === 'file:' || document.getElementById('updBan')) return;
