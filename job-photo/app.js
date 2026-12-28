@@ -78,7 +78,7 @@ async function loadModels() {
   if (models) return models;
   const prog = { seg: 0, face: 0 };
   const upd = () => setLoad('กำลังโหลดตัวช่วยตัดพื้นหลัง...', (prog.seg * 16 + prog.face * 4) / 20 * 0.8);
-  const vision = await import('./vendor/vision_bundle.mjs');
+  const vision = await import('./vendor/vision_bundle.js');
   const [segBuf, faceBuf] = await Promise.all([
     fetchWithProgress('models/selfie_multiclass_256x256.tflite', (v) => { prog.seg = v; upd(); }),
     fetchWithProgress('models/face_landmarker.task', (v) => { prog.face = v; upd(); }),
