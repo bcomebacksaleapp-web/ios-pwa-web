@@ -513,8 +513,8 @@ async function ensure(id) {
   return an;
 }
 
-$('file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); };
+async function addFile(f) {
   try {
     $('pvCard').hidden = false; $('busy').hidden = false; $('busy').textContent = 'กำลังเตรียมรูป…';
     const url = URL.createObjectURL(f); const img = await loadImg(url); URL.revokeObjectURL(url);
@@ -527,7 +527,8 @@ $('file').onchange = async e => {
     Sync.markPhoto(id); Sync.mark(id);
     select(id);
   } catch (err) { $('busy').textContent = 'เปิดรูปไม่ได้: ' + (err.message || err); }
-};
+}
+window.addEventListener('error', e => { const b = $('busy'); if (b && !$('pvCard').hidden) { b.hidden = false; b.textContent = 'เกิดข้อผิดพลาด: ' + e.message; } });
 
 /* drag to move */
 (() => {
@@ -749,6 +750,9 @@ window.addEventListener('resize', redraw);
   const want = lsGet('idp.cur', null), L = live();
   if (L.length) select(META[want] && !META[want].deleted ? want : L[0].id);
   if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
+  // ทดสอบด้วยรูปตัวอย่างสาธารณะ: ?demo=<ลิงก์รูปจาก upload.wikimedia.org>
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo && /^https:\/\/upload\.wikimedia\.org\//.test(demo)) { try { addFile(await (await fetch(demo)).blob()); } catch (e) { console.error(e); } }
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
