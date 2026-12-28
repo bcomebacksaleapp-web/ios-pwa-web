@@ -96,11 +96,15 @@ async function loadModels() {
   return models;
 }
 
+function showErr(msg) { const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
+window.addEventListener('error', (e) => showErr('ข้อผิดพลาด: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => showErr('ข้อผิดพลาด: ' + (e.reason && e.reason.message || e.reason)));
 function setLoad(msg, frac) { $('loadMsg').textContent = msg; if (frac != null) $('loadBar').style.width = Math.round(frac * 100) + '%'; }
 function show(id) { for (const s of ['start', 'loading', 'editor']) $(s).classList.toggle('hidden', s !== id); $('btnNew').classList.toggle('hidden', id !== 'editor'); }
 
 // ---------- เปิดรูป ----------
 async function openFile(file) {
+  $('err').classList.add('hidden');
   show('loading'); setLoad('กำลังเปิดรูป...', 0.02);
   try {
     const url = URL.createObjectURL(file);
@@ -127,8 +131,8 @@ async function openFile(file) {
     fg = document.createElement('canvas'); fg.width = w; fg.height = h;
   } catch (err) {
     console.error(err);
-    alert((err && err.message) || 'เปิดรูปไม่สำเร็จ');
     show('start');
+    showErr((err && (err.message || String(err))) || 'เปิดรูปไม่สำเร็จ');
   }
 }
 
@@ -150,7 +154,7 @@ function startWorker() {
       if (dirty) { dirty = false; requestRender(); }
     } else if (m.type === 'error') {
       busy = false; $('busy').classList.remove('show');
-      alert('ประมวลผลไม่สำเร็จ: ' + m.message);
+      showErr('ประมวลผลไม่สำเร็จ: ' + m.message);
     }
   };
 }

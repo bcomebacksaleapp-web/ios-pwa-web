@@ -1,6 +1,6 @@
 // Service worker: เก็บไฟล์แอปไว้ในเครื่อง เปิดได้แม้ไม่มีเน็ตหลังเปิดครั้งแรก
 // แก้ไฟล์แอปเมื่อไหร่ ให้เพิ่มเลข VERSION ทุกครั้ง
-const VERSION = 'jobphoto-v1';
+const VERSION = 'jobphoto-v2';
 const BIG = 'jobphoto-ai-v1'; // โมเดลและ wasm (ไฟล์ใหญ่ เปลี่ยนชื่อ cache เมื่ออัปเดตโมเดลเท่านั้น)
 const FILES = ['./', './index.html', './app.js', './proc.js', './pipe.js', './worker.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
