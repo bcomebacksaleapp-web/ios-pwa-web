@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>โรงอาหาร 3D (Blender) · นับวัสดุ</title>
+<script type="module" src="model-viewer.min.js"></script>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mut:#6e6e73;--tint:#0a6cdc}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--mut:#98989f;--tint:#4ea3ff}}
+body{margin:0;font-family:-apple-system,system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));line-height:1.5}
+main{max-width:900px;margin:0 auto}
+h1{font-size:26px;margin:6px 0 2px}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}
+.warn{background:rgba(255,159,10,.15);border-radius:12px;padding:10px 12px;font-size:14px}
+model-viewer{width:100%;height:60vh;background:#222;border-radius:14px}
+.big{font-size:30px;font-weight:800}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+img{width:100%;border-radius:12px;display:block}
+a{color:var(--tint)}
+.btn{display:inline-block;background:var(--tint);color:#fff;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:600}
+</style>
+</head>
+<body><main>
+<a href="../">‹ กลับแอปนับวัสดุ</a>
+<h1>โรงอาหาร 3D จาก Blender</h1>
+<p class="mut">โมเดลแบบกำหนดค่า (parametric) สร้างด้วย Blender 5.3 · ไม่ใช่การสแกนจากรูป</p>
+<div class="warn">จำนวนแถวและคอลัมน์ในโมเดลนี้เป็น<b>ค่าประมาณจากรูป 4 รูป</b> (5 คอลัมน์ × 9 แถว, เก้าอี้ 4 ตัวต่อโต๊ะ) ยังไม่ใช่ยอดจริง ถ้านับโต๊ะแถวริมสุด 1 แถว และคอลัมน์ริมสุด 1 คอลัมน์ที่หน้างาน โมเดลจะสร้างใหม่ให้ตรงได้</div>
+<div class="card row"><div><div class="mut">โต๊ะในโมเดล</div><div class="big" id="nt">45</div></div><div><div class="mut">เก้าอี้ในโมเดล</div><div class="big" id="nc">180</div></div><div><div class="mut">ผังโต๊ะ</div><div class="big" id="grid">5 × 9</div></div></div>
+<model-viewer src="hall.glb" ios-src="hall.usdz" ar ar-modes="quick-look webxr scene-viewer" camera-controls touch-action="pan-y" shadow-intensity="0.6" camera-orbit="35deg 60deg auto" alt="โมเดล 3D โรงอาหาร"></model-viewer>
+<p class="mut">หมุนด้วยนิ้ว · บน iPhone กดปุ่ม AR มุมขวาล่างเพื่อวางโมเดลบนพื้นจริง (AR Quick Look)</p>
+<div class="card"><b>ภาพจากด้านบน</b> (มองลงมาไม่มีอะไรบังกัน นับง่ายที่สุด)<img src="hall_top.jpg" alt="มุมบน"></div>
+<div class="card"><b>ภาพมุมกว้าง</b><img src="hall_persp.jpg" alt="มุมกว้าง"></div>
+<p><a class="btn" href="hall.usdz" rel="ar">เปิดใน AR (USDZ)</a> <a href="hall.glb" download>ดาวน์โหลด GLB</a></p>
+<p class="mut">สคริปต์ Blender: <a href="hall_blender.py">hall_blender.py</a> · ตัวแสดงผล: Google model-viewer (Apache-2.0)</p>
+</main>
+<script>fetch('hall.json').then(r=>r.json()).then(j=>{document.getElementById('nt').textContent=j.tables;document.getElementById('nc').textContent=j.chairs;document.getElementById('grid').textContent=j.cols+' × '+j.rows;}).catch(()=>{});</script>
+</body></html>

@@ -297,6 +297,7 @@ function vSet() {
   <button class="btn pri" data-act="addItem" style="margin-top:10px;width:100%">+ เพิ่มชนิดของ</button></div>
   <div class="card"><h3>AI ช่วยนับจากรูป</h3><label class="row" style="gap:10px"><input type="checkbox" id="optAI" ${autoAI() ? 'checked' : ''} style="width:24px;height:24px;min-height:0"> <span class="grow">นับอัตโนมัติทันทีที่แนบรูป</span></label>
   <p class="mut">ใช้ YOLO11s ของ Ultralytics (AGPL-3.0) ตรวจหาเก้าอี้และโต๊ะ แบ่งรูปเป็นช่องย่อยแบบ SAHI แล้วรวมผล ทำงานในเครื่อง ไม่ส่งรูปออกไป ครั้งแรกต้องโหลดไฟล์ราว 60 MB (แนะนำ Wi-Fi) จากนั้นใช้ออฟไลน์ได้ · AI มักเจอของแถวหน้าได้ดี แต่พลาดแถวไกลที่บังกัน ต้องตรวจและแตะเพิ่มเองทุกครั้ง · จับคู่ชนิดจากชื่อที่มีคำว่า "เก้าอี้" และ "โต๊ะ"</p></div>
+  <div class="card"><h3>โมเดล 3D (ทดลอง)</h3><p class="mut">ผังโรงอาหารที่สร้างด้วย Blender ดูหมุนได้และวางใน AR บน iPhone</p><a class="btn" href="3d/" style="display:inline-block;text-decoration:none">ดูโมเดล 3D</a></div>
   <div class="card"><h3>ซิงก์และสำรองข้อมูล</h3><p class="mut">ล็อกอิน Google บัญชีเดียวกันทั้งคอมและ iPhone ข้อมูลและรูปจะตรงกัน (เก็บใน Firebase โปรเจกต์เดิม area-lab)</p><div class="row"><button class="btn" data-act="sync">ตั้งค่าซิงก์</button><button class="btn" data-act="bkOut">ดาวน์โหลดไฟล์สำรอง</button><button class="btn" data-act="bkIn">นำเข้าไฟล์สำรอง</button></div></div>
   <p class="mut">นับวัสดุ v1 · ข้อมูลเก็บในเครื่องนี้ก่อนเสมอ ใช้ออฟไลน์ได้</p>`;
 }

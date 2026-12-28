@@ -1,6 +1,6 @@
 // Service worker: keeps the app's files on the device so it opens offline after the first visit.
 // BUMP `VERSION` every time any cached file changes, otherwise installed copies keep the old files.
-const VERSION = 'matcount-v3';
+const VERSION = 'matcount-v4';
 const AI_CACHE = 'matcount-ai-v1'; // big AI files (model + ONNX Runtime): kept across app updates, bump only when ./ai/ changes
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
