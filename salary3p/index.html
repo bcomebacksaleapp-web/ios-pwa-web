@@ -97,6 +97,7 @@ input[type=month],input[type=date]{text-align:center}
 .lvt b{font-weight:600;white-space:nowrap}
 .lvt .on{color:var(--ink)}
 .poolbig{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.poolbig span{font-size:14px;font-weight:600;color:var(--mut)}.poolbig.bad{color:var(--bad);background:rgba(255,59,48,.12)}.poolbig.ok{color:var(--ok);background:rgba(52,199,89,.14)}
+.updban{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;border:0;border-radius:22px;padding:12px 20px;background:var(--tint);color:#fff;font:inherit;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .seg button.sel{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 @media (prefers-color-scheme:dark){.seg button.sel{background:#636366}}
 .seg button.on0{background:rgba(255,59,48,.16);color:var(--bad);font-weight:700}
@@ -1142,7 +1143,17 @@ const Sync = (() => {
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const APP_VERSION = 'v13';
+if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
+async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
+  if (location.protocol === 'file:' || document.getElementById('updBan')) return;
+  try { const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const APP_VERSION = '([^']+)'/);
+    if (m && m[1] !== APP_VERSION) { const b = document.createElement('button'); b.id = 'updBan'; b.className = 'updban'; b.textContent = 'มีเวอร์ชันใหม่ แตะเพื่อโหลด';
+      b.onclick = async () => { b.textContent = 'กำลังโหลด…'; try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); const rs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; for (const r of rs) await r.update().catch(() => {}); } catch (e) {} location.reload(); };
+      document.body.appendChild(b); } } catch (e) {}
+}
+window.addEventListener('load', () => setTimeout(checkUpdate, 1500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 </script>
 </body>
 </html>
