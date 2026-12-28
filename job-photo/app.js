@@ -326,13 +326,28 @@ function drawPreview() {
 }
 
 // ---------- รูปตัวอย่างลอย (เห็นรูปตลอดตอนเลื่อนดูการตั้งค่า) ----------
-const MINI = { hidden: localStorage.getItem('jp.miniHidden') === '1', big: localStorage.getItem('jp.miniBig') === '1', mainVisible: true };
+const MINI = {
+  hidden: localStorage.getItem('jp.miniHidden') === '1',
+  w: +localStorage.getItem('jp.miniW') || 120,
+  pos: (() => { try { return JSON.parse(localStorage.getItem('jp.miniPos') || 'null'); } catch (e) { return null; } })(),
+};
+const hdrBottom = () => { const hd = document.querySelector('header'); return hd ? hd.getBoundingClientRect().bottom : 0; };
+// วางตำแหน่ง/ขนาดรูปลอย ไม่ให้หลุดจอ
+function placeMini() {
+  const box = $('mini'), t = curType(), vw = window.innerWidth, vh = window.innerHeight;
+  const maxW = Math.min(vw - 16, (vh - hdrBottom() - 24) * t.w / t.h, 480);
+  const w = Math.round(Math.max(80, Math.min(maxW, MINI.w))), h = Math.round(w * t.h / t.w);
+  let x = MINI.pos ? MINI.pos.x : vw - w - 12, y = MINI.pos ? MINI.pos.y : hdrBottom() + 10;
+  x = Math.max(6, Math.min(vw - w - 6, x)); y = Math.max(hdrBottom() + 6, Math.min(vh - h - 14, y));
+  box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.width = w + 'px'; box.style.height = h + 'px';
+  return { x, y, w, h };
+}
 function drawMini() {
   const box = $('mini');
   if (!info || !fg || box.classList.contains('hidden')) return;
-  const t = curType(), w = MINI.big ? 170 : 110, h = Math.round(w * t.h / t.w), dpr = window.devicePixelRatio || 1;
-  box.style.width = w + 'px'; box.style.height = h + 'px';
-  const c = $('minic'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const { w, h } = placeMini(), t = curType(), dpr = window.devicePixelRatio || 1;
+  const c = $('minic'), cw = Math.round(w * dpr), chh = Math.round(h * dpr);
+  if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; }
   renderTo(c.getContext('2d'), c.width, c.height, t, { before: showBefore });
 }
 function updateMini() {
@@ -341,7 +356,7 @@ function updateMini() {
   const editing = !$('editor').classList.contains('hidden') && !!info;
   let mainVisible = true;
   if (editing) {
-    const r = $('pv').getBoundingClientRect(), top = hdr ? hdr.getBoundingClientRect().bottom : 0;
+    const r = $('pv').getBoundingClientRect(), top = hdrBottom();
     mainVisible = r.bottom > top + 40 && r.top < window.innerHeight - 40;
   }
   const wasHidden = $('mini').classList.contains('hidden');
@@ -350,11 +365,41 @@ function updateMini() {
   if (wasHidden && !$('mini').classList.contains('hidden')) drawMini();
 }
 window.addEventListener('scroll', updateMini, { passive: true });
-window.addEventListener('resize', updateMini);
+window.addEventListener('resize', () => { updateMini(); drawMini(); });
 new MutationObserver(updateMini).observe($('editor'), { attributes: true, attributeFilter: ['class'] });
 $('miniHide').onclick = (e) => { e.stopPropagation(); MINI.hidden = true; localStorage.setItem('jp.miniHidden', '1'); updateMini(); };
+$('miniHide').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('miniShow').onclick = () => { MINI.hidden = false; localStorage.setItem('jp.miniHidden', '0'); updateMini(); };
-$('minic').onclick = () => { MINI.big = !MINI.big; localStorage.setItem('jp.miniBig', MINI.big ? '1' : '0'); drawMini(); };
+// ลากรูปเพื่อย้าย / ลากมุมล่างซ้ายหรือขวาเพื่อขยายหรือย่อ (จำขนาดและตำแหน่งไว้)
+(() => {
+  const box = $('mini'); let g = null;
+  box.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.miniX')) return;
+    const grip = e.target.closest('.grip');
+    const r = box.getBoundingClientRect();
+    g = { mode: grip ? grip.dataset.side : 'move', x: e.clientX, y: e.clientY, r };
+    box.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!g) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, t = curType(), ar = t.w / t.h;
+    if (g.mode === 'move') { MINI.pos = { x: g.r.left + dx, y: g.r.top + dy }; placeMini(); return; }
+    // ลากมุมขวาไปทางขวา/ลง = ใหญ่ขึ้น, มุมซ้ายไปทางซ้าย/ลง = ใหญ่ขึ้น
+    const grow = ((g.mode === 'r' ? dx : -dx) + dy * ar) / 2;
+    MINI.w = g.r.width + grow;
+    const w = Math.max(80, MINI.w);
+    MINI.pos = { x: g.mode === 'r' ? g.r.left : g.r.right - w, y: g.r.top };
+    drawMini();
+  });
+  const end = () => {
+    if (!g) return; g = null;
+    const r = box.getBoundingClientRect();
+    MINI.w = r.width; MINI.pos = { x: r.left, y: r.top };
+    localStorage.setItem('jp.miniW', String(Math.round(MINI.w)));
+    localStorage.setItem('jp.miniPos', JSON.stringify(MINI.pos));
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+})();
 
 // ---------- สร้างหน้าจอควบคุม ----------
 function buildUI() {
