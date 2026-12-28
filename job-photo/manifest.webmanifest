@@ -1,0 +1,16 @@
+{
+  "name": "รูปสมัครงาน",
+  "short_name": "รูปสมัครงาน",
+  "description": "ทำรูปสมัครงานจากรูปที่ถ่ายเอง เปลี่ยนพื้นหลัง ครอป 1 นิ้ว 2 นิ้ว รีทัช ในเครื่อง",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "lang": "th",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
