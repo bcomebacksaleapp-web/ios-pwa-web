@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>นับวัสดุ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="นับวัสดุ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--fill:#e9e9ee;--ink:#1c1c1e;--mut:#6e6e73;--line:#d1d1d6;--sep:rgba(60,60,67,.18);--tint:#0a6cdc;--tintbg:rgba(10,108,220,.1);--bad:#d1342a;--ok:#1d8a4f;--warn:#a26a00;--bar:rgba(249,249,251,.82);--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--fill:#2c2c2e;--ink:#f2f2f7;--mut:#98989f;--line:#38383a;--sep:rgba(84,84,88,.6);--tint:#4ea3ff;--tintbg:rgba(78,163,255,.16);--bad:#ff6961;--ok:#4cd27b;--warn:#f5c04f;--bar:rgba(22,22,24,.82);--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;color-scheme:light dark}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:0 env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);line-height:1.45;font-size:16px;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:6;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px;border-bottom:.5px solid var(--sep)}
+header .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#d9a441,#a8741c);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+header h1{font-size:15px;margin:0;flex:1;font-weight:600;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.chip{border:0;border-radius:999px;padding:6px 11px 6px 9px;font-size:13px;font-weight:500;background:var(--fill);color:var(--ink);touch-action:manipulation;min-height:32px;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:#aeaeb2}
+.chip.ok::before{background:#34c759}.chip.sick::before{background:#ff3b30}.chip.sending::before{background:#ff9f0a;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{max-width:960px;margin:0 auto;padding:0 16px}
+.lt{padding:10px 0 12px}.lt h2{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0}.lt p{margin:2px 0 0;color:var(--mut);font-size:14px}
+#view{animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);display:flex;z-index:6;padding:4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav button{flex:1;border:0;background:none;padding:5px 0 6px;font-size:10.5px;font-weight:500;color:#8e8e93;min-height:50px;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+nav button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--tint)}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card h3{font-size:17px;font-weight:600;margin:0 0 8px}
+.sec{font-size:13px;color:var(--mut);margin:18px 4px 6px;text-transform:uppercase}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+input,select,textarea{font-size:16px;font-family:inherit;padding:9px 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);min-height:42px;max-width:100%;outline:none}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--tint)}
+input[type=color]{padding:2px;width:52px}
+.btn{border:0;background:var(--tintbg);color:var(--tint);border-radius:10px;padding:10px 14px;font-size:16px;font-weight:600;min-height:44px;touch-action:manipulation;cursor:pointer;font-family:inherit;transition:transform .1s,opacity .1s}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn.pri{background:var(--tint);color:#fff}
+.btn.danger{background:rgba(255,59,48,.12);color:var(--bad)}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:14px}
+.mut{color:var(--mut);font-size:13px}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;background:var(--fill);color:var(--mut);font-weight:600;white-space:nowrap}
+.tag.bad{background:rgba(255,59,48,.14);color:var(--bad)}.tag.ok{background:rgba(52,199,89,.16);color:var(--ok)}.tag.warn{background:rgba(255,159,10,.16);color:var(--warn)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;vertical-align:-1px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.grid2 .card{margin:0}
+.area{display:flex;align-items:center;gap:12px;cursor:pointer}
+.area:active{opacity:.7}
+.area::after{content:"";width:8px;height:8px;border-right:2px solid #c4c4c7;border-bottom:2px solid #c4c4c7;transform:rotate(-45deg);flex:none}
+.cnt{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:.5px solid var(--sep)}
+.cnt .lb{flex:1;min-width:0;font-size:15px}
+.cb{width:48px;height:48px;border-radius:12px;border:0;background:var(--fill);color:var(--ink);font-size:26px;font-weight:500;touch-action:manipulation;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0}
+.cb:active{transform:scale(.92);background:var(--tintbg)}
+.cb.p{background:var(--tint);color:#fff}
+.cn{width:84px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;min-height:48px;padding:4px}
+.cnt.s .cb{width:40px;height:40px;font-size:22px}.cnt.s .cn{width:72px;min-height:40px;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:.5px solid var(--sep);padding:8px 6px;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.thumbs .th{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:var(--fill);cursor:pointer}
+.thumbs .th img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .th span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
+.note{background:rgba(255,159,10,.12);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:8px 0}
+.err{white-space:pre-wrap;background:rgba(255,59,48,.1);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--bad)}
+.empty{text-align:center;color:var(--mut);padding:36px 8px}
+.lv{background:var(--card2);border-radius:12px;overflow:hidden}
+.lv>div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:.5px solid var(--sep)}
+.lv>div:last-child{border-bottom:0}
+dialog{border:0;padding:0;width:100%;max-width:640px;max-height:92vh;margin:auto auto 0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink)}
+@media (min-width:700px){dialog{margin:auto;border-radius:16px;max-height:88vh}}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .dh{padding:14px 16px 8px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px}
+dialog .dh span{flex:1}
+dialog .db{padding:4px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;max-height:80vh}
+dialog .db label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+dialog .db input,dialog .db select,dialog .db textarea{width:100%;background:var(--card)}
+/* photo counter */
+#pc{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column;color:#fff}
+#pc.on{display:flex}
+#pc .top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:rgba(20,20,22,.95)}
+#pc .top b{flex:1;text-align:center;font-size:15px}
+#pc .stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative}
+#pc .wrap{position:relative;margin:0 auto;line-height:0;cursor:crosshair}
+#pc .wrap img{width:100%;display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pc .mk{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 11px/20px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#pc .bot{background:rgba(20,20,22,.95);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#pc .types{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+#pc .types button{flex:none;border:2px solid transparent;border-radius:12px;background:#2c2c2e;color:#fff;padding:6px 10px;font:600 14px/1.2 inherit;font-family:inherit;min-height:44px;display:flex;align-items:center;gap:6px}
+#pc .types button.sel{border-color:#fff;background:#3a3a3c}
+#pc .types button b{font-size:18px;font-variant-numeric:tabular-nums}
+#pc .tools{display:flex;gap:6px;align-items:center}
+#pc .tools .btn{background:#2c2c2e;color:#fff;min-height:40px;padding:6px 12px;font-size:15px}
+#pc .tools .btn.pri{background:var(--tint)}
+#pc .tools .btn.on{background:#ff9f0a;color:#000}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none;align-items:center;justify-content:center;color:#fff;font-weight:600}
+#busy.on{display:flex}
+#rep{position:fixed;left:-10000px;top:0}.repin{width:760px;background:#fff;color:#111;z-index:-1;padding:18px;font-family:"Sukhumvit Set","Noto Sans Thai",Tahoma,sans-serif;font-size:13px;line-height:1.45}
+/*rep*/.repin table{font-size:12px}.repin th{color:#555}.repin td,.repin th{border-bottom:1px solid #ddd;padding:5px 6px}
+.repin h1{font-size:20px;margin:0}.repin h2{font-size:15px;margin:14px 0 6px}
+.repin .ph{display:flex;flex-wrap:wrap;gap:8px}.repin .ph>div{width:236px;page-break-inside:avoid}.repin .ph img{width:236px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><div class="logo">123</div><h1>นับวัสดุ<small id="hsub">ภาพรวม</small></h1><button class="chip" id="syncChip">ซิงก์</button></header>
+<main><div id="view"></div></main>
+<nav id="nav">
+  <button data-tab="sum"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ภาพรวม</button>
+  <button data-tab="areas"><svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v11H3z"/><path d="M9 20v-6h6v6"/></svg>พื้นที่</button>
+  <button data-tab="log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>ชนิดของ</button>
+</nav>
+<dialog id="dlg"><div class="dh"><span id="dlgT"></span><button class="btn sm" id="dlgX">ปิด</button></div><div class="db" id="dlgB"></div></dialog>
+<div id="pc">
+  <div class="top"><button class="btn sm" id="pcX" style="background:#2c2c2e;color:#fff">ยกเลิก</button><b id="pcT">แตะบนรูปทีละตัว</b><button class="btn sm pri" id="pcOk">บันทึก</button></div>
+  <div class="stage" id="pcStage"><div class="wrap" id="pcWrap"><img id="pcImg" alt=""></div></div>
+  <div class="bot">
+    <div class="types" id="pcTypes"></div>
+    <div class="tools"><button class="btn" id="pcUndo">↶ ย้อน</button><button class="btn" id="pcDel">แตะลบ</button><span class="grow"></span><button class="btn" id="pcZo">−</button><span id="pcZ" style="min-width:40px;text-align:center;font-size:14px">1×</span><button class="btn" id="pcZi">+</button></div>
+  </div>
+</div>
+<div id="busy"><span id="busyT">กำลังทำงาน…</span></div>
+<input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="jsonIn" accept="application/json,.json" hidden>
+<div id="rep"></div>
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const now = () => Date.now();
+const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 7);
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert('พื้นที่ในเครื่องเต็ม: ' + e.message); } };
+const fdt = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fd = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+const nf = n => (+n || 0).toLocaleString('th-TH');
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const COND = [['g', 'ดี', 'ok'], ['b', 'ชำรุด', 'bad'], ['r', 'รอซ่อม', 'warn']];
+const COLORS = ['#c8962e', '#2f6fb5', '#17946c', '#cf4a3a', '#8e5bd6', '#d2558f', '#4b5563', '#0ea5a5'];
+
+/* ================= data ================= */
+function seed() {
+  return {
+    items: {
+      tbl: { id: 'tbl', name: 'โต๊ะพับ', unit: 'ตัว', color: '#c8962e', order: 1, updatedAt: 1 },
+      chr: { id: 'chr', name: 'เก้าอี้พลาสติก', unit: 'ตัว', color: '#2f6fb5', order: 2, updatedAt: 1 }
+    },
+    areas: {
+      za: { id: 'za', name: 'โรงอาหาร โซน A', note: '', counts: {}, order: 1, updatedAt: 1 },
+      zb: { id: 'zb', name: 'โรงอาหาร โซน B', note: '', counts: {}, order: 2, updatedAt: 1 },
+      st: { id: 'st', name: 'ห้องเก็บของ', note: '', counts: {}, order: 3, updatedAt: 1 }
+    },
+    logs: {}, shots: {}
+  };
+}
+let DB = lsGet('mc.db', null) || seed();
+['items', 'areas', 'logs', 'shots'].forEach(k => DB[k] = DB[k] || {});
+const saveLocal = () => lsSet('mc.db', DB);
+const live = o => Object.values(o).filter(x => !x.deleted);
+const itemList = () => live(DB.items).sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, 'th'));
+const areaList = () => live(DB.areas).sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, 'th'));
+const cnt = (a, iid) => { a.counts = a.counts || {}; return a.counts[iid] = a.counts[iid] || { g: 0, b: 0, r: 0, exp: null }; };
+const peek = (a, iid) => (a.counts && a.counts[iid]) || { g: 0, b: 0, r: 0, exp: null };
+const tot = c => (+c.g || 0) + (+c.b || 0) + (+c.r || 0);
+function touch(kind, o) { o.updatedAt = now(); saveLocal(); Sync.mark(kind, o.id); }
+function sumItem(iid) { const s = { g: 0, b: 0, r: 0, exp: 0, hasExp: false }; for (const a of areaList()) { const c = peek(a, iid); s.g += +c.g || 0; s.b += +c.b || 0; s.r += +c.r || 0; if (c.exp != null && c.exp !== '') { s.exp += +c.exp; s.hasExp = true; } } return s; }
+function diffTag(c) { if (c.exp == null || c.exp === '') return ''; const d = tot(c) - (+c.exp); return d === 0 ? '<span class="tag ok">ครบตามทะเบียน</span>' : d < 0 ? `<span class="tag bad">ขาด ${nf(-d)}</span>` : `<span class="tag warn">เกิน ${nf(d)}</span>`; }
+
+/* ================= photos (IndexedDB) ================= */
+const Photo = (() => {
+  const map = new Map(); let db = null; let ready = false;
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open('matcount', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function init() { try { db = await open(); await new Promise(res => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => { (q.result || []).forEach(x => map.set(x.id, x)); res(); }; q.onerror = res; }); } catch (e) { console.warn(e); } ready = true; }
+  function put(x) { map.set(x.id, x); if (db) db.transaction('photos', 'readwrite').objectStore('photos').put(x); }
+  function del(id) { map.delete(id); if (db) db.transaction('photos', 'readwrite').objectStore('photos').delete(id); }
+  return { init, put, del, raw: id => map.get(id), get: id => (map.get(id) || {}).photo || '', all: () => [...map.values()], get ready() { return ready; } };
+})();
+const sigOf = s => s ? s.length + ':' + s.slice(-48) : '';
+function compress(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 1280 / Math.max(W, H)); let w = Math.round(W * k), h = Math.round(H * k);
+      const cv = document.createElement('canvas'); let q = 0.7, out = '';
+      for (let i = 0; i < 12; i++) { cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); out = cv.toDataURL('image/jpeg', q); if (out.length <= 900000) break; if (q > 0.31) q -= 0.1; else { w = Math.round(w * .75); h = Math.round(h * .75); } }
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('เปิดรูปไม่ได้')); };
+    img.src = url;
+  });
+}
+function drawMarked(shot, maxW = 1280) {
+  return new Promise(res => {
+    const src = Photo.get(shot.id); if (!src) return res('');
+    const img = new Image(); img.onload = () => {
+      const k = Math.min(1, maxW / img.naturalWidth); const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+      const r = Math.max(9, Math.round(w / 70)); const n = {};
+      for (const m of shot.markers || []) { const it = DB.items[m.t]; n[m.t] = (n[m.t] || 0) + 1; x.beginPath(); x.arc(m.x * w, m.y * h, r, 0, 7); x.fillStyle = (it && it.color) || '#888'; x.fill(); x.lineWidth = Math.max(2, r / 5); x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = `bold ${Math.round(r * .95)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n[m.t], m.x * w, m.y * h + 1); }
+      res(cv.toDataURL('image/jpeg', .85));
+    }; img.onerror = () => res(''); img.src = src;
+  });
+}
+const shotCounts = s => { const n = {}; (s.markers || []).forEach(m => n[m.t] = (n[m.t] || 0) + 1); return n; };
+const shotText = s => Object.entries(shotCounts(s)).map(([t, n]) => (DB.items[t] ? DB.items[t].name : '?') + ' ' + n).join(' · ') || 'ยังไม่มีจุด';
+
+/* ================= views ================= */
+const V = { tab: lsGet('mc.tab', 'areas'), area: null };
+function go(tab) { V.tab = tab; V.area = null; lsSet('mc.tab', tab); render(); window.scrollTo(0, 0); }
+function render(keep) {
+  const y = window.scrollY;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === V.tab));
+  const a = V.area && DB.areas[V.area];
+  $('hsub').textContent = a && V.tab === 'areas' ? a.name : { sum: 'ภาพรวม', areas: 'พื้นที่', log: 'ประวัติการนับ', set: 'ชนิดของและการตั้งค่า' }[V.tab];
+  $('view').innerHTML = V.tab === 'sum' ? vSum() : V.tab === 'log' ? vLog() : V.tab === 'set' ? vSet() : a && !a.deleted ? vArea(a) : vAreas();
+  if (keep) window.scrollTo(0, y);
+  Sync.ui();
+}
+function vSum() {
+  const items = itemList(), areas = areaList();
+  const any = areas.some(a => items.some(i => tot(peek(a, i.id))));
+  let h = `<div class="lt"><h2>ภาพรวม</h2><p>${areas.length} พื้นที่ · ${items.length} ชนิด</p></div>`;
+  if (!any) h += `<div class="card empty">ยังไม่มีตัวเลข<br>ไปที่แท็บ <b>พื้นที่</b> แล้วกด + หรือ <b>นับจากรูป</b></div>`;
+  h += `<div class="grid2">${items.map(i => { const s = sumItem(i.id), t = s.g + s.b + s.r; const d = s.hasExp ? t - s.exp : null;
+    return `<div class="card"><div class="row"><span class="dot" style="background:${esc(i.color)}"></span><b class="grow">${esc(i.name)}</b></div><div class="big">${nf(t)} <span class="mut">${esc(i.unit)}</span></div>
+    <div class="mut">ดี ${nf(s.g)} · ชำรุด ${nf(s.b)} · รอซ่อม ${nf(s.r)}</div>${s.hasExp ? `<div class="mut">ทะเบียน ${nf(s.exp)} ${d === 0 ? '<span class="tag ok">ครบ</span>' : d < 0 ? `<span class="tag bad">ขาด ${nf(-d)}</span>` : `<span class="tag warn">เกิน ${nf(d)}</span>`}</div>` : ''}</div>`; }).join('')}</div>`;
+  h += `<div class="card"><h3>แยกตามพื้นที่</h3><div class="scroll"><table><tr><th>พื้นที่</th>${items.map(i => `<th class="n">${esc(i.name)}</th>`).join('')}<th>นับล่าสุด</th></tr>
+    ${areas.map(a => `<tr><td>${esc(a.name)}</td>${items.map(i => { const c = peek(a, i.id); return `<td class="n">${nf(tot(c))}${c.b || c.r ? `<br><span class="mut">ชำรุด ${nf((+c.b || 0) + (+c.r || 0))}</span>` : ''}</td>`; }).join('')}<td class="mut">${a.lastCount ? fd(a.lastCount) : '-'}</td></tr>`).join('')}
+    <tr><td><b>รวม</b></td>${items.map(i => { const s = sumItem(i.id); return `<td class="n"><b>${nf(s.g + s.b + s.r)}</b></td>`; }).join('')}<td></td></tr></table></div></div>`;
+  h += `<div class="card"><h3>ส่งออกรายงาน</h3><div class="row"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="csv">CSV</button><button class="btn" data-act="pdf">PDF พร้อมรูป</button></div><p class="mut">Excel มี 3 แผ่น: สรุปตามชนิด, แยกพื้นที่, ประวัติ · PDF ใส่รูปที่นับล่าสุดของแต่ละพื้นที่</p></div>`;
+  return h;
+}
+function vAreas() {
+  const items = itemList(), areas = areaList();
+  return `<div class="lt"><h2>พื้นที่</h2><p>แตะพื้นที่เพื่อนับ</p></div>
+  ${areas.map(a => { const bad = items.reduce((s, i) => { const c = peek(a, i.id); return s + (+c.b || 0) + (+c.r || 0); }, 0);
+    const miss = items.some(i => { const c = peek(a, i.id); return c.exp != null && c.exp !== '' && tot(c) < +c.exp; });
+    return `<div class="card area" data-act="open" data-id="${a.id}"><div class="grow"><b>${esc(a.name)}</b><div class="mut">${items.map(i => `${esc(i.name)} <b style="color:var(--ink)">${nf(tot(peek(a, i.id)))}</b>`).join(' · ')}</div>
+    <div class="row" style="gap:4px;margin-top:4px"><span class="mut">${a.lastCount ? 'นับล่าสุด ' + fd(a.lastCount) : 'ยังไม่บันทึกรอบนับ'}</span>${bad ? `<span class="tag bad">ชำรุด/รอซ่อม ${nf(bad)}</span>` : ''}${miss ? '<span class="tag bad">ขาดจากทะเบียน</span>' : ''}</div></div></div>`; }).join('') || '<div class="card empty">ยังไม่มีพื้นที่</div>'}
+  <button class="btn pri" data-act="addArea" style="width:100%">+ เพิ่มพื้นที่</button>
+  <p class="mut" style="margin-top:12px">ตัวอย่างพื้นที่ (โรงอาหาร โซน A, B, ห้องเก็บของ) แก้ชื่อหรือลบได้ในแต่ละพื้นที่</p>`;
+}
+function counter(a, i, k, lbl, small) {
+  const c = peek(a, i.id);
+  return `<div class="cnt${small ? ' s' : ''}"><span class="lb">${lbl}</span><button class="cb" data-act="inc" data-i="${i.id}" data-c="${k}" data-d="-1">−</button><input class="cn" type="number" inputmode="numeric" pattern="[0-9]*" min="0" data-i="${i.id}" data-c="${k}" value="${+c[k] || 0}"><button class="cb p" data-act="inc" data-i="${i.id}" data-c="${k}" data-d="1">+</button></div>`;
+}
+function itemCard(a, i) {
+  const c = peek(a, i.id);
+  return `<div class="card" id="ic-${i.id}"><div class="row"><span class="dot" style="background:${esc(i.color)}"></span><b class="grow">${esc(i.name)}</b><span class="big" style="font-size:26px">${nf(tot(c))}</span><span class="mut">${esc(i.unit)}</span></div>
+    <div class="row" style="gap:4px;margin:2px 0 6px">${diffTag(c)}</div>
+    ${counter(a, i, 'g', '<b>ดี</b>')}${counter(a, i, 'b', 'ชำรุด', 1)}${counter(a, i, 'r', 'รอซ่อม', 1)}
+    <div class="cnt s"><span class="lb mut">ตามทะเบียน (ไม่บังคับ)</span><input class="cn" type="number" inputmode="numeric" pattern="[0-9]*" min="0" data-i="${i.id}" data-c="exp" value="${c.exp == null ? '' : c.exp}" placeholder="-" style="width:96px"></div></div>`;
+}
+function redrawCard(a, iid) { const el = $('ic-' + iid), i = DB.items[iid]; if (el && i) el.outerHTML = itemCard(a, i); else render(true); }
+function vArea(a) {
+  const items = itemList(); const shots = live(DB.shots).filter(s => s.areaId === a.id).sort((x, y) => y.date - x.date);
+  return `<div class="row" style="padding-top:10px"><button class="btn sm" data-act="back">‹ พื้นที่</button><span class="grow"></span><button class="btn sm" data-act="editArea">แก้ไข</button></div>
+  <div class="lt"><h2>${esc(a.name)}</h2><p>${a.note ? esc(a.note) + ' · ' : ''}${a.lastCount ? 'บันทึกรอบนับล่าสุด ' + fdt(a.lastCount) : 'ยังไม่เคยบันทึกรอบนับ'}</p></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn pri" data-act="shot">📷 นับจากรูป</button><button class="btn" data-act="saveCount">✓ บันทึกรอบนับ</button><button class="btn" data-act="move">⇄ ย้ายของ</button></div>
+  ${items.map(i => itemCard(a, i)).join('')}
+  <div class="sec">รูปที่นับในพื้นที่นี้ (${shots.length})</div>
+  ${shots.length ? `<div class="thumbs">${shots.map(s => `<div class="th" data-act="openShot" data-id="${s.id}">${Photo.get(s.id) ? `<img src="${Photo.get(s.id)}" alt="">` : '<div class="empty" style="padding:20px 4px;font-size:12px">กำลังโหลดรูป…</div>'}<span>${(s.markers || []).length} จุด · ${fd(s.date)}</span></div>`).join('')}</div>` : '<p class="mut">ยังไม่มี กด 📷 นับจากรูป แล้วแตะบนของทีละตัว</p>'}
+  <p class="mut" style="margin-top:14px">ถ้าถ่ายหลายรูปในห้องเดียวกันและมุมซ้อนกัน อย่ารวมยอดจากทุกรูป เพราะของชิ้นเดียวกันจะถูกนับซ้ำ ให้แบ่งพื้นที่เป็นโซน หรือใช้รูปเดียวต่อโซน</p>`;
+}
+function vLog() {
+  const logs = live(DB.logs).sort((a, b) => b.ts - a.ts);
+  if (!logs.length) return `<div class="lt"><h2>ประวัติ</h2></div><div class="card empty">ยังไม่มีประวัติ<br>กด <b>✓ บันทึกรอบนับ</b> ในแต่ละพื้นที่ เพื่อเก็บตัวเลขของวันนั้นไว้เทียบ</div>`;
+  return `<div class="lt"><h2>ประวัติ</h2><p>${logs.length} รายการ</p></div>` + logs.map(l => {
+    const a = DB.areas[l.areaId]; const an = a ? a.name : '(พื้นที่ถูกลบ)';
+    if (l.type === 'move') { const i = DB.items[l.itemId], b = DB.areas[l.toAreaId]; return `<div class="card"><div class="row"><span class="tag">ย้าย</span><span class="mut grow">${fdt(l.ts)}</span><button class="btn sm danger" data-act="delLog" data-id="${l.id}">ลบ</button></div><div style="margin-top:4px">${esc(i ? i.name : '?')} <b>${nf(l.qty)}</b> ${esc(i ? i.unit : '')} (${esc((COND.find(c => c[0] === l.cond) || [, 'ดี'])[1])}) จาก <b>${esc(an)}</b> ไป <b>${esc(b ? b.name : '?')}</b></div>${l.note ? `<div class="mut">${esc(l.note)}</div>` : ''}</div>`; }
+    const prev = logs.find(x => x.type === 'count' && x.areaId === l.areaId && x.ts < l.ts);
+    const lines = Object.entries(l.snapshot || {}).filter(([iid]) => DB.items[iid]).map(([iid, c]) => { const i = DB.items[iid]; let d = ''; if (prev && prev.snapshot) { const p = prev.snapshot[iid]; const dv = tot(c) - (p ? tot(p) : 0); if (dv) d = ` <span class="tag ${dv < 0 ? 'bad' : 'warn'}">${dv > 0 ? '+' : ''}${nf(dv)}</span>`; } return `<div>${esc(i.name)} <b>${nf(tot(c))}</b> <span class="mut">(ดี ${nf(c.g)} · ชำรุด ${nf(c.b)} · รอซ่อม ${nf(c.r)})</span>${d}</div>`; }).join('');
+    return `<div class="card"><div class="row"><span class="tag ok">รอบนับ</span><b class="grow">${esc(an)}</b><button class="btn sm danger" data-act="delLog" data-id="${l.id}">ลบ</button></div><div class="mut">${fdt(l.ts)}${prev ? ' · ตัวเลขสีส้ม/แดงเทียบรอบก่อน ' + fd(prev.ts) : ''}</div><div style="margin-top:4px">${lines || '<span class="mut">ไม่มีตัวเลข</span>'}</div>${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}${l.shotId && DB.shots[l.shotId] && Photo.get(l.shotId) ? `<div class="thumbs" style="margin-top:8px"><div class="th" data-act="openShot" data-id="${l.shotId}"><img src="${Photo.get(l.shotId)}" alt=""><span>${(DB.shots[l.shotId].markers || []).length} จุด</span></div></div>` : ''}</div>`;
+  }).join('');
+}
+function vSet() {
+  return `<div class="lt"><h2>ชนิดของ</h2><p>เพิ่มได้ไม่จำกัด เช่น พัดลม, ถังน้ำ, นั่งร้าน</p></div>
+  <div class="card"><div class="lv">${itemList().map(i => `<div><span class="dot" style="background:${esc(i.color)}"></span><span class="grow">${esc(i.name)} <span class="mut">(${esc(i.unit)})</span></span><button class="btn sm" data-act="editItem" data-id="${i.id}">แก้ไข</button></div>`).join('')}</div>
+  <button class="btn pri" data-act="addItem" style="margin-top:10px;width:100%">+ เพิ่มชนิดของ</button></div>
+  <div class="card"><h3>ซิงก์และสำรองข้อมูล</h3><p class="mut">ล็อกอิน Google บัญชีเดียวกันทั้งคอมและ iPhone ข้อมูลและรูปจะตรงกัน (เก็บใน Firebase โปรเจกต์เดิม area-lab)</p><div class="row"><button class="btn" data-act="sync">ตั้งค่าซิงก์</button><button class="btn" data-act="bkOut">ดาวน์โหลดไฟล์สำรอง</button><button class="btn" data-act="bkIn">นำเข้าไฟล์สำรอง</button></div></div>
+  <p class="mut">นับวัสดุ v1 · ข้อมูลเก็บในเครื่องนี้ก่อนเสมอ ใช้ออฟไลน์ได้</p>`;
+}
+
+/* ================= dialogs ================= */
+function openDlg(t, html) { $('dlgT').textContent = t; $('dlgB').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlgB').scrollTop = 0; }
+const closeDlg = () => $('dlg').open && $('dlg').close();
+$('dlgX').onclick = closeDlg;
+function areaDlg(a) {
+  const isNew = !a;
+  openDlg(isNew ? 'เพิ่มพื้นที่' : 'แก้ไขพื้นที่', `<label>ชื่อพื้นที่</label><input id="fN" value="${esc(a ? a.name : '')}" placeholder="เช่น โรงอาหาร ชั้น 1 แถวริมหน้าต่าง"><label>หมายเหตุ</label><input id="fNo" value="${esc(a ? a.note : '')}" placeholder="เช่น อาคาร B"><div class="row" style="margin-top:14px"><button class="btn pri grow" id="fS">บันทึก</button>${isNew ? '' : '<button class="btn danger" id="fD">ลบพื้นที่</button>'}</div>`);
+  $('fS').onclick = () => { const n = $('fN').value.trim(); if (!n) return alert('ใส่ชื่อพื้นที่'); const o = a || { id: uid(), counts: {}, order: now() }; o.name = n; o.note = $('fNo').value.trim(); DB.areas[o.id] = o; touch('a', o); closeDlg(); if (isNew) V.area = o.id; render(); };
+  if ($('fD')) $('fD').onclick = () => { if (!confirm('ลบ "' + a.name + '"? ตัวเลขในพื้นที่นี้จะหายจากภาพรวม')) return; a.deleted = true; touch('a', a); V.area = null; closeDlg(); render(); };
+}
+function itemDlg(i) {
+  const isNew = !i; const col = i ? i.color : COLORS[itemList().length % COLORS.length];
+  openDlg(isNew ? 'เพิ่มชนิดของ' : 'แก้ไขชนิดของ', `<label>ชื่อ</label><input id="fN" value="${esc(i ? i.name : '')}" placeholder="เช่น พัดลมติดผนัง"><label>หน่วย</label><input id="fU" value="${esc(i ? i.unit : 'ตัว')}"><label>สีจุดบนรูป</label><div class="row">${COLORS.map(c => `<button class="btn sm" data-c="${c}" style="background:${c};width:38px;padding:0;border:3px solid ${c === col ? 'var(--ink)' : 'transparent'}">&nbsp;</button>`).join('')}</div><input type="hidden" id="fC" value="${col}"><div class="row" style="margin-top:14px"><button class="btn pri grow" id="fS">บันทึก</button>${isNew ? '' : '<button class="btn danger" id="fD">ลบ</button>'}</div>`);
+  $('dlgB').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { $('fC').value = b.dataset.c; $('dlgB').querySelectorAll('[data-c]').forEach(x => x.style.borderColor = x === b ? 'var(--ink)' : 'transparent'); });
+  $('fS').onclick = () => { const n = $('fN').value.trim(); if (!n) return alert('ใส่ชื่อ'); const o = i || { id: uid(), order: now() }; o.name = n; o.unit = $('fU').value.trim() || 'ชิ้น'; o.color = $('fC').value; DB.items[o.id] = o; touch('i', o); closeDlg(); render(); };
+  if ($('fD')) $('fD').onclick = () => { if (!confirm('ลบชนิด "' + i.name + '"? จะไม่แสดงในทุกพื้นที่')) return; i.deleted = true; touch('i', i); closeDlg(); render(); };
+}
+function saveCountDlg(a) {
+  const shots = live(DB.shots).filter(s => s.areaId === a.id).sort((x, y) => y.date - x.date);
+  openDlg('บันทึกรอบนับ', `<p>เก็บตัวเลขของ <b>${esc(a.name)}</b> ตอนนี้ไว้ในประวัติ เพื่อเทียบกับรอบต่อไป</p>
+  <div class="lv">${itemList().map(i => { const c = peek(a, i.id); return `<div><span class="dot" style="background:${esc(i.color)}"></span><span class="grow">${esc(i.name)}</span><b>${nf(tot(c))}</b></div>`; }).join('')}</div>
+  <label>หมายเหตุ</label><input id="fNo" placeholder="เช่น นับก่อนส่งมอบ / ผู้นับ">
+  ${shots.length ? `<label>แนบรูปที่นับ</label><select id="fSh"><option value="">ไม่แนบ</option>${shots.map((s, k) => `<option value="${s.id}"${k === 0 ? ' selected' : ''}>${fdt(s.date)} · ${esc(shotText(s))}</option>`).join('')}</select>` : ''}
+  <button class="btn pri" id="fS" style="width:100%;margin-top:14px">บันทึก</button>`);
+  $('fS').onclick = () => { const snap = {}; itemList().forEach(i => { const c = peek(a, i.id); snap[i.id] = { g: +c.g || 0, b: +c.b || 0, r: +c.r || 0, exp: c.exp }; }); const l = { id: uid(), type: 'count', ts: now(), areaId: a.id, snapshot: snap, note: $('fNo').value.trim(), shotId: $('fSh') ? $('fSh').value : '' }; DB.logs[l.id] = l; touch('l', l); a.lastCount = l.ts; touch('a', a); closeDlg(); render(true); toast('บันทึกรอบนับแล้ว ดูได้ที่แท็บ ประวัติ'); };
+}
+function moveDlg(a) {
+  const others = areaList().filter(x => x.id !== a.id);
+  if (!others.length) return alert('ต้องมีพื้นที่อย่างน้อย 2 แห่ง');
+  openDlg('ย้ายของออกจาก ' + a.name, `<label>ชนิด</label><select id="fI">${itemList().map(i => `<option value="${i.id}">${esc(i.name)} (มี ${nf(tot(peek(a, i.id)))})</option>`).join('')}</select>
+  <label>สภาพ</label><select id="fCo">${COND.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+  <label>จำนวน</label><input id="fQ" type="number" inputmode="numeric" min="1" value="1">
+  <label>ไปที่</label><select id="fT">${others.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+  <label>หมายเหตุ</label><input id="fNo" placeholder="เช่น ยืมไปใช้งานประชุม">
+  <button class="btn pri" id="fS" style="width:100%;margin-top:14px">ย้าย</button>`);
+  $('fS').onclick = () => { const iid = $('fI').value, k = $('fCo').value, q = Math.floor(+$('fQ').value || 0), b = DB.areas[$('fT').value]; const c = cnt(a, iid); if (q < 1) return alert('ใส่จำนวน'); if (q > (+c[k] || 0)) return alert('ในพื้นที่นี้มีสภาพ "' + COND.find(x => x[0] === k)[1] + '" แค่ ' + (+c[k] || 0)); c[k] = (+c[k] || 0) - q; const d = cnt(b, iid); d[k] = (+d[k] || 0) + q; touch('a', a); touch('a', b); const l = { id: uid(), type: 'move', ts: now(), areaId: a.id, toAreaId: b.id, itemId: iid, cond: k, qty: q, note: $('fNo').value.trim() }; DB.logs[l.id] = l; touch('l', l); closeDlg(); render(true); toast('ย้ายแล้ว'); };
+}
+function applyShotDlg(s) {
+  const a = DB.areas[s.areaId]; const n = shotCounts(s); const ids = Object.keys(n).filter(t => DB.items[t]);
+  if (!a || !ids.length) return;
+  openDlg('ใส่ยอดจากรูปนี้', `<p>รูปนี้นับได้: <b>${esc(shotText(s))}</b></p><p class="mut">ใส่ลงช่อง "ดี" ของ ${esc(a.name)} ปรับชำรุด/รอซ่อมเองภายหลังได้</p>
+  <div class="row" style="flex-direction:column;align-items:stretch"><button class="btn pri" id="fR">แทนที่ยอด "ดี" ด้วยตัวเลขนี้</button><button class="btn" id="fA">บวกเพิ่มจากยอดเดิม (รูปไม่ซ้อนกัน)</button><button class="btn" id="fN">ไม่ต้องใส่ เก็บรูปไว้อย่างเดียว</button></div>`);
+  const put = add => { ids.forEach(t => { const c = cnt(a, t); c.g = (add ? (+c.g || 0) : 0) + n[t]; }); touch('a', a); closeDlg(); V.tab = 'areas'; V.area = a.id; render(); toast('ใส่ยอดแล้ว'); };
+  $('fR').onclick = () => put(false); $('fA').onclick = () => put(true); $('fN').onclick = closeDlg;
+}
+function shotDlg(s) {
+  openDlg('รูปที่นับ', `<p class="mut">${fdt(s.date)} · ${esc((DB.areas[s.areaId] || {}).name || '')}</p><p><b>${esc(shotText(s))}</b></p><img id="fImg" style="width:100%;border-radius:12px;background:var(--fill);min-height:120px" alt="">
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="fE">แก้จุด</button><button class="btn" id="fP">ใส่ยอดลงพื้นที่</button><button class="btn" id="fSh">แชร์รูปที่มีจุด</button><button class="btn danger" id="fD">ลบรูป</button></div>`);
+  drawMarked(s).then(u => { if ($('fImg')) $('fImg').src = u || Photo.get(s.id); });
+  $('fE').onclick = () => { closeDlg(); PC.open(s.areaId, s); };
+  $('fP').onclick = () => applyShotDlg(s);
+  $('fSh').onclick = async () => { const u = await drawMarked(s, 2000); if (!u) return; const b = await (await fetch(u)).blob(); saveFile(b, 'นับจากรูป-' + new Date(s.date).toISOString().slice(0, 10) + '.jpg'); };
+  $('fD').onclick = () => { if (!confirm('ลบรูปนี้?')) return; s.deleted = true; s.photoSig = ''; touch('s', s); Photo.del(s.id); Sync.markPhoto(s.id); closeDlg(); render(true); };
+}
+let toastT = 0;
+function toast(t) { let e = $('toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:rgba(30,30,32,.92);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;max-width:90vw;text-align:center'; document.body.appendChild(e); } e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', 2200); }
+const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busyT').textContent = t; };
+
+/* ================= photo tap counter ================= */
+const PC = (() => {
+  const S = { areaId: null, shot: null, src: '', markers: [], t: null, zoom: 1, del: false, isNew: false };
+  function open(areaId, shot) {
+    S.areaId = areaId; S.shot = shot || null; S.isNew = !shot; S.markers = shot ? JSON.parse(JSON.stringify(shot.markers || [])) : []; S.zoom = 1; S.del = false;
+    S.t = S.t && DB.items[S.t] && !DB.items[S.t].deleted ? S.t : (itemList()[0] || {}).id;
+    if (shot) { S.src = Photo.get(shot.id); if (!S.src) return alert('รูปนี้ยังโหลดจาก cloud ไม่เสร็จ'); show(); }
+    else { $('fileIn').value = ''; $('fileIn').click(); }
+  }
+  $('fileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; busy(true, 'กำลังย่อรูป…'); try { S.src = await compress(f); show(); } catch (er) { alert(er.message); } busy(false); };
+  function show() { $('pcImg').src = S.src; $('pc').classList.add('on'); document.body.style.overflow = 'hidden'; draw(); }
+  function hide() { $('pc').classList.remove('on'); document.body.style.overflow = ''; }
+  function draw() {
+    $('pcWrap').style.width = (S.zoom * 100) + '%'; $('pcZ').textContent = S.zoom + '×';
+    const n = {}; $('pcWrap').querySelectorAll('.mk').forEach(m => m.remove());
+    const frag = document.createDocumentFragment();
+    S.markers.forEach(m => { const it = DB.items[m.t]; n[m.t] = (n[m.t] || 0) + 1; const d = document.createElement('div'); d.className = 'mk'; d.style.left = (m.x * 100) + '%'; d.style.top = (m.y * 100) + '%'; d.style.background = (it && it.color) || '#888'; d.textContent = n[m.t]; frag.appendChild(d); });
+    $('pcWrap').appendChild(frag);
+    $('pcTypes').innerHTML = itemList().map(i => `<button data-t="${i.id}" class="${i.id === S.t ? 'sel' : ''}"><span class="dot" style="background:${esc(i.color)}"></span>${esc(i.name)} <b>${n[i.id] || 0}</b></button>`).join('');
+    $('pcT').textContent = S.del ? 'โหมดลบ: แตะที่จุด' : 'แตะบน' + ((DB.items[S.t] || {}).name || 'ของ') + 'ทีละตัว';
+    $('pcDel').classList.toggle('on', S.del);
+  }
+  $('pcTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.t = b.dataset.t; S.del = false; draw(); } };
+  $('pcWrap').addEventListener('click', e => {
+    const r = $('pcWrap').getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (S.del) { let hit = -1, best = 26; S.markers.forEach((m, k) => { const d = Math.hypot((m.x - x) * r.width, (m.y - y) * r.height); if (d < best) { best = d; hit = k; } }); if (hit >= 0) S.markers.splice(hit, 1); }
+    else if (S.t) S.markers.push({ x: +x.toFixed(4), y: +y.toFixed(4), t: S.t });
+    else alert('เพิ่มชนิดของก่อน');
+    draw();
+  });
+  $('pcUndo').onclick = () => { S.markers.pop(); draw(); };
+  $('pcDel').onclick = () => { S.del = !S.del; draw(); };
+  const zoomTo = z => { const st = $('pcStage'); const cx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), cy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1); S.zoom = z; draw(); st.scrollLeft = cx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = cy * st.scrollHeight - st.clientHeight / 2; };
+  $('pcZi').onclick = () => zoomTo(Math.min(4, S.zoom + 1)); $('pcZo').onclick = () => zoomTo(Math.max(1, S.zoom - 1));
+  $('pcX').onclick = () => { if (S.markers.length && JSON.stringify(S.markers) !== JSON.stringify((S.shot || {}).markers || []) && !confirm('ทิ้งจุดที่แตะไว้?')) return; hide(); };
+  $('pcOk').onclick = () => {
+    const s = S.shot || { id: uid(), areaId: S.areaId, date: now() };
+    s.markers = S.markers; s.photoSig = sigOf(S.src); DB.shots[s.id] = s;
+    if (S.isNew) { Photo.put({ id: s.id, photo: S.src, sig: s.photoSig, updatedAt: now() }); Sync.markPhoto(s.id); }
+    touch('s', s); hide(); render(true);
+    if (S.markers.length) applyShotDlg(s); else toast('บันทึกรูปแล้ว');
+  };
+  return { open };
+})();
+
+/* ================= export ================= */
+async function saveFile(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej({ code: 'load', message: 'โหลดไม่ได้ (ออฟไลน์?) ' + src }); document.head.appendChild(e); });
+function rowsArea() { const out = []; for (const a of areaList()) for (const i of itemList()) { const c = peek(a, i.id); out.push({ 'พื้นที่': a.name, 'ชนิด': i.name, 'ดี': +c.g || 0, 'ชำรุด': +c.b || 0, 'รอซ่อม': +c.r || 0, 'รวม': tot(c), 'หน่วย': i.unit, 'ตามทะเบียน': c.exp == null || c.exp === '' ? '' : +c.exp, 'ต่าง': c.exp == null || c.exp === '' ? '' : tot(c) - (+c.exp), 'นับล่าสุด': a.lastCount ? fdt(a.lastCount) : '' }); } return out; }
+function rowsItem() { return itemList().map(i => { const s = sumItem(i.id); const t = s.g + s.b + s.r; return { 'ชนิด': i.name, 'ดี': s.g, 'ชำรุด': s.b, 'รอซ่อม': s.r, 'รวม': t, 'หน่วย': i.unit, 'ตามทะเบียน': s.hasExp ? s.exp : '', 'ต่าง': s.hasExp ? t - s.exp : '' }; }); }
+function rowsLog() { const out = []; for (const l of live(DB.logs).sort((a, b) => b.ts - a.ts)) { const a = DB.areas[l.areaId]; if (l.type === 'move') { const i = DB.items[l.itemId], b = DB.areas[l.toAreaId]; out.push({ 'วันเวลา': fdt(l.ts), 'ประเภท': 'ย้าย', 'พื้นที่': a ? a.name : '', 'ชนิด': i ? i.name : '', 'จำนวน': l.qty, 'รายละเอียด': 'ไป ' + (b ? b.name : '') + ' (' + ((COND.find(c => c[0] === l.cond) || [, ''])[1]) + ')', 'หมายเหตุ': l.note || '' }); } else for (const [iid, c] of Object.entries(l.snapshot || {})) { const i = DB.items[iid]; if (!i) continue; out.push({ 'วันเวลา': fdt(l.ts), 'ประเภท': 'รอบนับ', 'พื้นที่': a ? a.name : '', 'ชนิด': i.name, 'จำนวน': tot(c), 'รายละเอียด': `ดี ${c.g} ชำรุด ${c.b} รอซ่อม ${c.r}`, 'หมายเหตุ': l.note || '' }); } } return out; }
+function csvOut() { const r = rowsArea(); const h = Object.keys(r[0] || { 'พื้นที่': '' }); const q = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const t = '\uFEFF' + [h.join(','), ...r.map(x => h.map(k => q(x[k])).join(','))].join('\r\n'); saveFile(new Blob([t], { type: 'text/csv' }), 'นับวัสดุ-' + stamp() + '.csv'); }
+async function xlsxOut() {
+  busy(true, 'กำลังสร้าง Excel…');
+  try { if (!window.XLSX) await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb = XLSX.utils.book_new(); const add = (rows, n, w) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ '': 'ไม่มีข้อมูล' }]); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, n); };
+    add(rowsItem(), 'สรุปตามชนิด', [20, 8, 8, 8, 8, 8, 12, 8]); add(rowsArea(), 'แยกพื้นที่', [24, 18, 8, 8, 8, 8, 8, 12, 8, 18]); add(rowsLog(), 'ประวัติ', [18, 10, 22, 18, 8, 30, 24]);
+    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); await saveFile(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'นับวัสดุ-' + stamp() + '.xlsx');
+  } catch (e) { alert((e.message || e) + '\nลองปุ่ม CSV แทน'); }
+  busy(false);
+}
+async function pdfOut() {
+  busy(true, 'กำลังสร้าง PDF…');
+  try {
+    if (!window.html2pdf) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    const items = itemList(), areas = areaList(); const pics = [];
+    for (const a of areas) { const s = live(DB.shots).filter(x => x.areaId === a.id && Photo.get(x.id)).sort((x, y) => y.date - x.date)[0]; if (s) pics.push({ a, s, u: await drawMarked(s, 900) }); }
+    const r = document.createElement('div'); r.className = 'repin'; $('rep').innerHTML = ''; $('rep').appendChild(r);
+    r.innerHTML = `<h1>รายงานนับวัสดุ</h1><div style="color:#555">ณ ${fdt(now())} · ${areas.length} พื้นที่</div>
+    <h2>สรุปตามชนิด</h2><table><tr><th>ชนิด</th><th class="n">ดี</th><th class="n">ชำรุด</th><th class="n">รอซ่อม</th><th class="n">รวม</th><th class="n">ทะเบียน</th><th class="n">ต่าง</th></tr>${rowsItem().map(x => `<tr><td>${esc(x['ชนิด'])}</td><td class="n">${nf(x['ดี'])}</td><td class="n">${nf(x['ชำรุด'])}</td><td class="n">${nf(x['รอซ่อม'])}</td><td class="n"><b>${nf(x['รวม'])}</b> ${esc(x['หน่วย'])}</td><td class="n">${x['ตามทะเบียน'] === '' ? '-' : nf(x['ตามทะเบียน'])}</td><td class="n">${x['ต่าง'] === '' ? '-' : x['ต่าง']}</td></tr>`).join('')}</table>
+    <h2>แยกพื้นที่</h2><table><tr><th>พื้นที่</th>${items.map(i => `<th class="n">${esc(i.name)}<br>ดี/ชำรุด/รอซ่อม</th>`).join('')}<th>นับล่าสุด</th></tr>${areas.map(a => `<tr><td>${esc(a.name)}</td>${items.map(i => { const c = peek(a, i.id); return `<td class="n"><b>${nf(tot(c))}</b><br>${nf(c.g)}/${nf(c.b)}/${nf(c.r)}</td>`; }).join('')}<td>${a.lastCount ? fd(a.lastCount) : '-'}</td></tr>`).join('')}</table>
+    ${pics.length ? `<h2>รูปที่นับล่าสุดของแต่ละพื้นที่</h2><div class="ph">${pics.map(p => `<div><img src="${p.u}"><div><b>${esc(p.a.name)}</b> · ${fd(p.s.date)}<br>${esc(shotText(p.s))}</div></div>`).join('')}</div>` : ''}
+    <div style="margin-top:20px;color:#555">ผู้ตรวจนับ ..................................... วันที่ ..................</div>`;
+    window.scrollTo(0, 0);
+    const blob = await html2pdf().set({ margin: 8, image: { type: 'jpeg', quality: .9 }, html2canvas: { scale: 2, scrollY: 0, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(r).outputPdf('blob');
+    $('rep').innerHTML = '';
+    await saveFile(blob, 'รายงานนับวัสดุ-' + stamp() + '.pdf');
+  } catch (e) { $('rep').innerHTML = ''; alert('สร้าง PDF ไม่ได้: ' + (e.message || e)); }
+  busy(false);
+}
+function backupOut() { const data = { app: 'matcount', v: 1, at: now(), db: DB, photos: Photo.all() }; saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'นับวัสดุ-สำรอง-' + stamp() + '.json'); }
+$('jsonIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (d.app !== 'matcount' || !d.db) throw new Error('ไม่ใช่ไฟล์สำรองของแอปนี้'); if (!confirm('นำเข้าแล้วข้อมูลในเครื่องนี้จะถูกแทนที่ ทำต่อ?')) return; DB = d.db; ['items', 'areas', 'logs', 'shots'].forEach(k => DB[k] = DB[k] || {}); const t = now(); for (const k of ['items', 'areas', 'logs', 'shots']) for (const o of Object.values(DB[k])) { o.updatedAt = t; Sync.mark(k[0] === 'i' ? 'i' : k[0] === 'a' ? 'a' : k[0] === 'l' ? 'l' : 's', o.id); } (d.photos || []).forEach(p => { Photo.put(p); Sync.markPhoto(p.id); }); saveLocal(); render(); toast('นำเข้าแล้ว'); } catch (er) { alert(er.message); } e.target.value = ''; };
+
+/* ================= events ================= */
+$('nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); };
+$('syncChip').onclick = () => Sync.dialog();
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id; const a = V.area && DB.areas[V.area];
+  switch (b.dataset.act) {
+    case 'open': V.area = id; render(); window.scrollTo(0, 0); break;
+    case 'back': V.area = null; render(); break;
+    case 'addArea': areaDlg(null); break;
+    case 'editArea': areaDlg(a); break;
+    case 'inc': { const c = cnt(a, b.dataset.i); c[b.dataset.c] = Math.max(0, (+c[b.dataset.c] || 0) + (+b.dataset.d)); touch('a', a); redrawCard(a, b.dataset.i); break; }
+    case 'shot': if (!itemList().length) return alert('เพิ่มชนิดของก่อน'); PC.open(a.id); break;
+    case 'openShot': { const s = DB.shots[id]; if (s) shotDlg(s); break; }
+    case 'saveCount': saveCountDlg(a); break;
+    case 'move': moveDlg(a); break;
+    case 'delLog': if (confirm('ลบรายการนี้ออกจากประวัติ? (ไม่เปลี่ยนตัวเลขปัจจุบัน)')) { const l = DB.logs[id]; l.deleted = true; touch('l', l); render(true); } break;
+    case 'addItem': itemDlg(null); break;
+    case 'editItem': itemDlg(DB.items[id]); break;
+    case 'sync': Sync.dialog(); break;
+    case 'bkOut': backupOut(); break;
+    case 'bkIn': $('jsonIn').click(); break;
+    case 'csv': csvOut(); break;
+    case 'xlsx': xlsxOut(); break;
+    case 'pdf': pdfOut(); break;
+  }
+});
+$('view').addEventListener('change', e => {
+  const t = e.target; if (!t.matches('input.cn')) return; const a = DB.areas[V.area]; if (!a) return; const c = cnt(a, t.dataset.i);
+  if (t.dataset.c === 'exp') c.exp = t.value === '' ? null : Math.max(0, Math.floor(+t.value || 0)); else c[t.dataset.c] = Math.max(0, Math.floor(+t.value || 0));
+  touch('a', a); redrawCard(a, t.dataset.i);
+});
+$('view').addEventListener('focusin', e => { if (e.target.matches('input.cn')) setTimeout(() => e.target.select(), 0); });
+
+/* ================= Firestore sync (PC ↔ iPhone) ================= */
+const Sync = (() => {
+  // โปรเจกต์ Firebase เดิม (area-lab) เก็บแยกที่ users/{uid}/matcount และรูปที่ users/{uid}/matcountPhotos
+  const PRESET = { apiKey: 'AIzaSyD6XWBGz-Ad9YLR9TZzimo-L1K63s02XN8', authDomain: 'area-lab.firebaseapp.com', projectId: 'area-lab', storageBucket: 'area-lab.firebasestorage.app', messagingSenderId: '799760215383', appId: '1:799760215383:web:ec5bd47efd7272b3aaa212' };
+  const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const COL = 'matcount';
+  const KIND = { i: 'items', a: 'areas', l: 'logs', s: 'shots' };
+  const S = { state: 'off', user: null, err: '', last: lsGet('mc.last', 0), fs: null, auth: null, unsub: null, busy: 0, first: true, dirty: new Set(lsGet('mc.dirty', [])), pdirty: new Set(lsGet('mc.pdirty', [])), pulling: new Set(), timer: 0, inited: false };
+  const cfg = () => lsGet('mc.fb', null) || PRESET;
+  const HINT = { 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า', unavailable: 'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', load: 'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
+  const fail = e => { S.state = 'sick'; S.err = (HINT[e && e.code] || 'ซิงก์ไม่สำเร็จ') + '\n[' + ((e && e.code) || 'error') + '] ' + ((e && e.message) || e); ui(); };
+  const ok = () => { S.last = now(); lsSet('mc.last', S.last); if (!S.busy && S.state !== 'sick') { S.state = 'ok'; S.err = ''; } ui(); };
+  const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
+  const col = () => S.fs.collection('users').doc(S.user.uid).collection(COL);
+  const pcol = () => S.fs.collection('users').doc(S.user.uid).collection(COL + 'Photos');
+  const objOf = k => (DB[KIND[k[0]]] || {})[k.slice(2)];
+  const label = k => { const o = objOf(k); const t = { i: 'ชนิด', a: 'พื้นที่', l: 'ประวัติ', s: 'รูป' }[k[0]]; return t + ' ' + (o ? (o.name || (o.ts ? fdt(o.ts) : o.date ? fdt(o.date) : o.id)) : k); };
+  const save = () => { lsSet('mc.dirty', [...S.dirty]); lsSet('mc.pdirty', [...S.pdirty]); };
+  async function init() {
+    if (S.inited) return; S.inited = true;
+    try {
+      if (!window.firebase) { await loadJs(FB + 'firebase-app-compat.js'); await loadJs(FB + 'firebase-auth-compat.js'); await loadJs(FB + 'firebase-firestore-compat.js'); }
+      if (!firebase.apps.length) firebase.initializeApp(cfg());
+      S.auth = firebase.auth(); S.fs = firebase.firestore();
+      S.auth.getRedirectResult().catch(fail);
+      S.auth.onAuthStateChanged(u => {
+        if (S.unsub) { S.unsub(); S.unsub = null; }
+        S.user = u; S.first = true;
+        if (!u) { S.state = 'signedout'; ui(); return; }
+        S.state = 'sending'; ui();
+        S.unsub = col().onSnapshot(snap => { merge(snap.docs.map(x => x.data())); ok(); }, fail);
+      });
+    } catch (e) { fail(e); }
+  }
+  function merge(remote) {
+    const seen = new Set(); let changed = false;
+    for (const r of remote) {
+      if (!r || !r.k || !r.data || !KIND[r.k[0]]) continue; seen.add(r.k);
+      const l = objOf(r.k);
+      if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) { DB[KIND[r.k[0]]][r.data.id] = r.data; S.dirty.delete(r.k); changed = true; }
+      else if ((l.updatedAt || 0) > (r.updatedAt || 0)) S.dirty.add(r.k);
+    }
+    if (S.first) { for (const [p, n] of Object.entries(KIND)) for (const o of Object.values(DB[n])) if (!seen.has(p + '_' + o.id) && o.updatedAt > 1) S.dirty.add(p + '_' + o.id); S.first = false; }
+    save();
+    if (changed) { saveLocal(); if (!$('pc').classList.contains('on')) render(true); }
+    syncPhotos();
+    if (S.dirty.size || S.pdirty.size) kick(800);
+  }
+  async function pullPhoto(id) {
+    if (S.pulling.has(id) || !S.user) return; S.pulling.add(id);
+    try { const snap = await TO(pcol().doc(id).get()); const x = snap.exists ? snap.data() : null; const s = DB.shots[id];
+      if (x && s && x.sig === s.photoSig && x.photo) { Photo.put({ id, photo: x.photo, sig: x.sig, updatedAt: x.updatedAt || now() }); render(true); } }
+    catch (e) { fail(e); } finally { S.pulling.delete(id); }
+  }
+  function syncPhotos() { if (!Photo.ready || !S.user) return; for (const s of Object.values(DB.shots)) { if (s.deleted) { if (Photo.raw(s.id) && !S.pdirty.has(s.id)) Photo.del(s.id); continue; } const p = Photo.raw(s.id); if (s.photoSig && (!p || p.sig !== s.photoSig) && !S.pdirty.has(s.id)) pullPhoto(s.id); } }
+  function mark(kind, id) { S.dirty.add(kind + '_' + id); save(); ui(); kick(); }
+  function markPhoto(id) { S.pdirty.add(id); save(); ui(); kick(); }
+  function kick(ms = 2000) { clearTimeout(S.timer); S.timer = setTimeout(flush, ms); }
+  async function flush() {
+    if (!S.user || !S.fs) return [];
+    const bad = [];
+    for (const id of [...S.pdirty]) { // รูปขึ้นก่อน แล้วค่อยส่งข้อมูลรูป (photoSig = รูปขึ้น cloud แล้ว)
+      const p = Photo.raw(id) || { photo: '', sig: '' };
+      S.busy++; S.state = 'sending'; ui();
+      try { await TO(pcol().doc(id).set({ id, photo: p.photo || '', sig: p.sig || '', updatedAt: p.updatedAt || now() })); S.pdirty.delete(id); S.busy--; }
+      catch (e) { S.busy--; bad.push('รูป ' + fdt((DB.shots[id] || {}).date || now()) + ': [' + (e.code || 'error') + '] ' + (e.message || e)); fail(e); }
+    }
+    for (const k of [...S.dirty]) {
+      const o = objOf(k); if (!o) { S.dirty.delete(k); continue; }
+      if (k[0] === 's' && S.pdirty.has(o.id)) continue; // รอรูปก่อน
+      S.busy++; S.state = 'sending'; ui();
+      try { await TO(col().doc(k).set(JSON.parse(JSON.stringify({ k, updatedAt: o.updatedAt || now(), data: o })))); S.dirty.delete(k); S.busy--; }
+      catch (e) { S.busy--; bad.push(label(k) + ': [' + (e.code || 'error') + '] ' + (e.message || e)); fail(e); }
+    }
+    save();
+    if (bad.length) { S.state = 'sick'; S.err = (S.err ? S.err + '\n\n' : '') + 'ส่งไม่สำเร็จ ' + bad.length + ' รายการ\n' + bad.join('\n'); }
+    else if (S.user) { S.state = 'ok'; S.err = ''; S.last = now(); lsSet('mc.last', S.last); }
+    ui(); return bad;
+  }
+  async function signIn() {
+    if (!S.auth) { await init(); if (!S.auth) return; }
+    const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await S.auth.signInWithPopup(p); }
+    catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { try { await S.auth.signInWithRedirect(p); } catch (e2) { fail(e2); } } else if (e.code !== 'auth/popup-closed-by-user') fail(e); }
+  }
+  async function pushAll() {
+    for (const [p, n] of Object.entries(KIND)) for (const o of Object.values(DB[n])) { if (!o.updatedAt || o.updatedAt < 2) o.updatedAt = now(); S.dirty.add(p + '_' + o.id); }
+    for (const x of Photo.all()) if (x.photo && DB.shots[x.id] && !DB.shots[x.id].deleted) S.pdirty.add(x.id);
+    saveLocal(); S.state = 'ok'; S.err = ''; return flush();
+  }
+  function ui() {
+    const c = $('syncChip'); if (!c) return;
+    const n = S.dirty.size + S.pdirty.size;
+    const t = { off: 'ซิงก์: ปิด', signedout: 'ซิงก์: ยังไม่ล็อกอิน', ok: 'ซิงก์: Working', sending: 'ซิงก์: กำลังส่ง…', sick: 'ซิงก์: Sick' }[S.state] || 'ซิงก์';
+    c.textContent = t + (n && S.state !== 'sending' && S.user ? ' · ค้าง ' + n : '');
+    c.className = 'chip ' + (S.state === 'ok' ? 'ok' : S.state === 'sick' ? 'sick' : S.state === 'sending' ? 'sending' : '');
+    if ($('dlg').open && $('dlgT').textContent === 'ซิงก์ข้อมูล') dialog();
+  }
+  function dialog() {
+    const c = cfg(); const lastTxt = S.last ? fdt(S.last) : 'ยังไม่เคยสำเร็จ';
+    openDlg('ซิงก์ข้อมูล', `
+      <p>${S.user ? `บัญชี: <b>${esc(S.user.email)}</b>` : 'ยังไม่ได้ล็อกอิน ข้อมูลอยู่ในเครื่องนี้อย่างเดียว'}</p>
+      <p class="mut">ติดต่อ cloud ล่าสุด: ${lastTxt}<br>ในเครื่องนี้: พื้นที่ ${areaList().length} · ชนิด ${itemList().length} · รูป ${Photo.all().length} · ประวัติ ${live(DB.logs).length} · ค้างส่ง ${S.dirty.size + S.pdirty.size}<br>Firebase project: ${esc(c.projectId)}</p>
+      <p>${S.state === 'ok' ? '🟢 Working' : S.state === 'sick' ? '🔴 Sick' : S.state === 'sending' ? '🟡 กำลังส่ง' : '⚪ ' + (S.state === 'signedout' ? 'รอล็อกอิน' : 'ยังไม่เริ่ม')}</p>
+      ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+      <div class="row" style="margin-top:12px">${S.user ? `<button class="btn pri" id="sAll">ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button><button class="btn" id="sList">ดูรายการบน cloud</button><button class="btn" id="sOut">ออกจากระบบ</button>` : `<button class="btn pri" id="sIn">ล็อกอินด้วย Google</button>`}</div>
+      <p class="mut" style="margin-top:12px">ใช้ Gmail เดียวกันทั้งคอมและ iPhone บน iPhone ให้เปิดจากไอคอนบนหน้าจอโฮม</p>
+      <details style="margin-top:8px"><summary class="mut">ตั้งค่าขั้นสูง: ใช้ Firebase โปรเจกต์อื่น</summary>
+        <p class="mut">วาง config (ที่มี apiKey, projectId, appId) ห้ามวางไฟล์ service account</p>
+        <textarea id="sCfg" rows="5" placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'>${lsGet('mc.fb', null) ? esc(JSON.stringify(lsGet('mc.fb', null))) : ''}</textarea>
+        <div class="row"><button class="btn sm" id="sCfgSave">ใช้ config นี้</button><button class="btn sm" id="sCfgReset">กลับไปใช้ค่าเดิม</button></div></details>
+      <div id="sOutBox"></div>`);
+    if ($('sIn')) $('sIn').onclick = signIn;
+    if ($('sOut')) $('sOut').onclick = () => S.auth.signOut();
+    if ($('sAll')) $('sAll').onclick = async () => { const b = await pushAll(); $('sOutBox').innerHTML = b.length ? `<div class="err">ส่งไม่สำเร็จ ${b.length} รายการ\n${esc(b.join('\n'))}</div>` : '<p class="note">ส่งครบทุกรายการแล้ว</p>'; };
+    if ($('sList')) $('sList').onclick = showList;
+    $('sCfgSave').onclick = () => { try { let t = $('sCfg').value.trim(); t = t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1); const o = Function('"use strict";return (' + t + ')')(); if (o.type === 'service_account' || o.private_key) { alert('นี่คือไฟล์ service account ห้ามใช้ในเว็บ'); return; } if (!o.apiKey || !o.projectId || !o.appId) throw 0; lsSet('mc.fb', o); location.reload(); } catch { alert('อ่าน config ไม่ได้ ต้องมี apiKey, projectId, appId'); } };
+    $('sCfgReset').onclick = () => { localStorage.removeItem('mc.fb'); location.reload(); };
+  }
+  async function showList() {
+    $('sOutBox').innerHTML = '<p class="mut">กำลังอ่านจาก cloud…</p>';
+    try {
+      const rem = (await TO(col().get())).docs.map(x => x.data()); const rm = new Map(rem.map(r => [r.k, r]));
+      const keys = new Set(rm.keys()); for (const [p, n] of Object.entries(KIND)) for (const o of Object.values(DB[n])) if (o.updatedAt > 1) keys.add(p + '_' + o.id);
+      const rows = [...keys].sort().map(k => { const r = rm.get(k), l = objOf(k); const st = !r ? 'ยังไม่ขึ้น' : !l ? 'มีบน cloud เท่านั้น' : (l.updatedAt || 0) > (r.updatedAt || 0) ? 'มีแก้ใหม่ในเครื่อง' : k[0] === 's' && !l.deleted && !Photo.raw(l.id) ? 'รูปยังไม่ลงเครื่องนี้' : 'ครบ'; return { k, st }; });
+      const miss = rows.filter(x => x.st === 'ยังไม่ขึ้น' || x.st === 'มีแก้ใหม่ในเครื่อง');
+      $('sOutBox').innerHTML = `<h3>บน cloud ${rem.length} รายการ</h3><div class="scroll"><table><tr><th>รายการ</th><th>สถานะ</th></tr>${rows.map(x => `<tr><td>${esc(label(x.k))}</td><td>${x.st === 'ครบ' ? '🟢 ' : '🟡 '}${x.st}</td></tr>`).join('')}</table></div>${miss.length ? `<button class="btn pri" id="sMiss" style="margin-top:8px">ส่งเฉพาะที่ขาด (${miss.length})</button>` : ''}`;
+      if ($('sMiss')) $('sMiss').onclick = async () => { miss.forEach(x => { S.dirty.add(x.k); if (x.k[0] === 's' && Photo.raw(x.k.slice(2))) S.pdirty.add(x.k.slice(2)); }); const b = await flush(); if (!b.length) showList(); };
+    } catch (e) { $('sOutBox').innerHTML = `<div class="err">${esc((HINT[e.code] || 'อ่านไม่ได้') + '\n[' + (e.code || 'error') + '] ' + (e.message || e))}</div>`; }
+  }
+  return { init, mark, markPhoto, syncPhotos, dialog, ui };
+})();
+
+/* ================= start ================= */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+render();
+Photo.init().then(() => { render(true); Sync.syncPhotos(); });
+Sync.init();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
