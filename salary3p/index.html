@@ -596,7 +596,7 @@ function skillListHTML(d, r, gid, p) { // ใช้ร่วมกันใน�
   const u = r.pay === 'daily' ? '/วัน' : '/เดือน', me = ovOn(d, gid);
   const rows = r.skills.map(s => { const lv = skillAmt(s, gid), need = reqAt(r, s, gid), have = !!d.skills[s.id], rt = skillRate(d, s, gid);
     return `<label><input type="checkbox" data-${p}k="${esc(s.id)}" ${have ? 'checked' : ''} ${s.trades ? 'disabled' : ''}><span class="grow">${esc(s.name)}${need ? ' <span class="tag req">ต้องมีที่ ' + esc(gid) + '</span>' : ''}<small>${payType(s) === 'fixed' ? 'ประจำทุกเดือน' : 'จ่ายเดือนที่ทำจริง'}${me ? ` · อัตราระดับ ${esc(gid)} ${fmt(lv)}` : ''}${s.trades ? ' · ติ๊กอัตโนมัติจากสาขาช่าง' : ''}</small></span>${me ? `<input class="num" type="number" inputmode="numeric" min="0" data-${p}r="${esc(s.id)}" value="${rt}" style="width:84px">` : `<span class="mut" style="white-space:nowrap">${lv ? '+' + fmt(lv) + u : 'ระดับนี้ยังไม่จ่าย'}</span>`}</label>`; }).join('');
-  return `<div class="seg" style="margin:4px 0 8px"><button data-${p}m="lv" class="${me ? '' : 'sel'}">ใช้อัตราระดับ ${esc(gid)}</button><button data-${p}m="me" class="${me ? 'sel' : ''}">เฉพาะคนนี้</button></div>
+  return `<div style="margin:4px 0 8px"><div class="mut" style="font-size:13px;margin-bottom:4px">ค่าทักษะของคนนี้ใช้</div><div class="seg"><button data-${p}m="lv" class="${me ? '' : 'sel'}">ใช้อัตราระดับ ${esc(gid)}</button><button data-${p}m="me" class="${me ? 'sel' : ''}">เฉพาะคนนี้</button></div></div>
   ${me ? '<p class="mut" style="margin:0 0 6px">ใส่ค่าทักษะรายข้อของคนนี้ ตัวเลขสีเทาคืออัตราของระดับ คนอื่นในระดับไม่เปลี่ยน</p>' : ''}
   <div class="lv">${rows}</div><p class="mut" id="${p}Tot" style="margin:6px 0 0">${skillTotTxt(d, r, gid)}</p>`;
 }
@@ -1341,7 +1341,7 @@ const Sync = (() => {
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
 async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
   if (location.protocol === 'file:' || document.getElementById('updBan')) return;
