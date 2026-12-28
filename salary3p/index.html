@@ -326,6 +326,7 @@ function fillRules(r) { // เติมช่องใหม่ (เพดาน
       if (g.otFixed == null) g.otFixed = dg ? dg.otFixed : 0;
       if (g.allow == null) g.allow = dg ? dg.allow : 0; }
     if (!R.bonusMode) R.bonusMode = 'pct';
+    for (const x of R.skills || []) x.pay = x.pay === 'fixed' ? 'fixed' : 'use';
     let prev = 0; for (const g of R.grades) { if (g.bonusPct == null) { const sk = R.skills.reduce((a, x) => a + skillAmt(x, g.id), 0); const fm = fixedMonth(R, +g.base || 0, sk / 2); let v = fm > 0 ? Math.round((+g.bonus || 0) / fm * 100) : 10; if (v <= prev) v = prev + 1; g.bonusPct = Math.max(1, v); } prev = +g.bonusPct || 0; } }
   return r;
 }
@@ -413,8 +414,28 @@ function roleOf(st) { return DB.rules.roles[st.role] || DB.rules.roles.worker; }
 function gradeOf(st) { const r = roleOf(st); return r.grades.find(g => g.id === st.grade) || r.grades[0]; }
 function gradeIdx(r, gid) { const i = r.grades.findIndex(g => g.id === gid); return i < 0 ? 0 : i; }
 function skillAmt(s, gid) { return Math.max(0, +((s.amt && typeof s.amt === "object") ? s.amt[gid] : s.amt) || 0); }
-function skillsOf(st, r, gid) { if (st && st.skillOv && st.grade === gid) return Math.max(0, +st.skillOv.v || 0); return skillsRaw(st, r, gid); }
+function payType(s) { return s && s.pay === 'fixed' ? 'fixed' : 'use'; } // fixed = ประจำทุกเดือน · use = จ่ายเฉพาะเดือนที่ทำจริง
+function passedOf(st, r) { return r.skills.filter(s => st && st.skills && st.skills[s.id]); }
+function normOv(st) { // ข้อมูลเก่า {type:'baht', v} → แตกเป็นรายทักษะ ตามสัดส่วนอัตราระดับ
+  const o = st && st.skillOv; if (!o || o.per) return o;
+  const r = roleOf(st), gid = st.grade, ps = passedOf(st, r), v = Math.max(0, +o.v || 0), T = ps.reduce((a, x) => a + skillAmt(x, gid), 0), per = {};
+  ps.forEach(x => per[x.id] = ps.length ? Math.round((T > 0 ? v * skillAmt(x, gid) / T : v / ps.length) / 50) * 50 : 0);
+  const diff = v - Object.values(per).reduce((a, b) => a + b, 0); if (ps.length && diff) { const top = ps.reduce((m, x) => per[x.id] >= per[m.id] ? x : m, ps[0]); per[top.id] = Math.max(0, per[top.id] + diff); }
+  st.skillOv = { g: gid, per }; return st.skillOv;
+}
+function ovOn(st, gid) { const o = normOv(st); return !!(o && o.per && (o.g || st.grade) === gid); }
+function skillRate(st, s, gid) { if (ovOn(st, gid) && st.skillOv.per[s.id] != null) return Math.max(0, +st.skillOv.per[s.id] || 0); return skillAmt(s, gid); }
+function skillsFull(st, r, gid) { return passedOf(st, r).reduce((a, s) => a + skillRate(st, s, gid), 0); } // ถ้าทำครบทุกทักษะที่ผ่าน
+function skillsOf(st, r, gid) { return passedOf(st, r).filter(s => payType(s) === 'fixed').reduce((a, s) => a + skillRate(st, s, gid), 0); } // ส่วนที่จ่ายประจำ (นับเป็นรายได้คงที่)
 function skillsRaw(st, r, gid) { return r.skills.reduce((a, s) => a + (st.skills && st.skills[s.id] ? skillAmt(s, gid) : 0), 0); }
+function curMonth() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function usedMap(st, ev) { // ทักษะที่ทำจริงเดือนนี้ · ผลประเมินเดือนก่อน ๆ ที่ยังไม่มีข้อมูลนี้ ถือว่าทำครบ (ตามที่จ่ายไปแล้ว)
+  if (!ev) return {}; if (ev.used) return ev.used;
+  if (ev.updatedAt > 0 && ev.month < curMonth()) return Object.fromEntries(passedOf(st, roleOf(st)).map(s => [s.id, true]));
+  return {};
+}
+function prevUsed(st, m) { const e = Object.values(DB.evals).filter(x => !x.deleted && x.staffId === st.id && x.month < m && x.used).sort((a, b) => b.month.localeCompare(a.month))[0]; return e ? e.used : null; }
+function paidOf(st, r, gid, used) { return passedOf(st, r).filter(s => payType(s) === 'fixed' || used[s.id]); }
 function fixedMonth(r, base, skill) { return r.pay === 'daily' ? (base + skill) * (+r.workDays || 26) : base + skill; } // รายได้คงที่ต่อเดือน (ฐาน + ทักษะ)
 function bonusFor(r, g, base, skill) { if (r.bonusMode === 'fixed') return +g.bonus || 0; return Math.round(fixedMonth(r, base, skill) * (+g.bonusPct || 0) / 100 / 50) * 50; }
 function bonusOfStaff(st, r, g, base, skill) { const o = st && st.bonusOv; if (o && o.type === 'baht') return Math.max(0, +o.v || 0); if (o && o.type === 'pct') return Math.round(fixedMonth(r, base, skill) * (+o.v || 0) / 100 / 50) * 50; return bonusFor(r, g, base, skill); }
@@ -426,12 +447,13 @@ function calc(st, ev) {
   const wd = Math.max(1, +r.workDays || 26);
   const days = ev ? Math.max(0, +ev.days || 0) : wd;
   const ratio = Math.min(days / wd, 1);
-  const skillSum = skillsOf(st, r, g.id);
+  const used = usedMap(st, ev), paid = paidOf(st, r, g.id, used);
+  const skillSum = paid.reduce((a, s) => a + skillRate(st, s, g.id), 0), skillFixed = skillsOf(st, r, g.id), skillFull = skillsFull(st, r, g.id);
   const wSum = r.kpis.reduce((a, k) => a + (+k.w || 0), 0) || 1;
   const kpiPct = r.kpis.reduce((a, k) => a + (+k.w || 0) * Math.max(0, payOf(ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0)), 0) / wSum;
   const daily = r.pay === 'daily';
   const base = baseOf(st);
-  const bonus = bonusOfStaff(st, r, g, base, skillSum), fixedM = fixedMonth(r, base, skillSum);
+  const bonus = bonusOfStaff(st, r, g, base, skillFixed), fixedM = fixedMonth(r, base, skillFixed); // โบนัสเป้าคิดจากฐาน + ทักษะแบบประจำ ไม่ขึ้นกับทักษะที่ใช้เดือนนั้น
   const pos = g.ot === 'none' ? (+g.allow || 0) * ratio : 0; // ค่าตำแหน่ง/คุมไซต์ แทน OT
   const p1 = (daily ? base * days : base * ratio) + pos;
   const p2 = daily ? skillSum * days : skillSum * ratio;
@@ -443,7 +465,7 @@ function calc(st, ev) {
   const otActual = hr * (1.5 * otHrs.wd + (isDailyWage ? 2 : 1) * otHrs.hol + 3 * otHrs.holot);
   const otMode = g.ot || 'hourly';
   const ot = otMode === 'hourly' ? otActual : otMode === 'fixed' ? (+g.otFixed || 0) * ratio : 0;
-  return { p1, p2, p3, ot, total: p1 + p2 + p3 + ot, days, wd, ratio, skillSum, bonus, fixedM, bonusPct: bonusPctOfStaff(st, r, g), bonusOv: !!st.bonusOv, levelPct: r.bonusMode === 'fixed' ? null : +g.bonusPct || 0, kpiPct, gate, daily, base, pos, hr, otHrs, otActual, otMode, otUnder: otMode === 'fixed' && otActual > ot + 0.5 };
+  return { p1, p2, p3, ot, total: p1 + p2 + p3 + ot, days, wd, ratio, skillSum, skillFixed, skillFull, paidIds: paid.map(s => s.id), used, bonus, fixedM, bonusPct: bonusPctOfStaff(st, r, g), bonusOv: !!st.bonusOv, levelPct: r.bonusMode === 'fixed' ? null : +g.bonusPct || 0, kpiPct, gate, daily, base, pos, hr, otHrs, otActual, otMode, otUnder: otMode === 'fixed' && otActual > ot + 0.5 };
 }
 function baseOf(st) { const g = gradeOf(st); return +st.base > 0 ? +st.base : (+g.base || 0); }
 const RATE_N = { over: 'เกินเป้า', meet: 'ตามเป้า', part: 'บางส่วน', fail: 'ไม่ผ่าน', none: 'ไม่มีข้อมูล' };
@@ -535,9 +557,9 @@ function renderEval() {
 }
 function evalBody(st, ev, c) {
   const r = roleOf(st); const e = ev || { days: r.workDays, kpi: {}, gate: false };
-  return `<div class="row"><label class="grow">วันทำงานจริง <span class="mut">(${c.daily ? 'จ่ายรายวัน' : 'เต็มเดือน ' + c.wd + ' วัน'})</span></label><input type="number" inputmode="numeric" min="0" max="31" style="width:90px" value="${e.days}" data-days="${st.id}"></div>  <div class="row" style="margin-top:12px;align-items:center"><div class="grow"><b>รายได้คงที่ ${fmt(c.fixedM)} ฿</b>${c.daily ? ' <span class="mut">(เต็มเดือน)</span>' : ''}<div class="mut">ฐาน ${fmt(c.base)}${c.daily ? '/วัน' : ''} + ค่าทักษะ ${fmt(c.skillSum)}${c.daily ? '/วัน' : ''}${st.skillOv ? ' <span class="tag">ทักษะเฉพาะคนนี้</span>' : ` · ผ่าน ${r.skills.filter(x => st.skills && st.skills[x.id]).length}/${r.skills.length} ทักษะ`}</div></div><button class="btn sm" data-sedit="${st.id}">ปรับทักษะ</button></div>
+  return `<div class="row"><label class="grow">วันทำงานจริง <span class="mut">(${c.daily ? 'จ่ายรายวัน' : 'เต็มเดือน ' + c.wd + ' วัน'})</span></label><input type="number" inputmode="numeric" min="0" max="31" style="width:90px" value="${e.days}" data-days="${st.id}"></div>  ${useBlock(st, c)}
 
-  <div class="row" style="margin-top:14px;align-items:center"><h3 class="grow" style="margin:0">ตัวชี้วัดผลงาน · โบนัสเป้าหมาย ${fmt(c.bonus)} ฿${c.bonusPct != null ? ` <span class="mut">(${c.bonusPct}% ของรายได้คงที่ ${fmt(c.fixedM)})</span>` : ''}${c.bonusOv ? ' <span class="tag">เฉพาะคนนี้</span>' : ''}</h3><button class="btn sm" data-bedit="${st.id}">ปรับโบนัส</button></div>
+  <div class="row" style="margin-top:14px;align-items:center"><h3 class="grow" style="margin:0">ตัวชี้วัดผลงาน · โบนัสเป้าหมาย ${fmt(c.bonus)} ฿${c.bonusPct != null ? ` <span class="mut">(${c.bonusPct}% ของรายได้คงที่ ${fmt(c.fixedM)}${c.skillFixed ? '' : ' = ฐาน'})</span>` : ''}${c.bonusOv ? ' <span class="tag">เฉพาะคนนี้</span>' : ''}</h3><button class="btn sm" data-bedit="${st.id}">ปรับโบนัส</button></div>
   ${!c.bonusOv && c.levelPct != null && c.levelPct < 5 ? `<p class="err" style="margin-top:6px">โบนัสเป้าระดับ ${esc(gradeOf(st).id)} เหลือ ${c.levelPct}% ต่ำผิดปกติ (ค่าตั้งต้น ${(() => { const dg = DEF_FILLED().roles[st.role].grades.find(x => x.id === gradeOf(st).id); return dg ? dg.bonusPct : '-'; })()}%)<br><button class="btn sm pri" data-brest="${st.id}" style="margin-top:6px">คืนค่าตั้งต้นทุกระดับ</button></p>` : ''}
   ${r.kpis.map(k => { const v = e.kpi && e.kpi[k.id] != null ? +e.kpi[k.id] : null; const share = c.bonus * (+k.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1) * c.ratio; return `<div class="kpi"><div class="row"><span class="k grow">${esc(k.name)}</span><span class="tag">${+k.w || 0}% · เต็ม ${fmt(share)} ฿</span></div>${lvTable(k, v)}<div class="seg">${SCORE.map(x => `<button data-k="${st.id}|${k.id}|${x.v}" class="${v === x.v ? 'on' + x.v : ''}">${x.t}<small>${payOf(x.v)}% · ${fmt(share * payOf(x.v) / 100)}฿</small></button>`).join('')}</div></div>`; }).join('')}
   <label class="row" style="margin-top:10px;font-size:14px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-gate="${st.id}" ${e.gate ? 'checked' : ''}> ⛔ เกิดอุบัติเหตุร้ายแรง หรือผิดกฎความปลอดภัยร้ายแรง (งดโบนัสผลงานทั้งเดือน)</label>
@@ -546,6 +568,13 @@ function evalBody(st, ev, c) {
   <div class="sum"><div class="p1"><b>${fmt(c.p1)}</b><span>P1 ฐาน${c.daily ? ' (' + fmt(c.base) + '×' + c.days + ')' : ''}${c.pos ? ' + ค่าตำแหน่ง' : ''}</span></div><div class="p2"><b>${fmt(c.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(c.p3)}</b><span>P3 ผลงาน ${Math.round(c.kpiPct)}%</span></div><div><b>${fmt(c.total)}</b><span>รวม${c.ot ? ' (OT ' + fmt(c.ot) + ')' : ''}</span></div></div>
   ${pipFlag(st, UI.month) ? `<p class="err">ผลงานต่ำกว่า ${DB.rules.policy.pipBelow}% ติดกัน ${DB.rules.policy.pipMonths} เดือน: ทำแผนพัฒนา (PIP) ${DB.rules.policy.pipDays} วัน มีเป้าเป็นลายลักษณ์อักษร และให้พนักงานเซ็นรับทราบ ไม่ใช่หนังสือเตือนทางวินัย</p>` : ''}
   <div class="row" style="margin-top:10px"><button class="btn sm" data-explain="${st.id}">วิธีคำนวณ</button><button class="btn sm" data-slip="${st.id}">ใบแจ้งค่าตอบแทน</button></div>`;
+}
+function useBlock(st, c) { // ค่าทักษะเดือนนี้ จ่ายตามทักษะที่ใช้จริง
+  const r = roleOf(st), g = gradeOf(st), u = c.daily ? '/วัน' : '', ps = passedOf(st, r), pu = prevUsed(st, UI.month), me = ovOn(st, g.id);
+  return `<div class="row" style="margin-top:12px;align-items:center"><div class="grow"><b>ค่าทักษะเดือนนี้ ${fmt(c.skillSum)} ฿${u}</b>${me ? ' <span class="tag">ทักษะเฉพาะคนนี้</span>' : ''}<div class="mut">จ่ายเฉพาะทักษะที่ใช้จริงเดือนนี้ · ทำครบได้ ${fmt(c.skillFull)}${u} · ฐาน ${fmt(c.base)}${u}</div></div><button class="btn sm" data-sedit="${st.id}">ปรับทักษะ</button></div>
+  ${ps.length ? `<div class="lv" style="margin-top:6px">${ps.map(x => { const fx = payType(x) === 'fixed', on = fx || !!c.used[x.id]; return `<label><input type="checkbox" data-use="${st.id}|${esc(x.id)}" ${on ? 'checked' : ''} ${fx ? 'disabled' : ''}><span class="grow">${esc(x.name)}<small>${fx ? 'ประจำ จ่ายทุกเดือน' : on ? 'ทำเดือนนี้' : 'เดือนนี้ไม่ได้ทำ'}</small></span><b style="white-space:nowrap;${on ? '' : 'color:var(--mut);font-weight:400'}">+${fmt(skillRate(st, x, g.id))}</b></label>`; }).join('')}</div>
+  <div class="row" style="margin-top:6px"><button class="btn sm" data-useall="${st.id}">ทำครบทุกทักษะ</button><button class="btn sm" data-useclr="${st.id}">ล้าง</button>${pu ? `<button class="btn sm" data-useprev="${st.id}">เหมือนเดือนก่อน</button>` : ''}</div>`
+  : '<p class="mut" style="margin:6px 0 0">ยังไม่มีทักษะที่ผ่านการประเมิน กด ปรับทักษะ เพื่อติ๊ก</p>'}`;
 }
 function lvTable(k, v) { // เกณฑ์ครบ 4 ระดับ
   const lv = k.lv || {}; if (!SCORE.some(x => lv[x.v])) return k.crit ? `<div class="c">${esc(k.crit)}</div>` : '';
@@ -562,37 +591,53 @@ function otBlock(st, e, c) {
   <div class="row mut" style="margin-top:4px"><span class="grow">OT ตามชั่วโมงจริง</span><b>${fmt(c.otActual)} ฿</b></div>
   ${c.otMode === 'fixed' ? (c.otUnder ? `<p class="err">OT จริงเดือนนี้ ${fmt(c.otActual)} บาท สูงกว่ายอดเหมาจ่าย ${fmt(c.ot)} บาท ถ้าเป็นแบบนี้บ่อย ควรปรับยอดเหมา หรือจ่ายส่วนต่าง เพราะลูกจ้างเรียกส่วนต่างได้</p>` : '<p class="mut">บันทึกชั่วโมงจริงไว้เทียบกับยอดเหมาจ่ายทุกเดือน</p>') : ''}`;
 }
+const WAGE_NOTE = '<p class="mut" style="font-size:12.5px">ค่าทักษะที่จ่ายประจำเท่ากันทุกเดือน มักนับเป็น "ค่าจ้าง" ตาม พ.ร.บ.คุ้มครองแรงงาน (มีผลกับ OT ค่าชดเชย และประกันสังคม) ส่วนแบบ "ตามงานจริง" จ่ายเฉพาะเดือนที่ทำงานนั้นจริง เป็นความเข้าใจทั่วไป ควรให้ HR หรือนักกฎหมายตรวจถ้อยคำในสัญญาก่อนใช้</p>';
+function skillListHTML(d, r, gid, p) { // ใช้ร่วมกันในหน้าพนักงาน และหน้าประเมิน → ปรับทักษะ
+  const u = r.pay === 'daily' ? '/วัน' : '/เดือน', me = ovOn(d, gid);
+  const rows = r.skills.map(s => { const lv = skillAmt(s, gid), need = reqAt(r, s, gid), have = !!d.skills[s.id], rt = skillRate(d, s, gid);
+    return `<label><input type="checkbox" data-${p}k="${esc(s.id)}" ${have ? 'checked' : ''} ${s.trades ? 'disabled' : ''}><span class="grow">${esc(s.name)}${need ? ' <span class="tag req">ต้องมีที่ ' + esc(gid) + '</span>' : ''}<small>${payType(s) === 'fixed' ? 'ประจำทุกเดือน' : 'จ่ายเดือนที่ทำจริง'}${me ? ` · อัตราระดับ ${esc(gid)} ${fmt(lv)}` : ''}${s.trades ? ' · ติ๊กอัตโนมัติจากสาขาช่าง' : ''}</small></span>${me ? `<input class="num" type="number" inputmode="numeric" min="0" data-${p}r="${esc(s.id)}" value="${rt}" style="width:84px">` : `<span class="mut" style="white-space:nowrap">${lv ? '+' + fmt(lv) + u : 'ระดับนี้ยังไม่จ่าย'}</span>`}</label>`; }).join('');
+  return `<div class="seg" style="margin:4px 0 8px"><button data-${p}m="lv" class="${me ? '' : 'sel'}">ใช้อัตราระดับ ${esc(gid)}</button><button data-${p}m="me" class="${me ? 'sel' : ''}">เฉพาะคนนี้</button></div>
+  ${me ? '<p class="mut" style="margin:0 0 6px">ใส่ค่าทักษะรายข้อของคนนี้ ตัวเลขสีเทาคืออัตราของระดับ คนอื่นในระดับไม่เปลี่ยน</p>' : ''}
+  <div class="lv">${rows}</div><p class="mut" id="${p}Tot" style="margin:6px 0 0">${skillTotTxt(d, r, gid)}</p>`;
+}
+function skillTotTxt(d, r, gid) { const u = r.pay === 'daily' ? '/วัน' : '/เดือน'; const ps = passedOf(d, r); const fx = skillsOf(d, r, gid);
+  return `ผ่าน ${ps.length}/${r.skills.length} ทักษะ · ถ้าทำครบทุกข้อ ${fmt(skillsFull(d, r, gid))} ฿${u}${fx ? ` · ประจำทุกเดือน ${fmt(fx)} ฿` : ''}`; }
+function bindSkillList(d, r, gid, p, redraw) {
+  document.querySelectorAll(`[data-${p}k]`).forEach(x => x.onchange = () => { const k = x.getAttribute(`data-${p}k`); if (x.checked) d.skills[k] = true; else delete d.skills[k]; redraw(); });
+  document.querySelectorAll(`[data-${p}m]`).forEach(b => b.onclick = e => { e.preventDefault(); const m = b.getAttribute(`data-${p}m`);
+    if (m === 'me' && !ovOn(d, gid)) d.skillOv = { g: gid, per: Object.fromEntries(r.skills.map(s => [s.id, skillAmt(s, gid)])) };
+    if (m === 'lv') delete d.skillOv; redraw(); });
+  document.querySelectorAll(`[data-${p}r]`).forEach(x => { x.onclick = e => e.stopPropagation();
+    x.oninput = () => { d.skillOv.per[x.getAttribute(`data-${p}r`)] = Math.max(0, Math.round(+x.value || 0)); const t = $(`${p}Tot`); if (t) t.textContent = skillTotTxt(d, r, gid); };
+    x.onchange = () => redraw(); });
+}
 function editSkillsEval(st0) {
-  const st = clone(st0); st.skills = st.skills || {}; const r = roleOf(st), g = gradeOf(st), u = r.pay === 'daily' ? '/วัน' : '/เดือน';
+  const st = clone(st0); st.skills = st.skills || {}; normOv(st); const r = roleOf(st), g = gradeOf(st), u = r.pay === 'daily' ? '/วัน' : '/เดือน';
   const D = DEF_FILLED().roles[st.role]; const n = Object.values(DB.staff).filter(x => !x.deleted && x.active !== false && x.role === st.role && x.grade === g.id).length;
-  const S = { tab: st.skillOv ? 'me' : 'have', lv: Object.fromEntries(r.skills.map(x => [x.id, skillAmt(x, g.id)])), ov: st.skillOv ? +st.skillOv.v : skillsRaw(st, r, g.id) };
-  const p2 = () => S.tab === 'me' ? S.ov : S.tab === 'lv' ? r.skills.reduce((a, x) => a + (st.skills[x.id] ? +S.lv[x.id] || 0 : 0), 0) : skillsRaw(st, r, g.id);
+  const ev = evalFor(st0, UI.month); const S = { tab: 'have', lv: Object.fromEntries(r.skills.map(x => [x.id, skillAmt(x, g.id)])) };
+  const monthP2 = () => { const used = usedMap(st, ev); return paidOf(st, r, g.id, used).reduce((a, x) => a + (S.tab === 'lv' && !ovOn(st, g.id) ? +S.lv[x.id] || 0 : skillRate(st, x, g.id)), 0); };
   const lvTot = () => r.skills.reduce((a, x) => a + (+S.lv[x.id] || 0), 0), defTot = D.grades.some(x => x.id === g.id) ? D.skills.reduce((a, x) => a + skillAmt(x, g.id), 0) : 0;
-  const bar = () => { const t = document.querySelector('#dlgB .poolbig'); if (t) t.firstChild.textContent = `ค่าทักษะ (P2) ${fmt(p2())} ฿${u}`; };
   const draw = () => {
     const low = S.tab === 'lv' && defTot && lvTot() < defTot * 0.3;
-    $('dlgB').innerHTML = `<div class="seg" style="margin-bottom:10px"><button data-st="have" class="${S.tab === 'have' ? 'sel' : ''}">ทักษะที่ผ่าน</button><button data-st="lv" class="${S.tab === 'lv' ? 'sel' : ''}">อัตราระดับ ${esc(g.id)}</button><button data-st="me" class="${S.tab === 'me' ? 'sel' : ''}">เฉพาะคนนี้</button></div>
-    ${S.tab === 'have' ? `<div class="lv">${r.skills.map(x => `<label><input type="checkbox" data-sk2="${esc(x.id)}" ${st.skills[x.id] ? 'checked' : ''} ${x.trades ? 'disabled' : ''}><span class="grow">${esc(x.name)}<small>${skillAmt(x, g.id) ? '+' + fmt(skillAmt(x, g.id)) + u : 'ระดับนี้ยังไม่จ่าย'}</small></span></label>`).join('')}</div>${tradeChips(st, r, 'data-tr9')}${st.skillOv ? '<p class="note">คนนี้ใช้ค่าทักษะเฉพาะคนนี้อยู่ ติ๊กทักษะได้ แต่ยอดจ่ายใช้ค่าเฉพาะคนจนกว่าจะล้าง</p>' : ''}`
-      : S.tab === 'lv' ? `<p class="mut" style="margin-top:0">อัตราค่าทักษะของระดับ ${esc(g.id)} (${n} คน) แก้แล้วใช้กับทุกคนในระดับนี้</p><table>${r.skills.map(x => `<tr><td>${esc(x.name)}${st.skills[x.id] ? ' <span class="tag okk">ผ่าน</span>' : ''}</td><td class="n"><input class="num" type="number" inputmode="numeric" data-lv2="${esc(x.id)}" value="${+S.lv[x.id] || 0}" style="width:90px"></td></tr>`).join('')}<tr><th>ทักษะครบทั้งหมด</th><th class="n">${fmt(lvTot())}${u}</th></tr></table>
-         ${defTot ? `<p class="mut">ค่าตั้งต้นของระดับนี้ ทักษะครบ ${fmt(defTot)}${u}</p>` : ''}${low ? '<p class="err">ต่ำกว่า 30% ของค่าตั้งต้น ตรวจตัวเลขอีกครั้ง</p>' : ''}`
-      : `<div class="row"><span class="grow">ค่าทักษะเฉพาะ ${esc(st.name)} (บาท${u})</span><input class="num" type="number" inputmode="numeric" id="sMe" value="${S.ov}" style="width:110px"></div><p class="mut" style="margin:4px 0 0">ใช้แทนผลรวมจากตารางเฉพาะคนนี้ คนอื่นในระดับไม่เปลี่ยน ตามตาราง = ${fmt(skillsRaw(st, r, g.id))}${u}</p>`}
-    <div class="poolbig">ค่าทักษะ (P2) ${fmt(p2())} ฿${u}<span>${esc(st.name)}</span></div>
-    <div class="row" style="margin-top:12px"><button class="btn pri grow" id="sSave">บันทึก</button>${S.tab === 'lv' && defTot ? `<button class="btn" id="sDef">คืนค่าตั้งต้น ${esc(g.id)}</button>` : ''}${S.tab === 'me' && st.skillOv ? '<button class="btn danger" id="sClr">ล้างค่าเฉพาะคนนี้</button>' : ''}</div>`;
+    $('dlgB').innerHTML = `<div class="seg" style="margin-bottom:10px"><button data-st="have" class="${S.tab === 'have' ? 'sel' : ''}">ทักษะของคนนี้</button><button data-st="lv" class="${S.tab === 'lv' ? 'sel' : ''}">อัตราระดับ ${esc(g.id)} (ทุกคน)</button></div>
+    ${S.tab === 'have' ? skillListHTML(st, r, g.id, 'v') + tradeChips(st, r, 'data-tr9')
+      : `<p class="mut" style="margin-top:0">อัตราค่าทักษะของระดับ ${esc(g.id)} (${n} คน) แก้แล้วใช้กับทุกคนในระดับนี้ที่ไม่ได้ตั้งเฉพาะคน</p><table>${r.skills.map(x => `<tr><td>${esc(x.name)}${st.skills[x.id] ? ' <span class="tag okk">ผ่าน</span>' : ''}<div class="mut" style="font-size:12px">${payType(x) === 'fixed' ? 'ประจำทุกเดือน' : 'จ่ายเดือนที่ทำจริง'}</div></td><td class="n"><input class="num" type="number" inputmode="numeric" data-lv2="${esc(x.id)}" value="${+S.lv[x.id] || 0}" style="width:90px"></td></tr>`).join('')}<tr><th>ทักษะครบทั้งหมด</th><th class="n">${fmt(lvTot())}${u}</th></tr></table>
+         ${defTot ? `<p class="mut">ค่าตั้งต้นของระดับนี้ ทักษะครบ ${fmt(defTot)}${u}</p>` : ''}${low ? '<p class="err">ต่ำกว่า 30% ของค่าตั้งต้น ตรวจตัวเลขอีกครั้ง</p>' : ''}${ovOn(st, g.id) ? '<p class="note">คนนี้ตั้งค่าทักษะเฉพาะคนไว้ อัตราระดับไม่มีผลกับคนนี้</p>' : ''}`}
+    <div class="poolbig">ค่าทักษะเดือนนี้ ${fmt(monthP2())} ฿${u}<span>${esc(st.name)} · นับเฉพาะทักษะที่ติ๊ก "ทำเดือนนี้" ในหน้าประเมิน</span></div>
+    ${WAGE_NOTE}
+    <div class="row" style="margin-top:12px"><button class="btn pri grow" id="sSave">บันทึก</button>${S.tab === 'lv' && defTot ? `<button class="btn" id="sDef">คืนค่าตั้งต้น ${esc(g.id)}</button>` : ''}</div>`;
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.tab = b.dataset.st; draw(); });
-    document.querySelectorAll('[data-sk2]').forEach(x => x.onchange = () => { if (x.checked) st.skills[x.dataset.sk2] = true; else delete st.skills[x.dataset.sk2]; draw(); });
+    if (S.tab === 'have') bindSkillList(st, r, g.id, 'v', draw);
     document.querySelectorAll('[data-tr9]').forEach(x => x.onchange = () => { const set = new Set(st.trades || []); x.checked ? set.add(x.dataset.tr9) : set.delete(x.dataset.tr9); st.trades = TRADES.filter(t => set.has(t)); applyTrades(st, r); draw(); });
     const oth = document.querySelector('[data-tr9-other]'); if (oth) oth.onchange = () => { st.tradeOther = oth.value.trim().slice(0, 120); applyTrades(st, r); draw(); };
-    document.querySelectorAll('[data-lv2]').forEach(x => { x.oninput = () => { S.lv[x.dataset.lv2] = Math.max(0, +x.value || 0); bar(); }; x.onchange = () => draw(); });
-    if ($('sMe')) { $('sMe').oninput = e => { S.ov = Math.max(0, +e.target.value || 0); bar(); }; $('sMe').onchange = () => draw(); }
+    document.querySelectorAll('[data-lv2]').forEach(x => { x.oninput = () => { S.lv[x.dataset.lv2] = Math.max(0, +x.value || 0); const t = document.querySelector('#dlgB .poolbig'); if (t) t.firstChild.textContent = `ค่าทักษะเดือนนี้ ${fmt(monthP2())} ฿${u}`; }; x.onchange = () => draw(); });
     if ($('sDef')) $('sDef').onclick = () => { for (const x of r.skills) { const dx = D.skills.find(y => y.id === x.id); S.lv[x.id] = dx ? skillAmt(dx, g.id) : (+S.lv[x.id] || 0); } draw(); };
-    if ($('sClr')) $('sClr').onclick = () => { const s2 = DB.staff[st.id]; delete s2.skillOv; touch('s', s2); $('dlg').close(); render(); toast('ล้างค่าเฉพาะคนนี้แล้ว ใช้ตามตาราง'); };
     $('sSave').onclick = () => {
-      if (S.tab === 'have') { const s2 = DB.staff[st.id]; s2.skills = st.skills; s2.trades = st.trades; s2.tradeOther = st.tradeOther; touch('s', s2); toast('บันทึกทักษะที่ผ่านแล้ว'); }
-      else if (S.tab === 'lv') { if (defTot && lvTot() < defTot * 0.3 && !confirm(`ค่าทักษะระดับ ${g.id} ต่ำกว่า 30% ของค่าตั้งต้น ยืนยันไหม?`)) return;
+      const s2 = DB.staff[st.id]; s2.skills = st.skills; s2.trades = st.trades; s2.tradeOther = st.tradeOther; if (st.skillOv) s2.skillOv = st.skillOv; else delete s2.skillOv;
+      if (S.tab === 'lv') { if (defTot && lvTot() < defTot * 0.3 && !confirm(`ค่าทักษะระดับ ${g.id} ต่ำกว่า 30% ของค่าตั้งต้น ยืนยันไหม?`)) return;
         const R = clone(DB.rules); for (const x of R.roles[st.role].skills) { if (!x.amt || typeof x.amt !== 'object') x.amt = {}; x.amt[g.id] = Math.round(+S.lv[x.id] || 0); }
-        const s2 = DB.staff[st.id]; s2.skills = st.skills; touch('s', s2);
-        saveRulesWithUndo(R, `ค่าทักษะระดับ ${g.id}`); RD = null; toast(`บันทึกแล้ว · ใช้กับระดับ ${g.id} ทุกคน`); }
-      else { const s2 = DB.staff[st.id]; s2.skillOv = { type: 'baht', v: Math.round(S.ov) }; touch('s', s2); toast('บันทึกแล้ว · เฉพาะ ' + st.name); }
+        touch('s', s2); saveRulesWithUndo(R, `ค่าทักษะระดับ ${g.id}`); RD = null; toast(`บันทึกแล้ว · ใช้กับระดับ ${g.id} ทุกคน`); }
+      else { touch('s', s2); toast(st.skillOv ? 'บันทึกแล้ว · ค่าทักษะเฉพาะ ' + st.name : 'บันทึกแล้ว'); }
       $('dlg').close(); render(); };
   };
   openDlg('ปรับทักษะ: ' + st.name, ''); draw();
@@ -604,10 +649,10 @@ function editBonus(st) {
   const fixedRole = r.bonusMode === 'fixed';
   const live = () => S.mode === 'lv' ? (fixedRole ? S.lvBaht : Math.round(fm * S.lvPct / 100 / 50) * 50) : (S.ovType === 'baht' ? S.ovV : Math.round(fm * S.ovV / 100 / 50) * 50);
   const draw = () => {
-    $('dlgB').innerHTML = `<p class="mut" style="margin-top:0">รายได้คงที่ของ ${esc(st.name)} = ${fmt(fm)} บาท/เดือน (ฐาน + ทักษะ)</p>
+    $('dlgB').innerHTML = `<p class="mut" style="margin-top:0">รายได้คงที่ของ ${esc(st.name)} = ${fmt(fm)} บาท/เดือน (ฐาน + ทักษะแบบประจำ ไม่รวมทักษะที่จ่ายตามงาน)</p>
     <div class="seg" style="margin-bottom:10px"><button data-bm2="lv" class="${S.mode === 'lv' ? 'sel' : ''}">ทั้งระดับ ${esc(g.id)} (${n} คน)</button><button data-bm2="me" class="${S.mode === 'me' ? 'sel' : ''}">เฉพาะคนนี้</button></div>
     ${S.mode === 'lv' ? (fixedRole ? `<div class="row"><span class="grow">โบนัสเป้าระดับ ${esc(g.id)} (บาท)</span><input class="num" type="number" inputmode="numeric" id="bLv" value="${S.lvBaht}" style="width:110px"></div>`
-        : `<div class="row"><span class="grow">โบนัสเป้าระดับ ${esc(g.id)} (% ของฐาน+ทักษะ)</span><input class="num" type="number" inputmode="decimal" id="bLv" value="${S.lvPct}" style="width:90px"><span>%</span></div>
+        : `<div class="row"><span class="grow">โบนัสเป้าระดับ ${esc(g.id)} (% ของฐาน + ทักษะแบบประจำ)</span><input class="num" type="number" inputmode="decimal" id="bLv" value="${S.lvPct}" style="width:90px"><span>%</span></div>
            <p class="mut" style="margin:4px 0 0">ค่าตั้งต้น ${dg ? dg.bonusPct : '-'}% · ใช้กับทุกคนในระดับ ${esc(g.id)}</p>`)
       : `<div class="seg" style="margin-bottom:8px"><button data-bt2="pct" class="${S.ovType === 'pct' ? 'sel' : ''}">เป็น %</button><button data-bt2="baht" class="${S.ovType === 'baht' ? 'sel' : ''}">เป็นบาท</button></div>
          <div class="row"><span class="grow">โบนัสเป้าเฉพาะ ${esc(st.name)}</span><input class="num" type="number" inputmode="decimal" id="bMe" value="${S.ovV}" style="width:110px"><span>${S.ovType === 'pct' ? '%' : 'บาท'}</span></div>
@@ -636,6 +681,11 @@ function bindEvalInputs() {
   const upd = (sid, fn) => { const st = DB.staff[sid]; const ev = ensureEval(st, UI.month); fn(ev); touch('e', ev); };
   document.querySelectorAll('[data-days]').forEach(i => i.onchange = () => { upd(i.dataset.days, ev => ev.days = Math.max(0, Math.min(31, +i.value || 0))); render(); });
   document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const [sid, kid, x] = b.dataset.k.split('|'); upd(sid, ev => { ev.kpi = ev.kpi || {}; ev.kpi[kid] = +x; }); render(); });
+  const setUsed = (sid, f) => { const st = DB.staff[sid]; upd(sid, ev => { const cur = { ...usedMap(st, ev) }; ev.used = f(cur, st); }); render(); };
+  document.querySelectorAll('[data-use]').forEach(x => x.onchange = () => { const [sid, k] = x.dataset.use.split('|'); setUsed(sid, cur => { if (x.checked) cur[k] = true; else delete cur[k]; return cur; }); });
+  document.querySelectorAll('[data-useall]').forEach(b => b.onclick = () => setUsed(b.dataset.useall, (cur, st) => Object.fromEntries(passedOf(st, roleOf(st)).map(s => [s.id, true]))));
+  document.querySelectorAll('[data-useclr]').forEach(b => b.onclick = () => setUsed(b.dataset.useclr, () => ({})));
+  document.querySelectorAll('[data-useprev]').forEach(b => b.onclick = () => setUsed(b.dataset.useprev, (cur, st) => ({ ...(prevUsed(st, UI.month) || {}) })));
   document.querySelectorAll('[data-sedit]').forEach(b => b.onclick = () => editSkillsEval(DB.staff[b.dataset.sedit]));
   document.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => editBonus(DB.staff[b.dataset.bedit]));
   document.querySelectorAll('[data-brest]').forEach(b => b.onclick = () => { if (!confirm('คืนค่า % โบนัสเป้าทุกสายงานเป็นค่าตั้งต้น? (ย้อนกลับได้ในหน้าแก้ไขโครงสร้าง)')) return; const D = DEF_FILLED(), R = clone(DB.rules); for (const rk of ROLE_KEYS) { R.roles[rk].bonusMode = 'pct'; for (const g of R.roles[rk].grades) { const dg = D.roles[rk].grades.find(x => x.id === g.id); if (dg) g.bonusPct = dg.bonusPct; } } saveRulesWithUndo(R, 'คืนค่า % โบนัสตั้งต้น ทุกสายงาน'); RD = null; render(); toast('คืนค่า % โบนัสตั้งต้นแล้ว'); });
@@ -650,13 +700,13 @@ function explain(st) {
   const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
   const rt = c.daily ? '' : ` × ${c.days}/${c.wd} วัน`;
   let f = c.daily
-    ? `P1 = ค่าแรง ${g.id} ${fmt(c.base)} × ${c.days} วัน = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}/วัน × ${c.days} วัน = ${fmt(c.p2)}`
-    : `P1 = ฐาน ${g.id} ${fmt(c.base)}${rt} = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}${rt} = ${fmt(c.p2)}`;
+    ? `P1 = ค่าแรง ${g.id} ${fmt(c.base)} × ${c.days} วัน = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ใช้จริงเดือนนี้ ${fmt(c.skillSum)}/วัน × ${c.days} วัน = ${fmt(c.p2)}`
+    : `P1 = ฐาน ${g.id} ${fmt(c.base)}${rt} = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ใช้จริงเดือนนี้ ${fmt(c.skillSum)}${rt} = ${fmt(c.p2)}`;
   f += `\nP3 = ${c.gate ? '0 (งดโบนัสเพราะเหตุด้านความปลอดภัย)' : `โบนัสเป้าหมาย ${fmt(c.bonus)}${c.bonusPct != null ? ` (${c.bonusPct}% × รายได้คงที่ ${fmt(c.fixedM)})` : ''} × ผลงาน ${Math.round(c.kpiPct)}%` + (c.ratio < 1 ? ` × ${c.days}/${c.wd} วัน` : '') + ` = ${fmt(c.p3)}`}${c.pos ? '\nค่าตำแหน่ง/คุมไซต์ (แทน OT) = ' + fmt(c.pos) : ''}${c.ot ? '\nOT = ' + fmt(c.ot) + (c.otMode === 'fixed' ? ' (เหมาจ่าย)' : ' (ตามชั่วโมงจริง)') : ''}\nรวม = ${fmt(c.total)} บาท`;
   const kp = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)} (${payOf(v)}%)</td></tr>`; }).join('');
   const rd = readiness(st);
   openDlg('วิธีคำนวณ: ' + st.name, `<div class="formula">${esc(f)}</div>
-  <h3>ทักษะที่ได้รับ (อัตราของระดับ ${esc(g.id)})</h3>${sk.length ? '<ul>' + sk.map(s => `<li>${esc(s.name)} +${fmt(skillAmt(s, g.id))}${c.daily ? '/วัน' : ''}</li>`).join('') + '</ul>' : '<p class="mut">ยังไม่มี</p>'}
+  <h3>ค่าทักษะเดือนนี้ (${ovOn(st, g.id) ? 'ค่าเฉพาะคนนี้' : 'อัตราของระดับ ' + esc(g.id)})</h3>${sk.length ? '<ul>' + sk.map(s => `<li>${esc(s.name)} ${c.paidIds.includes(s.id) ? '+' + fmt(skillRate(st, s, g.id)) + (c.daily ? '/วัน' : '') + (payType(s) === 'fixed' ? ' (ประจำ)' : '') : '<span class="mut">เดือนนี้ไม่ได้ทำ · 0</span>'}</li>`).join('') + '</ul>' : '<p class="mut">ยังไม่มี</p>'}
   <h3>คะแนนผลงาน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${kp}</table>
   <h3>เส้นทางเติบโต</h3>${rd.next ? (rd.missing.length ? `<p>ถ้าจะเลื่อนเป็น <b>${esc(rd.next.id)} ${esc(rd.next.name)}</b> ต้องผ่านทักษะเพิ่ม:</p><ul>${rd.missing.map(s => `<li>${esc(s.name)}</li>`).join('')}</ul>` : `<p class="good">ทักษะครบสำหรับ ${esc(rd.next.id)} แล้ว ดูเงื่อนไขอื่นในแท็บโครงสร้าง</p>`) + `<p class="mut">เกณฑ์: ${esc(g.promote || '-')}</p>` : '<p class="mut">อยู่ระดับสูงสุดของสายงานแล้ว</p>'}`);
 }
@@ -666,7 +716,7 @@ function slip(st) {
   const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
   openDlg('ใบแจ้งค่าตอบแทน', `<div class="slip"><div class="top"><b>${esc(DB.rules.company || 'ระบบค่าตอบแทน 3P')}</b><br>ใบแจ้งค่าตอบแทน ประจำเดือน ${monthName(UI.month)}</div><div class="body">
   <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="grow"><table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}${tradeList(st).length ? `<tr><td>สาขาช่าง</td><td>${esc(tradeList(st).join(', '))}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table></div>${Photo.get(st.id) ? `<img class="slipph" src="${Photo.get(st.id).photo}" alt="">` : ''}</div>
-  <h3>รายได้</h3><table><tr><td>P1 ${c.daily ? 'ค่าแรง ' + fmt(c.base) + ' × ' + c.days + ' วัน' : 'เงินเดือนฐาน'}</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าความสามารถ (${sk.length} ทักษะ)</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน ${Math.round(c.kpiPct)}% ของ ${fmt(c.bonus)}</td><td class="n">${fmt(c.p3)}</td></tr>${c.pos ? `<tr><td>ค่าตำแหน่ง/คุมไซต์ (รวมใน P1)</td><td class="n">${fmt(c.pos)}</td></tr>` : ''}${c.ot ? `<tr><td>OT ${c.otMode === 'fixed' ? 'เหมาจ่าย' : '(' + c.otHrs.wd + '/' + c.otHrs.hol + '/' + c.otHrs.holot + ' ชม.)'}</td><td class="n">${fmt(c.ot)}</td></tr>` : ''}<tr><th>รวมรายได้ก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
+  <h3>รายได้</h3><table><tr><td>P1 ${c.daily ? 'ค่าแรง ' + fmt(c.base) + ' × ' + c.days + ' วัน' : 'เงินเดือนฐาน'}</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าทักษะที่ใช้จริง (${c.paidIds.length}/${sk.length} ทักษะ)${c.paidIds.length ? '<div class="mut" style="font-size:12px">' + sk.filter(x => c.paidIds.includes(x.id)).map(x => esc(x.name)).join(', ') + '</div>' : ''}</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน ${Math.round(c.kpiPct)}% ของ ${fmt(c.bonus)}</td><td class="n">${fmt(c.p3)}</td></tr>${c.pos ? `<tr><td>ค่าตำแหน่ง/คุมไซต์ (รวมใน P1)</td><td class="n">${fmt(c.pos)}</td></tr>` : ''}${c.ot ? `<tr><td>OT ${c.otMode === 'fixed' ? 'เหมาจ่าย' : '(' + c.otHrs.wd + '/' + c.otHrs.hol + '/' + c.otHrs.holot + ' ชม.)'}</td><td class="n">${fmt(c.ot)}</td></tr>` : ''}<tr><th>รวมรายได้ก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
   <h3>ผลการประเมิน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${rows}</table>${c.gate ? '<p class="err">งดโบนัสผลงานเดือนนี้ เพราะเหตุด้านความปลอดภัย</p>' : ''}${ev && ev.note ? `<p class="mut">หมายเหตุ: ${esc(ev.note)}</p>` : ''}
   <div class="row" style="margin-top:22px;justify-content:space-between"><div class="mut" style="text-align:center;flex:1">.............................<br>ผู้ประเมิน</div><div class="mut" style="text-align:center;flex:1">.............................<br>พนักงาน</div></div></div></div>
   <p class="mut">แคปหน้าจอ หรือกด พิมพ์ เพื่อบันทึกเป็น PDF ยอดนี้ยังไม่หักภาษีและประกันสังคม</p>`, true);
@@ -678,7 +728,7 @@ function renderStaff() {
   let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">พนักงาน (${all.length})</h2><button class="btn pri" id="addSt">+ เพิ่ม</button></div>
    ${all.some(s => s.demo) ? '<p class="note">มีข้อมูลตัวอย่าง 3 คนไว้ให้ลองกด ลบได้เมื่อใส่คนจริงแล้ว <button class="btn sm danger" id="delDemo">ลบตัวอย่าง</button></p>' : ''}</div>`;
   for (const st of all) {
-    const r = roleOf(st), g = gradeOf(st), c = calc(st, null), rd = readiness(st);
+    const r = roleOf(st), g = gradeOf(st), c = calc(st, evalFor(st, UI.month)), rd = readiness(st);
     const own = r.skills.filter(s => st.skills && st.skills[s.id]).length;
     html += `<div class="staff"><div class="hd" data-ed="${st.id}">${avatar(st, 48)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}
      ${rd.next && !rd.missing.length ? `<span class="tag okk">ทักษะพร้อม ${esc(rd.next.id)}</span>` : ''}
@@ -704,7 +754,7 @@ function editStaff(st) {
     <div class="row" style="margin-top:6px"><label class="grow">โครงการ / ไซต์<input id="fSite" style="width:100%" value="${esc(d.site || '')}" maxlength="60"></label><label style="width:170px">วันเริ่มงาน<input id="fStart" type="date" style="width:100%" value="${esc(d.start || '')}"></label></div>
     <h3>สายงาน</h3><div class="lv lvh">${ROLE_KEYS.map(k => `<label><input type="radio" name="fRole" value="${k}" ${d.role === k ? 'checked' : ''}>${esc(DB.rules.roles[k].name)}</label>`).join('')}</div>
     <h3>ระดับขั้น (P1)</h3><div class="lv">${r.grades.map(x => `<label><input type="radio" name="fGr" value="${esc(x.id)}" ${d.grade === x.id ? 'checked' : ''}><span class="grow"><b>${esc(x.id)} ${esc(x.name)}</b> · ${fmt(x.base)}${r.pay === 'daily' ? '/วัน' : ''}<small>${esc(x.scope || '')}</small></span></label>`).join('')}</div>
-    <h3>ทักษะที่ผ่านการประเมิน (P2 อัตราของ ${esc(g.id)})</h3><div class="lv">${r.skills.map(s => { const a = skillAmt(s, g.id); const need = reqAt(r, s, g.id); return `<label><input type="checkbox" data-sk="${esc(s.id)}" ${d.skills[s.id] ? 'checked' : ''} ${s.trades ? 'disabled' : ''}><span class="grow">${esc(s.name)}${need ? ' <span class="tag req">ต้องมีที่ ' + esc(g.id) + '</span>' : ''}<small>${a ? '+' + fmt(a) + (r.pay === 'daily' ? '/วัน' : '/เดือน') : 'ระดับนี้ยังไม่จ่าย'}${s.trades ? ' · ติ๊กอัตโนมัติจากสาขาช่างด้านล่าง' : ''}</small></span></label>`; }).join('')}</div>
+    <h3>ทักษะที่ผ่านการประเมิน (P2 ระดับ ${esc(g.id)})</h3>${skillListHTML(d, r, g.id, 'e')}
     ${tradeChips(d, r, 'data-tr8')}
     ${rdy.next ? `<p class="${rdy.missing.length ? 'note' : 'good'}">${rdy.missing.length ? `เลื่อนเป็น ${esc(rdy.next.id)} ต้องผ่านเพิ่ม: ${rdy.missing.map(s => esc(s.name)).join(', ')}` : `ทักษะครบสำหรับเลื่อนเป็น ${esc(rdy.next.id)} แล้ว`}<br><span class="mut">เงื่อนไข: ${esc(g.promote || '-')}</span></p>` : ''}
     <h3>ฐานเงินเดือนรายบุคคล</h3><div class="row"><input id="fBase" type="number" inputmode="numeric" style="width:140px" value="${+d.base > 0 ? d.base : ''}" placeholder="${fmt(g.base)}"><span class="mut grow">เว้นว่าง = ใช้ฐานของระดับ ${fmt(g.base)} · เพดาน ${fmt(g.max)}${r.pay === 'daily' ? ' บาท/วัน' : ' บาท'}</span></div>
@@ -723,9 +773,9 @@ function editStaff(st) {
     $('fPhoto').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { toast('กำลังย่อรูป…'); ph = await makePhoto(f); draw(); } catch (err) { toast(err.message || 'ใช้รูปนี้ไม่ได้'); } };
     if ($('fPhDel')) $('fPhDel').onclick = () => { ph = ''; draw(); };
     bindTxt('fNm', 'name'); bindTxt('fCode', 'code'); bindTxt('fSite', 'site'); $('fStart').onchange = e => d.start = e.target.value;
-    document.querySelectorAll('[name=fRole]').forEach(x => x.onchange = () => { d.role = x.value; d.skills = {}; draw(); });
-    document.querySelectorAll('[name=fGr]').forEach(x => x.onchange = () => { d.grade = x.value; draw(); });
-    document.querySelectorAll('[data-sk]').forEach(x => x.onchange = () => { if (x.checked) d.skills[x.dataset.sk] = true; else delete d.skills[x.dataset.sk]; draw(); });
+    document.querySelectorAll('[name=fRole]').forEach(x => x.onchange = () => { d.role = x.value; d.skills = {}; delete d.skillOv; draw(); });
+    document.querySelectorAll('[name=fGr]').forEach(x => x.onchange = () => { d.grade = x.value; if (d.skillOv) d.skillOv.g = x.value; draw(); });
+    bindSkillList(d, r, g.id, 'e', draw);
     $('fAct').onchange = e => d.active = e.target.checked;
     document.querySelectorAll('[data-tr8]').forEach(x => x.onchange = () => { const set = new Set(d.trades || []); x.checked ? set.add(x.dataset.tr8) : set.delete(x.dataset.tr8); d.trades = TRADES.filter(t => set.has(t)); applyTrades(d, r); draw(); });
     const oth = document.querySelector('[data-tr8-other]'); if (oth) oth.onchange = () => { d.tradeOther = oth.value.trim().slice(0, 120); applyTrades(d, r); draw(); };
@@ -813,7 +863,7 @@ function renderGrade() {
   const k = UI.gradeRole, r = DB.rules.roles[k], daily = r.pay === 'daily', u = daily ? '/วัน' : '';
   let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">โครงสร้างตำแหน่งและค่าตอบแทน</h2><button class="btn sm" id="gEdit">แก้ไขโครงสร้าง</button></div>${roleSeg(k, 'data-gr', false)}
   <p class="mut" style="margin:8px 0 0">ระดับสูงขึ้น = ขอบเขตงานกว้างขึ้น รับผิดชอบมากขึ้น ฐานเงินเดือน ค่าทักษะ และโบนัสเป้าหมายจึงสูงขึ้นตาม</p></div>`;
-  html += `<div class="card"><h2>ตารางระดับขั้น ${esc(r.name)}</h2><div class="scroll"><table><tr><th>ระดับ</th><th class="n">ฐาน${u}</th><th class="n">ทักษะเต็ม${u}</th><th class="n">โบนัสเป้า/เดือน${r.bonusMode === 'fixed' ? '' : '<div class="mut">% ของฐาน+ทักษะ</div>'}</th><th class="n">ช่วงรายได้/เดือน</th><th>OT</th></tr>
+  html += `<div class="card"><h2>ตารางระดับขั้น ${esc(r.name)}</h2><div class="scroll"><table><tr><th>ระดับ</th><th class="n">ฐาน${u}</th><th class="n">ทักษะเต็ม${u}</th><th class="n">โบนัสเป้า/เดือน${r.bonusMode === 'fixed' ? '' : '<div class="mut">% ของฐาน + ทักษะแบบประจำ</div>'}</th><th class="n">ช่วงรายได้/เดือน</th><th>OT</th></tr>
    ${r.grades.map(g => { const m = rangeOf(r, g); return `<tr><td><b>${esc(g.id)}</b> ${esc(g.name)}<div class="mut">${esc(g.yrs || '')}</div></td><td class="n">${fmt(g.base)}<div class="mut">เพดาน ${fmt(g.max)}</div></td><td class="n">${fmt(m.s)}</td><td class="n">${r.bonusMode === 'fixed' ? fmt(g.bonus) : `${+g.bonusPct || 0}%<div class="mut">${fmt(bonusFor(r, g, +g.base || 0, 0))}-${fmt(bonusFor(r, g, +g.base || 0, m.s))}</div>`}</td><td class="n">${fmt(m.min)} - <b>${fmt(m.max)}</b></td><td class="mut">${OT_N[g.ot] || '-'}${g.ot === 'fixed' ? ' ' + fmt(g.otFixed) : g.ot === 'none' ? ' · ค่าตำแหน่ง ' + fmt(g.allow) : ''}</td></tr>`; }).join('')}</table></div>
    <p class="mut">ช่วงรายได้: ต่ำสุด = ฐานอย่างเดียว · สูงสุด = ทักษะครบทุกข้อ + ผลงานเกินเป้า 120%${daily ? ' (คิด ' + r.workDays + ' วัน)' : ''}</p></div>`;
   html += `<div class="card"><h2>ตารางทักษะ (Competency Matrix)</h2><div class="scroll"><table class="mx"><tr><th>ทักษะ</th>${r.grades.map(g => `<th class="c">${esc(g.id)}</th>`).join('')}</tr>
@@ -821,7 +871,7 @@ function renderGrade() {
    <p class="mut">ตัวเลข = ค่าทักษะ${daily ? 'ต่อวัน' : 'ต่อเดือน'} ณ ระดับนั้น · ★ = ทักษะที่ต้องมีเมื่ออยู่ในระดับนั้น (ใช้ตรวจความพร้อมเลื่อนขั้น) · – = ระดับนี้ยังไม่จ่าย</p></div>`;
   html += `<div class="card"><h2>หน้าที่ความรับผิดชอบและเกณฑ์เลื่อนขั้น</h2>${r.grades.map(g => `<div class="grade"><h4>${esc(g.id)} ${esc(g.name)} <span class="mut">${esc(g.yrs || '')}</span></h4><div class="mut">${esc(g.scope || '')}</div><ul>${(g.duties || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mut" style="margin:6px 0 0">⬆ เกณฑ์เลื่อนขั้น: ${esc(g.promote || '-')}</p></div>`).join('')}</div>`;
   html += `<div class="card"><h2>ตัวชี้วัดผลงาน (P3)</h2><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th></tr>${r.kpis.map(x => `<tr><td><b>${esc(x.name)}</b>${lvTable(x, null)}</td><td class="n">${+x.w || 0}%<div class="mut">${fmt(bonusFor(r, r.grades[0], +r.grades[0].base || 0, 0) * (+x.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1))}-${fmt(rangeOf(r, r.grades[r.grades.length - 1]).max ? bonusFor(r, r.grades[r.grades.length - 1], +r.grades[r.grades.length - 1].base || 0, rangeOf(r, r.grades[r.grades.length - 1]).s) * (+x.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1) : 0)} ฿</div></td></tr>`).join('')}</table>
-   <p class="mut">เงินต่อข้อเมื่อตามเป้า = โบนัสเป้าหมาย${r.bonusMode === 'fixed' ? 'ของระดับ' : ' (% ของฐาน+ทักษะของแต่ละคน)'} × น้ำหนัก แล้วคูณ % ของระดับคะแนน: ${SCORE.map(x => x.t + ' ' + payOf(x.v) + '%').join(' · ')}</p></div>` + policyCard();
+   <p class="mut">เงินต่อข้อเมื่อตามเป้า = โบนัสเป้าหมาย${r.bonusMode === 'fixed' ? 'ของระดับ' : ' (% ของฐาน + ทักษะแบบประจำของแต่ละคน)'} × น้ำหนัก แล้วคูณ % ของระดับคะแนน: ${SCORE.map(x => x.t + ' ' + payOf(x.v) + '%').join(' · ')}</p></div>` + policyCard();
   $('view').innerHTML = html;
   document.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { UI.gradeRole = b.dataset.gr; render(); });
   $('gEdit').onclick = () => { UI.editMode = true; RD = clone(DB.rules); render(); };
@@ -847,7 +897,8 @@ function poolScaled(rules, keys, f, withBonus) {
   return R;
 }
 function levelFull(r, g) { return r.skills.reduce((a, x) => a + skillAmt(x, g.id), 0); } // ค่าทักษะเต็มต่อคนของระดับ (หน่วยเดียวกับตาราง)
-function levelBonus(r, g) { return bonusFor(r, g, +g.base || 0, levelFull(r, g)); } // โบนัสเป้าต่อคน (ฐานระดับ + ทักษะครบ, ผลงาน 100%)
+function levelFixed(r, g) { return r.skills.filter(x => payType(x) === 'fixed').reduce((a, x) => a + skillAmt(x, g.id), 0); }
+function levelBonus(r, g) { return bonusFor(r, g, +g.base || 0, levelFixed(r, g)); } // โบนัสเป้าต่อคน (ฐานระดับ + ทักษะแบบประจำ, ผลงาน 100%)
 function factorOf(P, curVal) { if (P.mode === 'amt') return curVal > 0 && +P.amt > 0 ? +P.amt / curVal : 1; if (P.mode === 'keep') return (+P.keep || 100) / 100; return 1 + (P.dir === 'down' ? -1 : 1) * Math.abs(+P.pct || 0) / 100; }
 function poolWords(f) { const d = Math.round((f - 1) * 1000) / 10; if (Math.abs(d) < 0.05) return { t: 'ยังไม่เปลี่ยน', c: '' }; return d < 0 ? { t: `ลดลง ${fmt(-d)}% · เหลือ ${fmt(Math.round(f * 1000) / 10)}% ของเดิม`, c: 'bad' } : { t: `เพิ่มขึ้น ${fmt(d)}% · เป็น ${fmt(Math.round(f * 1000) / 10)}% ของเดิม`, c: 'ok' }; }
 function snapRules(label) { const r = clone(DB.rules); delete r.undo; return { at: now(), label, rules: r }; }
@@ -897,7 +948,7 @@ function poolCard(k) {
    ${modeInputs(P, 'pool', k, 'ค่าทักษะเต็ม', RD.roles[k].pay === 'daily' ? ' บาท/วัน' : ' บาท/เดือน', cur)}
    <div class="poolbig ${pw.c}">${pw.t}<span>ตัวคูณ ×${f.toFixed(2)}</span></div>
    ${scopeSeg(P, 'pool', k)}
-   <p class="mut" style="margin-top:8px">${keys.some(rk => RD.roles[rk].bonusMode !== 'fixed') ? 'โบนัสเป้าคิดเป็น % ของฐาน+ทักษะ จึงขยับตามค่าทักษะเอง' : ''}</p>
+   <p class="mut" style="margin-top:8px">${keys.some(rk => RD.roles[rk].bonusMode !== 'fixed') ? 'โบนัสเป้าคิดเป็น % ของฐาน + ทักษะแบบประจำ จึงขยับตามค่าทักษะเอง' : ''}</p>
    <h3>ค่าทักษะเต็มต่อคน ก่อน → หลัง</h3>
    <table><tr><th>ระดับ</th><th class="n">เดิม/คน</th><th class="n">ใหม่/คน</th></tr>${rows}</table>
    ${low.length ? `<p class="err">ระดับ ${low.join(', ')} จะเหลือค่าทักษะไม่ถึง 30% ของค่าตั้งต้น ตรวจตัวเลขอีกครั้งก่อนบันทึก</p>` : ''}
@@ -931,7 +982,7 @@ function bpoolCard(k) {
    ${scopeSeg(P, 'bpool', k)}
    <h3>โบนัสเป้าต่อคน ก่อน → หลัง</h3>
    <table><tr><th>ระดับ</th><th class="n">เดิม/คน</th><th class="n">ใหม่/คน</th></tr>${rows}</table>
-   ${low.length ? `<p class="err">ระดับ ${low.join(', ')} จะเหลือโบนัสเป้าต่ำกว่า 5% ของฐาน+ทักษะ ตรวจตัวเลขอีกครั้งก่อนบันทึก</p>` : ''}
+   ${low.length ? `<p class="err">ระดับ ${low.join(', ')} จะเหลือโบนัสเป้าต่ำกว่า 5% ของฐาน + ทักษะแบบประจำ ตรวจตัวเลขอีกครั้งก่อนบันทึก</p>` : ''}
    <p class="mut">% ปัดทศนิยม 1 ตำแหน่ง บาทคงที่ปัดทีละ 100 · จ่ายจริงขึ้นกับคะแนนแต่ละเดือน</p>
    <div class="row"><button class="btn pri" id="bpoolApply" ${Math.abs(f - 1) < 0.0005 ? 'disabled' : ''}>ปรับและบันทึก</button><button class="btn" id="bpoolDef">คืนค่า % โบนัสตั้งต้น</button></div>
    <p class="mut">กดแล้วบันทึกทันที และย้อนกลับได้ด้วยปุ่ม "ย้อนกลับ" ด้านบน</p></div>`;
@@ -958,7 +1009,7 @@ function renderGradeEdit() {
    <label>ชื่อบริษัท (แสดงบนหัวแอปและใบแจ้งค่าตอบแทน)<input id="eCo" style="width:100%" value="${esc(RD.company || '')}" maxlength="80"></label>
    ${roleSeg(k, 'data-gr', false)}
    <div class="row" style="margin-top:8px"><span class="grow mut">วันทำงานเต็มเดือน (ใช้เฉลี่ยเมื่อมาไม่ครบ)</span><input class="num" type="number" inputmode="numeric" id="eWd" value="${r.workDays}" style="width:90px"></div></div>
-  <div class="card edit"><h2>ระดับขั้น</h2><div class="row" style="margin-bottom:8px"><span class="grow">โบนัสเป้าหมาย</span><div class="seg" style="flex:0 0 auto"><button data-bm="pct" class="${r.bonusMode !== 'fixed' ? 'sel' : ''}">% ของฐาน+ทักษะ</button><button data-bm="fixed" class="${r.bonusMode === 'fixed' ? 'sel' : ''}">บาทคงที่</button></div></div><p class="mut" style="margin-top:0">${r.bonusMode === 'fixed' ? 'ทุกคนในระดับเดียวกันได้โบนัสเป้าเท่ากัน ไม่ขึ้นกับฐานและทักษะ' : 'โบนัสเป้า = % × (ฐาน + ค่าทักษะ) ของแต่ละคน เปลี่ยนตามเองเมื่อขึ้นเงินเดือน ได้ทักษะเพิ่ม หรือปรับค่าทักษะทั้งกอง ระดับสูงควรตั้ง % สูงกว่า เพราะรับผิดชอบผลงานมากกว่า'}</p>${r.grades.map((g, i) => `<div class="grade">
+  <div class="card edit"><h2>ระดับขั้น</h2><div class="row" style="margin-bottom:8px"><span class="grow">โบนัสเป้าหมาย</span><div class="seg" style="flex:0 0 auto"><button data-bm="pct" class="${r.bonusMode !== 'fixed' ? 'sel' : ''}">% ของฐาน + ทักษะแบบประจำ</button><button data-bm="fixed" class="${r.bonusMode === 'fixed' ? 'sel' : ''}">บาทคงที่</button></div></div><p class="mut" style="margin-top:0">${r.bonusMode === 'fixed' ? 'ทุกคนในระดับเดียวกันได้โบนัสเป้าเท่ากัน ไม่ขึ้นกับฐานและทักษะ' : 'โบนัสเป้า = % × (ฐาน + ค่าทักษะ) ของแต่ละคน เปลี่ยนตามเองเมื่อขึ้นเงินเดือน ได้ทักษะเพิ่ม หรือปรับค่าทักษะทั้งกอง ระดับสูงควรตั้ง % สูงกว่า เพราะรับผิดชอบผลงานมากกว่า'}</p>${r.grades.map((g, i) => `<div class="grade">
      <div class="row"><input data-g="${i}|id" value="${esc(g.id)}" maxlength="6" style="width:70px"><input data-g="${i}|name" value="${esc(g.name)}" class="grow"><button class="btn sm danger" data-grm="${i}">✕</button></div>
      <div class="row" style="margin-top:6px"><label class="mut">ประสบการณ์ <input data-g="${i}|yrs" value="${esc(g.yrs || '')}" style="width:100px"></label><label class="mut">ขั้นต่ำ (ปี) <input class="num" type="number" inputmode="numeric" data-g="${i}|minY" value="${+g.minY || 0}" style="width:64px"></label><label class="mut">ฐาน${u} <input class="num" type="number" inputmode="numeric" data-g="${i}|base" value="${g.base}"></label>${r.bonusMode === 'fixed' ? `<label class="mut">โบนัสเป้า (บาท) <input class="num" type="number" inputmode="numeric" data-g="${i}|bonus" value="${g.bonus || 0}"></label>` : `<label class="mut">โบนัสเป้า % <input class="num" type="number" inputmode="decimal" data-g="${i}|bonusPct" value="${+g.bonusPct || 0}" style="width:64px"> <span>≈ ${fmt(bonusFor(r, g, +g.base || 0, 0))}-${fmt(bonusFor(r, g, +g.base || 0, r.skills.reduce((a, x) => a + skillAmt(x, g.id), 0)))}</span></label>`}<label class="mut">เพดานฐาน <input class="num" type="number" inputmode="numeric" data-g="${i}|max" value="${g.max || 0}"></label></div>
      <div class="row" style="margin-top:6px"><label class="mut">OT <select data-g="${i}|ot">${Object.entries(OT_N).map(([v, n]) => `<option value="${v}" ${g.ot === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="mut">OT เหมาจ่าย/เดือน <input class="num" type="number" inputmode="numeric" data-g="${i}|otFixed" value="${g.otFixed || 0}"></label><label class="mut">ค่าตำแหน่ง (แทน OT) <input class="num" type="number" inputmode="numeric" data-g="${i}|allow" value="${g.allow || 0}"></label></div>
@@ -966,8 +1017,9 @@ function renderGradeEdit() {
      <label class="mut">หน้าที่หลัก (บรรทัดละข้อ)<textarea data-g="${i}|duties" rows="3" style="width:100%">${esc((g.duties || []).join('\n'))}</textarea></label>
      <label class="mut">เกณฑ์เลื่อนขั้น<textarea data-g="${i}|promote" rows="2" style="width:100%">${esc(g.promote || '')}</textarea></label></div>`).join('')}
    <button class="btn sm" id="gAdd">+ เพิ่มระดับ</button></div>
-  <div class="card edit"><h2>ค่าทักษะตามระดับ${daily ? ' (บาท/วัน)' : ' (บาท/เดือน)'}</h2><div class="scroll"><table><tr><th>ทักษะ</th>${r.grades.map(g => `<th class="c">${esc(g.id)}</th>`).join('')}<th>ต้องมีที่</th><th></th></tr>
-   ${r.skills.map((s, i) => `<tr><td style="min-width:180px"><input data-s="${i}|name" value="${esc(s.name)}"></td>${r.grades.map(g => `<td><input class="num" type="number" inputmode="numeric" data-sa="${i}|${esc(g.id)}" value="${skillAmt(s, g.id)}" style="width:76px"></td>`).join('')}<td><select data-s="${i}|req"><option value="">ไม่บังคับ</option>${r.grades.map(g => `<option ${s.req === g.id ? 'selected' : ''}>${esc(g.id)}</option>`).join('')}</select></td><td><button class="btn sm danger" data-srm="${i}">✕</button></td></tr>`).join('')}</table></div>
+  <div class="card edit"><h2>ค่าทักษะตามระดับ${daily ? ' (บาท/วัน)' : ' (บาท/เดือน)'}</h2><div class="scroll"><table><tr><th>ทักษะ</th>${r.grades.map(g => `<th class="c">${esc(g.id)}</th>`).join('')}<th>ต้องมีที่</th><th>จ่าย</th><th></th></tr>
+   ${r.skills.map((s, i) => `<tr><td style="min-width:180px"><input data-s="${i}|name" value="${esc(s.name)}"></td>${r.grades.map(g => `<td><input class="num" type="number" inputmode="numeric" data-sa="${i}|${esc(g.id)}" value="${skillAmt(s, g.id)}" style="width:76px"></td>`).join('')}<td><select data-s="${i}|req"><option value="">ไม่บังคับ</option>${r.grades.map(g => `<option ${s.req === g.id ? 'selected' : ''}>${esc(g.id)}</option>`).join('')}</select></td><td><select data-s="${i}|pay"><option value="use" ${payType(s) === 'use' ? 'selected' : ''}>ตามงานจริง</option><option value="fixed" ${payType(s) === 'fixed' ? 'selected' : ''}>ประจำ</option></select></td><td><button class="btn sm danger" data-srm="${i}">✕</button></td></tr>`).join('')}</table></div>
+   <p class="mut">ตามงานจริง = จ่ายเฉพาะเดือนที่ติ๊กว่าทำในหน้าประเมิน · ประจำ = ผ่านแล้วจ่ายทุกเดือน</p>${WAGE_NOTE}
    <button class="btn sm" id="sAdd">+ เพิ่มทักษะ</button></div>
   ${poolCard(k)}
   ${bpoolCard(k)}
@@ -1128,7 +1180,7 @@ const Sync = (() => {
   const COL = 'salary3p';
   const S = { state: 'off', user: null, err: '', last: lsGet('s3p.last', 0), fs: null, auth: null, unsub: null, busy: 0, first: true, dirty: new Set(lsGet('s3p.dirty', [])), timer: 0, inited: false };
   const cfg = () => lsGet('s3p.fb', null) || PRESET;
-  const HINT = { 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method', 'auth/invalid-api-key': 'apiKey ไม่ถูกต้อง', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', unavailable: 'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', load: 'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
+  const HINT = { 'unavailable': 'ติดต่อ Firebase ไม่ได้ เน็ตหลุดหรือสัญญาณอ่อน', 'timeout': 'ส่งไม่ทันใน 60 วินาที เน็ตช้า', 'unauthenticated': 'การล็อกอินหมดอายุ ให้ล็อกอินใหม่', 'resource-exhausted': 'โควตาฟรีของ Firebase วันนี้เต็ม ลองใหม่พรุ่งนี้', 'invalid-argument': 'ข้อมูลบางรายการมีรูปแบบที่ cloud ไม่รับ', 'deadline-exceeded': 'ส่งไม่ทัน เน็ตช้า', 'load': 'โหลดตัวเชื่อม Firebase ไม่ได้ เน็ตหลุด', 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method', 'auth/invalid-api-key': 'apiKey ไม่ถูกต้อง', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', unavailable: 'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', load: 'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
   const fail = e => { S.state = 'sick'; S.err = (HINT[e && e.code] || 'ซิงก์ไม่สำเร็จ') + '\n[' + ((e && e.code) || 'error') + '] ' + ((e && e.message) || e); ui(); };
   const ok = () => { S.last = now(); lsSet('s3p.last', S.last); if (!S.busy && S.state !== 'sick') { S.state = 'ok'; S.err = ''; } ui(); };
   const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
@@ -1216,6 +1268,9 @@ const Sync = (() => {
     try { await S.auth.signInWithPopup(p); }
     catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { try { await S.auth.signInWithRedirect(p); } catch (e2) { fail(e2); } } else if (e.code !== 'auth/popup-closed-by-user') fail(e); }
   }
+  async function retry() { if (!S.user) { await signIn(); return; } S.state = 'ok'; S.err = ''; ui(); const bad = await flush(); toast(bad.length ? 'ยังส่งไม่สำเร็จ ' + bad.length + ' รายการ' : 'ส่งขึ้น cloud ครบแล้ว'); }
+  window.addEventListener('online', () => { if (S.user && (S.dirty.size || S.pdirty.size)) retry(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && S.state === 'sick') retry(); });
   async function pushAll() {
     S.dirty.add('rules');
     for (const s of Object.values(DB.staff)) if (!s.demo) S.dirty.add('s_' + s.id);
@@ -1231,7 +1286,7 @@ const Sync = (() => {
   }
   function ui() {
     const c = $('syncChip'); if (!c) return;
-    const t = { off: 'ซิงก์: ปิด', signedout: 'ยังไม่ล็อกอิน', ok: 'ซิงก์: Working', sending: 'ซิงก์: กำลังส่ง…', sick: 'ซิงก์: Sick' }[S.state] || 'ซิงก์';
+    const t = { off: 'ซิงก์: ปิด', signedout: 'ยังไม่ล็อกอิน', ok: 'ซิงก์แล้ว', sending: 'ซิงก์: กำลังส่ง…', sick: 'ซิงก์ไม่สำเร็จ' }[S.state] || 'ซิงก์';
     c.textContent = t + (S.dirty.size && S.state !== 'sending' ? ' · ค้าง ' + S.dirty.size : '');
     c.className = 'chip ' + (S.state === 'ok' ? 'ok' : S.state === 'sick' ? 'sick' : S.state === 'sending' ? 'sending' : '');
     const ban = $('syncBan');
@@ -1239,6 +1294,9 @@ const Sync = (() => {
       if (S.state === 'signedout') { const n = S.dirty.size + S.pdirty.size;
         ban.innerHTML = `<div><span class="grow" style="font-size:14px"><b>ยังไม่ได้ล็อกอิน</b> ข้อมูลอยู่ในเครื่องนี้อย่างเดียว${n ? ' · ค้างส่ง ' + n + ' รายการ' : ''}<br><span class="mut">ไอคอนบนหน้าจอโฮมต้องล็อกอินแยกจาก Safari 1 ครั้ง</span></span><button class="btn pri sm" id="banIn">ล็อกอิน Google</button></div>`;
         ban.hidden = false; $('banIn').onclick = signIn;
+      } else if (S.state === 'sick') { const n = S.dirty.size + S.pdirty.size; const why = (S.err || '').split('\n')[0] || 'ส่งข้อมูลขึ้น cloud ไม่สำเร็จ';
+        ban.innerHTML = `<div><span class="grow" style="font-size:14px"><b>ซิงก์ไม่สำเร็จ</b>${n ? ' · ค้างส่ง ' + n + ' รายการ' : ''}<br><span class="mut">${esc(why)} · ข้อมูลยังอยู่ในเครื่องนี้ครบ</span></span><button class="btn pri sm" id="banRetry">ลองใหม่</button><button class="btn sm" id="banRe">ล็อกอินใหม่</button><button class="btn sm" id="banInfo">รายละเอียด</button></div>`;
+        ban.hidden = false; $('banRetry').onclick = retry; $('banRe').onclick = signIn; $('banInfo').onclick = dialog;
       } else ban.hidden = true;
     }
     if ($('dlg').open && $('dlgT').textContent === 'ซิงก์ข้อมูล') dialog();
@@ -1249,7 +1307,7 @@ const Sync = (() => {
     openDlg('ซิงก์ข้อมูล', `
       <p>${S.user ? `บัญชี: <b>${esc(S.user.email)}</b>` : 'ยังไม่ได้ล็อกอิน ข้อมูลอยู่ในเครื่องนี้อย่างเดียว'}</p>
       <p class="mut">ติดต่อ cloud ล่าสุด: ${lastTxt}<br>ในเครื่องนี้: พนักงาน ${n.s} คน · รูป ${Photo.all().filter(x => x.photo).length} รูป · ผลประเมิน ${n.e} รายการ · ค้างส่ง ${S.dirty.size}<br>Firebase project: ${esc(c.projectId)}</p>
-      <p>${S.state === 'ok' ? '🟢 Working' : S.state === 'sick' ? '🔴 Sick' : S.state === 'sending' ? '🟡 กำลังส่ง' : '⚪ ' + (S.state === 'signedout' ? 'รอล็อกอิน' : 'ยังไม่เริ่ม')}</p>
+      <p>${S.state === 'ok' ? '🟢 ซิงก์แล้ว' : S.state === 'sick' ? '🔴 ซิงก์ไม่สำเร็จ ข้อมูลยังอยู่ในเครื่อง กดส่งทั้งหมดเพื่อลองใหม่' : S.state === 'sending' ? '🟡 กำลังส่ง' : '⚪ ' + (S.state === 'signedout' ? 'รอล็อกอิน' : 'ยังไม่เริ่ม')}</p>
       ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
       <div class="row" style="margin-top:12px">${S.user ? `<button class="btn pri" id="sAll">ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button><button class="btn" id="sList">ดูรายการที่สำรองบน cloud</button><button class="btn" id="sOut">ออกจากระบบ</button>` : `<button class="btn pri" id="sIn">ล็อกอินด้วย Google</button>`}</div>
       <p class="mut" style="margin-top:12px">ใช้ Gmail เดียวกันทั้งคอมและ iPhone ข้อมูลจะตรงกัน บน iPhone ให้เปิดจากไอคอนบนหน้าจอโฮม</p>
@@ -1276,14 +1334,14 @@ const Sync = (() => {
       if ($('sMiss')) $('sMiss').onclick = async () => { rows.filter(x => x.st === 'ยังไม่ขึ้น' || x.st === 'มีแก้ใหม่ในเครื่อง').forEach(x => S.dirty.add(x.k)); const b = await flush(); if (!b.length) showList(); };
     } catch (e) { $('sOutBox').innerHTML = `<div class="err">${esc((HINT[e.code] || 'อ่านไม่ได้') + '\n[' + (e.code || 'error') + '] ' + (e.message || e))}</div>`; }
   }
-  return { init, mark, markPhoto, syncPhotos, dialog, ui, get user() { return S.user; } };
+  return { init, mark, markPhoto, syncPhotos, dialog, ui, retry, get user() { return S.user; } };
 })();
 
 
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
 async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
   if (location.protocol === 'file:' || document.getElementById('updBan')) return;
