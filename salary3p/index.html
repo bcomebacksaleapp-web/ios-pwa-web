@@ -698,7 +698,7 @@ function renderSum() {
    ${notDone ? `<p class="note">ยังไม่ได้ประเมิน ${notDone} คน ยอดของคนกลุ่มนี้คิดวันทำงานเต็มเดือนและผลงาน 0%</p>` : ''}
    <div class="sum"><div class="p1"><b>${fmt(T.p1)}</b><span>P1 ฐาน</span></div><div class="p2"><b>${fmt(T.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(T.p3)}</b><span>P3 ผลงาน</span></div><div><b>${fmt(T.total)}</b><span>รวม</span></div></div>
    <p class="mut">สัดส่วนเงินแปรผัน (P2+P3) = ${T.total ? Math.round((T.p2 + T.p3) / T.total * 100) : 0}% ของค่าตอบแทนทั้งหมด${T.ot ? ' · OT รวม ' + fmt(T.ot) + ' บาท' : ''}</p>
-   ${(() => { const sp = poolOf(DB.rules, ROLE_KEYS), bp = bpoolOf(DB.rules, ROLE_KEYS); return `<table style="margin-top:6px"><tr><th>กองต่อเดือน (คนที่ทำงานอยู่)</th><th class="n">บาท</th></tr><tr><td>กองค่าทักษะ (P2 เต็มเดือน)</td><td class="n">${fmt(sp.total)}</td></tr><tr><td>กองค่าผลงาน (โบนัสเป้าที่ผลงาน 100%)</td><td class="n">${fmt(bp.total)}</td></tr><tr><td>P3 จ่ายจริงเดือนนี้</td><td class="n">${fmt(T.p3)}${bp.total ? ` <span class="mut">(${Math.round(T.p3 / bp.total * 100)}% ของกอง)</span>` : ''}</td></tr></table><p class="mut">ปรับกองได้ที่ โครงสร้าง → แก้ไขโครงสร้าง</p>`; })()}</div>
+   ${(() => { const sp = poolOf(DB.rules, ROLE_KEYS), bp = bpoolOf(DB.rules, ROLE_KEYS), n = bp.n || 0; return n ? `<table style="margin-top:6px"><tr><th>ข้อมูลประกอบ · รวมทั้งทีม ${n} คน</th><th class="n">รวม/เดือน</th><th class="n">เฉลี่ย/คน</th></tr><tr><td>ค่าทักษะ (P2 เต็มเดือน)</td><td class="n">${fmt(sp.total)}</td><td class="n">${fmt(sp.total / n)}</td></tr><tr><td>โบนัสเป้า (ผลงาน 100%)</td><td class="n">${fmt(bp.total)}</td><td class="n">${fmt(bp.total / n)}</td></tr><tr><td>P3 จ่ายจริงเดือนนี้</td><td class="n">${fmt(T.p3)}</td><td class="n">${fmt(T.p3 / n)}${bp.total ? ` <span class="mut">(${Math.round(T.p3 / bp.total * 100)}%)</span>` : ''}</td></tr></table><p class="mut">ยอดรวมเปลี่ยนตามจำนวนคน ตั้งค่าเป็นยอดต่อคนต่อระดับได้ที่ โครงสร้าง → แก้ไขโครงสร้าง</p>` : ''; })()}</div>
    <div class="card"><h2>ตามสายงาน</h2><table><tr><th>สายงาน</th><th class="n">คน</th><th class="n">ผลงานเฉลี่ย</th><th class="n">รวม (฿)</th></tr>
    ${ROLE_KEYS.filter(k => by[k]).map(k => `<tr><td>${esc(DB.rules.roles[k].name)}</td><td class="n">${by[k].n}</td><td class="n">${Math.round(by[k].kpi / by[k].n)}%</td><td class="n">${fmt(by[k].total)}</td></tr>`).join('')}</table></div>
    <div class="card"><div class="row"><h2 class="grow" style="margin:0">รายคน</h2><button class="btn sm" id="csv">ดาวน์โหลด CSV (Excel)</button></div><div class="scroll"><table>
@@ -768,14 +768,19 @@ function poolScaled(rules, keys, f, withBonus) {
   }
   return R;
 }
-function poolFactor(cur, P = UI.pool) { if (P.mode === 'amt') return cur.total > 0 && +P.amt > 0 ? +P.amt / cur.total : 1; if (P.mode === 'keep') return (+P.keep || 100) / 100; return 1 + (P.dir === 'down' ? -1 : 1) * Math.abs(+P.pct || 0) / 100; }
+function levelFull(r, g) { return r.skills.reduce((a, x) => a + skillAmt(x, g.id), 0); } // ค่าทักษะเต็มต่อคนของระดับ (หน่วยเดียวกับตาราง)
+function levelBonus(r, g) { return bonusFor(r, g, +g.base || 0, levelFull(r, g)); } // โบนัสเป้าต่อคน (ฐานระดับ + ทักษะครบ, ผลงาน 100%)
+function factorOf(P, curVal) { if (P.mode === 'amt') return curVal > 0 && +P.amt > 0 ? +P.amt / curVal : 1; if (P.mode === 'keep') return (+P.keep || 100) / 100; return 1 + (P.dir === 'down' ? -1 : 1) * Math.abs(+P.pct || 0) / 100; }
 function poolWords(f) { const d = Math.round((f - 1) * 1000) / 10; if (Math.abs(d) < 0.05) return { t: 'ยังไม่เปลี่ยน', c: '' }; return d < 0 ? { t: `ลดลง ${fmt(-d)}% · เหลือ ${fmt(Math.round(f * 1000) / 10)}% ของเดิม`, c: 'bad' } : { t: `เพิ่มขึ้น ${fmt(d)}% · เป็น ${fmt(Math.round(f * 1000) / 10)}% ของเดิม`, c: 'ok' }; }
-function bpoolOf(rules, keys) { // กองโบนัสเป้า/เดือน (ผลงาน 100%) ของคนที่ทำงานอยู่
-  const by = {}; let total = 0;
+function snapRules(label) { const r = clone(DB.rules); delete r.undo; return { at: now(), label, rules: r }; }
+function saveRulesWithUndo(newRules, label) { const R = clone(newRules); R.undo = snapRules(label); DB.rules = R; touch('r', DB.rules); RD = clone(DB.rules); }
+const DEF_FILLED = () => fillRules(clone(DEFAULT_RULES));
+function bpoolOf(rules, keys) { // กองโบนัสเป้า/เดือน (ผลงาน 100%) ของคนที่ทำงานอยู่ ใช้แสดงในแท็บสรุป
+  const by = {}; let total = 0, n = 0;
   for (const st of Object.values(DB.staff)) { if (st.deleted || st.active === false || !keys.includes(st.role)) continue;
     const r = rules.roles[st.role]; const g = r.grades.find(x => x.id === st.grade) || r.grades[0]; const b = +st.base > 0 ? +st.base : +g.base || 0;
-    const v = bonusFor(r, g, b, skillsOf(st, r, g.id)); by[st.role] = (by[st.role] || 0) + v; total += v; }
-  return { by, total };
+    const v = bonusFor(r, g, b, skillsOf(st, r, g.id)); by[st.role] = (by[st.role] || 0) + v; total += v; n++; }
+  return { by, total, n };
 }
 function bpoolScaled(rules, keys, f) {
   const R = clone(rules);
@@ -783,96 +788,95 @@ function bpoolScaled(rules, keys, f) {
     for (const g of r.grades) { if (r.bonusMode === 'fixed') { const v = +g.bonus || 0; g.bonus = v ? Math.max(100, Math.round(v * f / 100) * 100) : 0; } else { const v = +g.bonusPct || 0; g.bonusPct = v ? Math.max(0.5, Math.round(v * f * 10) / 10) : 0; } } }
   return R;
 }
-function bpoolCard(k) {
-  const P = UI.bpool, keys = P.scope === 'all' ? ROLE_KEYS : [k];
-  const cur = bpoolOf(RD, keys), f = poolFactor(cur, P), pw = poolWords(f), NR = bpoolScaled(RD, keys, f), nxt = bpoolOf(NR, keys);
-  const lbl = (r, g) => r.bonusMode === 'fixed' ? fmt(g.bonus) + ' ฿' : (+g.bonusPct || 0) + '%';
-  const samples = keys.flatMap(rk => { const r = RD.roles[rk], n = NR.roles[rk]; return [0, r.grades.length - 1].filter((v, i, a) => a.indexOf(v) === i).map(i => `${esc(r.name)} ${esc(r.grades[i].id)}: ${lbl(r, r.grades[i])} → <b>${lbl(n, n.grades[i])}</b>`); });
-  return `<div class="card edit"><h2>ปรับค่าผลงานทั้งกอง (โบนัสเป้า)</h2>
-   <p class="mut" style="margin-top:0">ปรับโบนัสเป้าของทุกระดับด้วยตัวคูณเดียวกัน สัดส่วนระหว่างระดับเท่าเดิม ไม่แตะค่าทักษะ น้ำหนัก KPI และ % คะแนน</p>
-   <div class="seg" style="margin-bottom:8px"><button data-bpm="pct" class="${P.mode === 'pct' ? 'sel' : ''}">เพิ่ม / ลด %</button><button data-bpm="keep" class="${P.mode === 'keep' ? 'sel' : ''}">เหลือ % ของเดิม</button><button data-bpm="amt" class="${P.mode === 'amt' ? 'sel' : ''}">ตั้งยอดกอง</button></div>
-   ${P.mode === 'pct' ? `<div class="row"><div class="seg" style="flex:0 0 auto"><button data-bpd="down" class="${P.dir === 'down' ? 'sel' : ''}">ลด</button><button data-bpd="up" class="${P.dir !== 'down' ? 'sel' : ''}">เพิ่ม</button></div><input class="num" type="number" inputmode="decimal" min="0" id="bpoolPct" value="${Math.abs(+P.pct || 0)}" style="width:90px"><span>%</span></div>`
-     : P.mode === 'keep' ? `<div class="row"><span class="grow">ให้เหลือกี่ % ของเดิม (100 = เท่าเดิม)</span><input class="num" type="number" inputmode="decimal" min="10" id="bpoolKeep" value="${+P.keep || 100}" style="width:90px"><span>%</span></div>`
-     : `<div class="row"><span class="grow">ยอดกองโบนัสเป้าใหม่ (บาท/เดือน)</span><input class="num" type="number" inputmode="numeric" id="bpoolAmt" value="${+P.amt || Math.round(cur.total)}" style="width:130px"></div>`}
-   <div class="poolbig ${pw.c}">${pw.t}<span>ตัวคูณ ×${f.toFixed(2)}</span></div>
-   <div class="seg" style="margin-top:8px"><button data-bps="all" class="${P.scope === 'all' ? 'sel' : ''}">ทุกสายงาน</button><button data-bps="one" class="${P.scope !== 'all' ? 'sel' : ''}">เฉพาะ${esc(RD.roles[k].name)}</button></div>
-   <h3>ตัวอย่างก่อนบันทึก</h3>
-   ${cur.total ? '' : '<p class="note">ยังไม่มีพนักงานในขอบเขตนี้ แบบตั้งยอดกองจึงคำนวณตัวคูณไม่ได้ ใช้แบบ % แทน</p>'}
-   <table><tr><th>สายงาน</th><th class="n">กองเดิม/เดือน</th><th class="n">กองใหม่/เดือน</th></tr>
-   ${keys.map(rk => `<tr><td>${esc(RD.roles[rk].name)}</td><td class="n">${fmt(cur.by[rk] || 0)}</td><td class="n">${fmt(nxt.by[rk] || 0)}</td></tr>`).join('')}
-   <tr><th>รวม</th><th class="n">${fmt(cur.total)}</th><th class="n">${fmt(nxt.total)}</th></tr></table>
-   <div class="mut" style="margin-top:6px">${samples.join('<br>')}</div>
-   <p class="mut">กองคิดที่ผลงาน 100% ของพนักงานที่ทำงานอยู่ จ่ายจริงขึ้นกับคะแนนแต่ละเดือน · % ปัดทศนิยม 1 ตำแหน่ง บาทคงที่ปัดทีละ 100</p>
-   <button class="btn pri" id="bpoolApply" ${Math.abs(f - 1) < 0.0005 ? 'disabled' : ''}>ปรับและบันทึก</button>
-   <p class="mut">กดแล้วบันทึกโครงสร้างทันที โบนัสเป้าในหน้าประเมิน รายชื่อพนักงาน และสลิปเปลี่ยนตามเลย</p></div>`;
+function modeInputs(P, pre, k, lvLabel, unit, curVal) { // ช่องเลือกแบบปรับ: เพิ่ม/ลด % · เหลือ % · ตั้งยอดต่อคนของระดับ
+  const r = RD.roles[k]; if (!r.grades.some(g => g.id === P.lv)) P.lv = r.grades[0].id;
+  return `<div class="seg" style="margin-bottom:8px"><button data-${pre}m="pct" class="${P.mode === 'pct' ? 'sel' : ''}">เพิ่ม / ลด %</button><button data-${pre}m="keep" class="${P.mode === 'keep' ? 'sel' : ''}">เหลือ % ของเดิม</button><button data-${pre}m="amt" class="${P.mode === 'amt' ? 'sel' : ''}">ตั้งยอดต่อคน</button></div>
+   ${P.mode === 'pct' ? `<div class="row"><div class="seg" style="flex:0 0 auto"><button data-${pre}d="down" class="${P.dir === 'down' ? 'sel' : ''}">ลด</button><button data-${pre}d="up" class="${P.dir !== 'down' ? 'sel' : ''}">เพิ่ม</button></div><input class="num" type="number" inputmode="decimal" min="0" id="${pre}Pct" value="${Math.abs(+P.pct || 0)}" style="width:90px"><span>%</span></div>`
+     : P.mode === 'keep' ? `<div class="row"><span class="grow">ให้เหลือกี่ % ของเดิม (100 = เท่าเดิม)</span><input class="num" type="number" inputmode="decimal" min="10" id="${pre}Keep" value="${+P.keep || 100}" style="width:90px"><span>%</span></div>`
+     : `<div class="row"><span class="grow">ระดับ <select id="${pre}Lv">${r.grades.map(g => `<option value="${esc(g.id)}" ${g.id === P.lv ? 'selected' : ''}>${esc(g.id)} ${esc(g.name)}</option>`).join('')}</select></span></div>
+        <div class="row" style="margin-top:6px"><span class="grow">${lvLabel} ต่อคน (ตอนนี้ ${fmt(curVal)}${unit})</span><input class="num" type="number" inputmode="numeric" id="${pre}Amt" value="${+P.amt || Math.round(curVal)}" style="width:120px"></div>
+        <p class="mut" style="margin:4px 0 0">ใส่ยอดต่อ 1 คนของระดับที่เลือก ระดับอื่นขยับตามสัดส่วนเดิม ไม่ขึ้นกับจำนวนคน</p>`}`;
 }
-function bindBpool(k) {
-  const P = UI.bpool, re = () => { const y = window.scrollY; renderGradeEdit(); window.scrollTo(0, y); };
-  document.querySelectorAll('[data-bpm]').forEach(b => b.onclick = () => { P.mode = b.dataset.bpm; re(); });
-  document.querySelectorAll('[data-bps]').forEach(b => b.onclick = () => { P.scope = b.dataset.bps; re(); });
-  document.querySelectorAll('[data-bpd]').forEach(b => b.onclick = () => { P.dir = b.dataset.bpd; re(); });
-  if ($('bpoolPct')) $('bpoolPct').onchange = e => { const v = Math.abs(+e.target.value || 0); P.pct = P.dir === 'down' ? Math.min(90, v) : Math.min(300, v); re(); };
-  if ($('bpoolKeep')) $('bpoolKeep').onchange = e => { P.keep = Math.max(10, Math.min(400, +e.target.value || 100)); re(); };
-  if ($('bpoolAmt')) $('bpoolAmt').onchange = e => { P.amt = Math.max(0, +e.target.value || 0); re(); };
-  $('bpoolApply').onclick = () => {
-    const keys = P.scope === 'all' ? ROLE_KEYS : [k]; const cur = bpoolOf(RD, keys), f = poolFactor(cur, P), pw = poolWords(f);
-    const who = P.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name;
-    if (!confirm(`โบนัสเป้า ${who}\n${pw.t} (×${f.toFixed(2)})\n\nบันทึกโครงสร้างทันที ใช้กับพนักงานทุกคนในขอบเขตนี้`)) return;
-    if (Math.abs(f - 1) > 0.5 && !confirm(`เปลี่ยนเกิน 50% (${pw.t}) ยืนยันอีกครั้งว่าตั้งใจ?`)) return;
-    RD = bpoolScaled(RD, keys, f); P.amt = 0; P.pct = 10; P.keep = 100;
-    DB.rules = clone(RD); touch('r', DB.rules); RD = clone(DB.rules);
-    re(); toast(`บันทึกแล้ว · โบนัสเป้า${pw.t}`);
-  };
+function bindModeInputs(P, pre, re) {
+  document.querySelectorAll(`[data-${pre}m]`).forEach(b => b.onclick = () => { P.mode = b.dataset[pre + 'm']; P.amt = 0; re(); });
+  document.querySelectorAll(`[data-${pre}d]`).forEach(b => b.onclick = () => { P.dir = b.dataset[pre + 'd']; re(); });
+  document.querySelectorAll(`[data-${pre}s]`).forEach(b => b.onclick = () => { P.scope = b.dataset[pre + 's']; re(); });
+  if ($(pre + 'Pct')) $(pre + 'Pct').onchange = e => { const v = Math.abs(+e.target.value || 0); P.pct = P.dir === 'down' ? Math.min(90, v) : Math.min(300, v); re(); };
+  if ($(pre + 'Keep')) $(pre + 'Keep').onchange = e => { P.keep = Math.max(10, Math.min(400, +e.target.value || 100)); re(); };
+  if ($(pre + 'Amt')) $(pre + 'Amt').onchange = e => { P.amt = Math.max(0, +e.target.value || 0); re(); };
+  if ($(pre + 'Lv')) $(pre + 'Lv').onchange = e => { P.lv = e.target.value; P.amt = 0; re(); };
 }
+function scopeSeg(P, pre, k) { return `<div class="seg" style="margin-top:8px"><button data-${pre}s="all" class="${P.scope === 'all' ? 'sel' : ''}">ทุกสายงาน</button><button data-${pre}s="one" class="${P.scope !== 'all' ? 'sel' : ''}">เฉพาะ${esc(RD.roles[k].name)}</button></div>`; }
+/* ค่าทักษะ: ยอดต่อคน = ค่าทักษะครบทุกข้อของระดับ */
+function skillCalc(k) { const P = UI.pool, keys = P.scope === 'all' ? ROLE_KEYS : [k]; const r = RD.roles[k]; if (!r.grades.some(g => g.id === P.lv)) P.lv = r.grades[0].id;
+  const cur = levelFull(r, r.grades.find(g => g.id === P.lv)); const f = factorOf(P, cur); return { P, keys, cur, f, NR: poolScaled(RD, keys, f, false) }; }
 function poolCard(k) {
-  const P = UI.pool, keys = P.scope === 'all' ? ROLE_KEYS : [k];
-  const cur = poolOf(RD, keys), f = poolFactor(cur), pw = poolWords(f), NR = poolScaled(RD, keys, f, P.bonus), nxt = poolOf(NR, keys);
-  const samples = keys.flatMap(rk => { const r = RD.roles[rk], n = NR.roles[rk]; const sk = r.skills.find(x => r.grades.some(g => skillAmt(x, g.id))); if (!sk) return []; const gs = [r.grades[0], r.grades[r.grades.length - 1]].filter(g => skillAmt(sk, g.id)); return gs.map(g => `${esc(r.name)} ${esc(g.id)} · ${esc(sk.name)}: ${fmt(skillAmt(sk, g.id))} → <b>${fmt(skillAmt(n.skills.find(x => x.id === sk.id), g.id))}</b>${r.pay === 'daily' ? '/วัน' : ''}`); });
+  const { P, keys, cur, f, NR } = skillCalc(k), pw = poolWords(f), D = DEF_FILLED();
+  let low = [];
+  const rows = keys.map(rk => { const r = RD.roles[rk], n = NR.roles[rk], u = r.pay === 'daily' ? '/วัน' : ''; return `<tr><th colspan="3">${esc(r.name)}</th></tr>` + r.grades.map((g, i) => { const o = levelFull(r, g), nv = levelFull(n, n.grades[i]); const dg = D.roles[rk].grades.find(x => x.id === g.id); const dv = dg ? levelFull(D.roles[rk], dg) : 0; if (dv && nv < dv * 0.3) low.push(rk === 'worker' ? g.id : g.id); return `<tr><td>${esc(g.id)}</td><td class="n">${fmt(o)}${u}</td><td class="n"><b>${fmt(nv)}</b>${u}</td></tr>`; }).join(''); }).join('');
   return `<div class="card edit"><h2>ปรับค่าทักษะทั้งกอง</h2>
-   <p class="mut" style="margin-top:0">ปรับทุกช่องในตารางด้วยตัวคูณเดียวกัน สัดส่วนระหว่างระดับและระหว่างทักษะจึงเท่าเดิม ช่องที่เป็น 0 ยังเป็น 0 และแก้รายช่องต่อได้</p>
-   <div class="seg" style="margin-bottom:8px"><button data-pm="pct" class="${P.mode === 'pct' ? 'sel' : ''}">เพิ่ม / ลด %</button><button data-pm="keep" class="${P.mode === 'keep' ? 'sel' : ''}">เหลือ % ของเดิม</button><button data-pm="amt" class="${P.mode === 'amt' ? 'sel' : ''}">ตั้งยอดกอง</button></div>
-   ${P.mode === 'pct' ? `<div class="row"><div class="seg" style="flex:0 0 auto"><button data-pd="down" class="${P.dir === 'down' ? 'sel' : ''}">ลด</button><button data-pd="up" class="${P.dir !== 'down' ? 'sel' : ''}">เพิ่ม</button></div><input class="num" type="number" inputmode="decimal" min="0" id="poolPct" value="${Math.abs(+P.pct || 0)}" style="width:90px"><span>%</span></div>`
-     : P.mode === 'keep' ? `<div class="row"><span class="grow">ให้เหลือกี่ % ของเดิม (100 = เท่าเดิม)</span><input class="num" type="number" inputmode="decimal" min="10" id="poolKeep" value="${+P.keep || 100}" style="width:90px"><span>%</span></div>`
-     : `<div class="row"><span class="grow">ยอดกองค่าทักษะใหม่ (บาท/เดือน)</span><input class="num" type="number" inputmode="numeric" id="poolAmt" value="${+P.amt || Math.round(cur.total)}" style="width:130px"></div>`}
+   <p class="mut" style="margin-top:0">คิดเป็นยอดต่อคน: ค่าทักษะเต็ม (มีทักษะครบ) ของแต่ละระดับ ทุกช่องในตารางคูณด้วยตัวคูณเดียวกัน สัดส่วนระหว่างระดับและทักษะเท่าเดิม</p>
+   ${modeInputs(P, 'pool', k, 'ค่าทักษะเต็ม', RD.roles[k].pay === 'daily' ? ' บาท/วัน' : ' บาท/เดือน', cur)}
    <div class="poolbig ${pw.c}">${pw.t}<span>ตัวคูณ ×${f.toFixed(2)}</span></div>
-   <div class="seg" style="margin-top:8px"><button data-ps="all" class="${P.scope === 'all' ? 'sel' : ''}">ทุกสายงาน</button><button data-ps="one" class="${P.scope !== 'all' ? 'sel' : ''}">เฉพาะ${esc(RD.roles[k].name)}</button></div>
-   ${keys.some(rk => RD.roles[rk].bonusMode === 'fixed') ? `<label class="row" style="margin-top:8px;font-size:14px;flex-wrap:nowrap"><input type="checkbox" id="poolBonus" ${P.bonus ? 'checked' : ''}> ปรับโบนัสเป้าหมายด้วยตัวคูณเดียวกัน (น้ำหนัก KPI และ % คะแนนไม่เปลี่ยน)</label>` : '<p class="mut" style="margin-top:8px">โบนัสเป้าคิดเป็น % ของฐาน+ทักษะ จึงปรับตามค่าทักษะใหม่เอง</p>'}
-   <h3>ตัวอย่างก่อนบันทึก</h3>
-   ${cur.total ? '' : '<p class="note">ยังไม่มีพนักงานที่ได้ค่าทักษะในขอบเขตนี้ แบบตั้งยอดกองใหม่จึงคำนวณตัวคูณไม่ได้ ใช้แบบ % แทน</p>'}
-   <table><tr><th>สายงาน</th><th class="n">กองเดิม/เดือน</th><th class="n">กองใหม่/เดือน</th></tr>
-   ${keys.map(rk => `<tr><td>${esc(RD.roles[rk].name)}</td><td class="n">${fmt(cur.by[rk] || 0)}</td><td class="n">${fmt(nxt.by[rk] || 0)}</td></tr>`).join('')}
-   <tr><th>รวม</th><th class="n">${fmt(cur.total)}</th><th class="n">${fmt(nxt.total)}</th></tr>
-   ${P.bonus || keys.some(rk => RD.roles[rk].bonusMode !== 'fixed') ? `<tr><td>โบนัสเป้ารวม (เต็ม 100%)</td><td class="n">${fmt(cur.bonus)}</td><td class="n">${fmt(nxt.bonus)}</td></tr>` : ''}</table>
-   <div class="mut" style="margin-top:6px">${samples.join('<br>')}</div>
-   <p class="mut">ปัดเศษ: รายเดือนทีละ 50 บาท รายวันทีละ 5 บาท${P.bonus ? ' โบนัสทีละ 100 บาท' : ''} · กองคิดจากพนักงานที่ทำงานอยู่ ช่างคิด ${RD.roles.worker.workDays} วัน</p>
-   <button class="btn pri" id="poolApply" ${Math.abs(f - 1) < 0.0005 ? 'disabled' : ''}>ปรับและบันทึก</button>
-   <p class="mut">กดแล้วบันทึกโครงสร้างทันที ค่าทักษะในหน้าพนักงาน หน้าประเมิน และสลิปเปลี่ยนตามเลย</p></div>`;
+   ${scopeSeg(P, 'pool', k)}
+   <p class="mut" style="margin-top:8px">${keys.some(rk => RD.roles[rk].bonusMode !== 'fixed') ? 'โบนัสเป้าคิดเป็น % ของฐาน+ทักษะ จึงขยับตามค่าทักษะเอง' : ''}</p>
+   <h3>ค่าทักษะเต็มต่อคน ก่อน → หลัง</h3>
+   <table><tr><th>ระดับ</th><th class="n">เดิม/คน</th><th class="n">ใหม่/คน</th></tr>${rows}</table>
+   ${low.length ? `<p class="err">ระดับ ${low.join(', ')} จะเหลือค่าทักษะไม่ถึง 30% ของค่าตั้งต้น ตรวจตัวเลขอีกครั้งก่อนบันทึก</p>` : ''}
+   <p class="mut">ปัดเศษ: รายเดือนทีละ 50 บาท รายวันทีละ 5 บาท</p>
+   <div class="row"><button class="btn pri" id="poolApply" ${Math.abs(f - 1) < 0.0005 ? 'disabled' : ''}>ปรับและบันทึก</button><button class="btn" id="poolDef">คืนค่าทักษะตั้งต้น</button></div>
+   <p class="mut">กดแล้วบันทึกทันที และย้อนกลับได้ด้วยปุ่ม "ย้อนกลับ" ด้านบน</p></div>`;
 }
 function bindPool(k) {
-  const P = UI.pool, re = () => { const y = window.scrollY; renderGradeEdit(); window.scrollTo(0, y); };
-  document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { P.mode = b.dataset.pm; re(); });
-  document.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { P.scope = b.dataset.ps; re(); });
-  document.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => { P.dir = b.dataset.pd; re(); });
-  if ($('poolPct')) $('poolPct').onchange = e => { let v = Math.abs(+e.target.value || 0); P.pct = P.dir === 'down' ? Math.min(90, v) : Math.min(300, v); re(); };
-  if ($('poolKeep')) $('poolKeep').onchange = e => { P.keep = Math.max(10, Math.min(400, +e.target.value || 100)); re(); };
-  if ($('poolAmt')) $('poolAmt').onchange = e => { P.amt = Math.max(0, +e.target.value || 0); re(); };
-  if ($('poolBonus')) $('poolBonus').onchange = e => { P.bonus = e.target.checked; re(); };
-  $('poolApply').onclick = () => {
-    const keys = P.scope === 'all' ? ROLE_KEYS : [k]; const cur = poolOf(RD, keys), f = poolFactor(cur), pw = poolWords(f);
-    const who = P.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name;
-    if (!confirm(`ค่าทักษะ${P.bonus ? 'และโบนัสเป้า' : ''} ${who}\n${pw.t} (×${f.toFixed(2)})\n\nบันทึกโครงสร้างทันที ใช้กับพนักงานทุกคนในขอบเขตนี้`)) return;
+  const re = () => { const y = window.scrollY; renderGradeEdit(); window.scrollTo(0, y); };
+  bindModeInputs(UI.pool, 'pool', re);
+  $('poolApply').onclick = () => { const { P, keys, f, NR } = skillCalc(k), pw = poolWords(f); const who = P.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name;
+    if (!confirm(`ค่าทักษะ ${who}\n${pw.t} (×${f.toFixed(2)})\n\nบันทึกทันที ใช้กับพนักงานทุกคนในขอบเขตนี้ (ย้อนกลับได้)`)) return;
     if (Math.abs(f - 1) > 0.5 && !confirm(`เปลี่ยนเกิน 50% (${pw.t}) ยืนยันอีกครั้งว่าตั้งใจ?`)) return;
-    RD = poolScaled(RD, keys, f, P.bonus); P.amt = 0; P.pct = 10; P.keep = 100;
-    DB.rules = clone(RD); touch('r', DB.rules); RD = clone(DB.rules);
-    re(); toast(`บันทึกแล้ว · ${pw.t}`);
-  };
+    saveRulesWithUndo(NR, `ค่าทักษะ ${who} ${pw.t}`); P.amt = 0; P.pct = 10; P.keep = 100; re(); toast(`บันทึกแล้ว · ค่าทักษะ${pw.t}`); };
+  $('poolDef').onclick = () => { const keys = UI.pool.scope === 'all' ? ROLE_KEYS : [k], who = UI.pool.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name; if (!confirm(`คืนค่าทักษะ ${who} เป็นค่าตั้งต้นของแอป? (ย้อนกลับได้)`)) return;
+    const D = DEF_FILLED(), R = clone(RD); for (const rk of keys) for (const sk of R.roles[rk].skills) { const ds = D.roles[rk].skills.find(x => x.id === sk.id); if (ds) sk.amt = clone(ds.amt); }
+    saveRulesWithUndo(R, `คืนค่าทักษะตั้งต้น ${who}`); re(); toast('คืนค่าทักษะตั้งต้นแล้ว'); };
+}
+/* ค่าผลงาน: ยอดต่อคน = โบนัสเป้าที่ผลงาน 100% (ฐานระดับ + ทักษะครบ) */
+function bonusCalc(k) { const P = UI.bpool, keys = P.scope === 'all' ? ROLE_KEYS : [k]; const r = RD.roles[k]; if (!r.grades.some(g => g.id === P.lv)) P.lv = r.grades[0].id;
+  const cur = levelBonus(r, r.grades.find(g => g.id === P.lv)); const f = factorOf(P, cur); return { P, keys, cur, f, NR: bpoolScaled(RD, keys, f) }; }
+function bpoolCard(k) {
+  const { P, keys, cur, f, NR } = bonusCalc(k), pw = poolWords(f);
+  const lbl = (r, g) => r.bonusMode === 'fixed' ? '' : ` <span class="mut">(${+g.bonusPct || 0}%)</span>`;
+  let low = [];
+  const rows = keys.map(rk => { const r = RD.roles[rk], n = NR.roles[rk]; return `<tr><th colspan="3">${esc(r.name)}</th></tr>` + r.grades.map((g, i) => { const ng = n.grades[i]; if (n.bonusMode !== 'fixed' && (+ng.bonusPct || 0) < 5) low.push(g.id); return `<tr><td>${esc(g.id)}</td><td class="n">${fmt(levelBonus(r, g))}${lbl(r, g)}</td><td class="n"><b>${fmt(levelBonus(n, ng))}</b>${lbl(n, ng)}</td></tr>`; }).join(''); }).join('');
+  return `<div class="card edit"><h2>ปรับค่าผลงานทั้งกอง (โบนัสเป้า)</h2>
+   <p class="mut" style="margin-top:0">คิดเป็นยอดต่อคน: โบนัสเป้าที่ผลงาน 100% ของคนที่อยู่ระดับนั้น (ฐานระดับ + ทักษะครบ) ทุกระดับขยับด้วยตัวคูณเดียวกัน ไม่แตะค่าทักษะ น้ำหนัก KPI และ % คะแนน</p>
+   ${modeInputs(P, 'bpool', k, 'โบนัสเป้า', ' บาท/เดือน', cur)}
+   <div class="poolbig ${pw.c}">${pw.t}<span>ตัวคูณ ×${f.toFixed(2)}</span></div>
+   ${scopeSeg(P, 'bpool', k)}
+   <h3>โบนัสเป้าต่อคน ก่อน → หลัง</h3>
+   <table><tr><th>ระดับ</th><th class="n">เดิม/คน</th><th class="n">ใหม่/คน</th></tr>${rows}</table>
+   ${low.length ? `<p class="err">ระดับ ${low.join(', ')} จะเหลือโบนัสเป้าต่ำกว่า 5% ของฐาน+ทักษะ ตรวจตัวเลขอีกครั้งก่อนบันทึก</p>` : ''}
+   <p class="mut">% ปัดทศนิยม 1 ตำแหน่ง บาทคงที่ปัดทีละ 100 · จ่ายจริงขึ้นกับคะแนนแต่ละเดือน</p>
+   <div class="row"><button class="btn pri" id="bpoolApply" ${Math.abs(f - 1) < 0.0005 ? 'disabled' : ''}>ปรับและบันทึก</button><button class="btn" id="bpoolDef">คืนค่า % โบนัสตั้งต้น</button></div>
+   <p class="mut">กดแล้วบันทึกทันที และย้อนกลับได้ด้วยปุ่ม "ย้อนกลับ" ด้านบน</p></div>`;
+}
+function bindBpool(k) {
+  const re = () => { const y = window.scrollY; renderGradeEdit(); window.scrollTo(0, y); };
+  bindModeInputs(UI.bpool, 'bpool', re);
+  $('bpoolApply').onclick = () => { const { P, keys, f, NR } = bonusCalc(k), pw = poolWords(f); const who = P.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name;
+    const low = keys.flatMap(rk => NR.roles[rk].bonusMode === 'fixed' ? [] : NR.roles[rk].grades.filter(g => (+g.bonusPct || 0) < 5).map(g => g.id));
+    if (!confirm(`โบนัสเป้า ${who}\n${pw.t} (×${f.toFixed(2)})\n\nบันทึกทันที ใช้กับพนักงานทุกคนในขอบเขตนี้ (ย้อนกลับได้)`)) return;
+    if (Math.abs(f - 1) > 0.5 && !confirm(`เปลี่ยนเกิน 50% (${pw.t}) ยืนยันอีกครั้งว่าตั้งใจ?`)) return;
+    if (low.length && !confirm(`ระดับ ${low.join(', ')} จะเหลือโบนัสเป้าต่ำกว่า 5% ยืนยันไหม?`)) return;
+    saveRulesWithUndo(NR, `โบนัสเป้า ${who} ${pw.t}`); P.amt = 0; P.pct = 10; P.keep = 100; re(); toast(`บันทึกแล้ว · โบนัสเป้า${pw.t}`); };
+  $('bpoolDef').onclick = () => { const keys = UI.bpool.scope === 'all' ? ROLE_KEYS : [k], who = UI.bpool.scope === 'all' ? 'ทุกสายงาน' : RD.roles[k].name; if (!confirm(`คืนค่า % โบนัสเป้า ${who} เป็นค่าตั้งต้นของแอป? (ย้อนกลับได้)`)) return;
+    const D = DEF_FILLED(), R = clone(RD); for (const rk of keys) { R.roles[rk].bonusMode = 'pct'; for (const g of R.roles[rk].grades) { const dg = D.roles[rk].grades.find(x => x.id === g.id); if (dg) { g.bonusPct = dg.bonusPct; g.bonus = dg.bonus; } } }
+    saveRulesWithUndo(R, `คืนค่า % โบนัสตั้งต้น ${who}`); re(); toast('คืนค่า % โบนัสตั้งต้นแล้ว'); };
 }
 function renderGradeEdit() {
   if (!RD) RD = clone(DB.rules);
   fillRules(RD);
   const k = UI.gradeRole, r = RD.roles[k], daily = r.pay === 'daily', u = daily ? '/วัน' : '';
   const wSum = r.kpis.reduce((a, x) => a + (+x.w || 0), 0);
-  let html = `<div class="card"><h2>แก้ไขโครงสร้าง</h2>
+  const U = DB.rules.undo; let html = `${U && U.rules ? `<div class="card" style="border:1px solid var(--line)"><div class="row"><span class="grow"><b>ย้อนกลับการแก้ล่าสุด</b><br><span class="mut">${esc(U.label || '')} · ${new Date(U.at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</span></span><button class="btn" id="rUndoLast">ย้อนกลับ</button></div></div>` : ''}<div class="card"><h2>แก้ไขโครงสร้าง</h2>
    <label>ชื่อบริษัท (แสดงบนหัวแอปและใบแจ้งค่าตอบแทน)<input id="eCo" style="width:100%" value="${esc(RD.company || '')}" maxlength="80"></label>
    ${roleSeg(k, 'data-gr', false)}
    <div class="row" style="margin-top:8px"><span class="grow mut">วันทำงานเต็มเดือน (ใช้เฉลี่ยเมื่อมาไม่ครบ)</span><input class="num" type="number" inputmode="numeric" id="eWd" value="${r.workDays}" style="width:90px"></div></div>
@@ -917,10 +921,11 @@ function renderGradeEdit() {
   document.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => { r.bonusMode = b.dataset.bm; const y = window.scrollY; renderGradeEdit(); window.scrollTo(0, y); });
   $('sAdd').onclick = () => { r.skills.push({ id: 's' + uid(), name: 'ทักษะใหม่', amt: {}, req: '' }); renderGradeEdit(); };
   $('kAdd').onclick = () => { r.kpis.push({ id: 'k' + uid(), name: 'ตัวชี้วัดใหม่', w: 0, lv: { 0: '', 50: '', 100: '', 120: '' } }); renderGradeEdit(); };
+  if ($('rUndoLast')) $('rUndoLast').onclick = () => { const U = DB.rules.undo; if (!U || !U.rules || !confirm('ย้อนกลับเป็นโครงสร้างก่อน "' + (U.label || '') + '"?')) return; const R = fillRules(clone(U.rules)); delete R.undo; DB.rules = R; touch('r', DB.rules); RD = clone(DB.rules); renderGradeEdit(); window.scrollTo(0, 0); toast('ย้อนกลับแล้ว'); };
   $('rSave').onclick = () => {
     const bad = ROLE_KEYS.filter(x => RD.roles[x].kpis.reduce((a, y) => a + (+y.w || 0), 0) !== 100);
     if (bad.length && !confirm('น้ำหนัก KPI ของ ' + bad.map(x => RD.roles[x].name).join(', ') + ' ไม่ครบ 100% ระบบจะเฉลี่ยให้อัตโนมัติ บันทึกต่อไหม?')) return;
-    DB.rules = RD; RD = null; UI.editMode = false; touch('r', DB.rules); toast('บันทึกโครงสร้างแล้ว'); render();
+    const R = clone(RD); R.undo = snapRules('บันทึกโครงสร้าง'); DB.rules = R; RD = null; UI.editMode = false; touch('r', DB.rules); toast('บันทึกโครงสร้างแล้ว (ย้อนกลับได้)'); render();
   };
   $('rUndo').onclick = () => { RD = null; UI.editMode = false; render(); };
   $('rReset').onclick = () => { if (!confirm('คืนโครงสร้างทั้งหมดเป็นค่าเริ่มต้น?')) return; RD = fillRules(clone(DEFAULT_RULES)); RD.company = DB.rules.company; renderGradeEdit(); toast('กด บันทึกโครงสร้าง เพื่อยืนยัน'); };
@@ -1200,7 +1205,7 @@ const Sync = (() => {
 $('syncChip').onclick = () => { Sync.init(); Sync.dialog(); };
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-const APP_VERSION = 'v14';
+const APP_VERSION = 'v15';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
 async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
   if (location.protocol === 'file:' || document.getElementById('updBan')) return;
