@@ -1,5 +1,6 @@
 // app.js — หน้าจอและการวาดผลลัพธ์
 import { setJpegDpi, packSheet, maxFit } from './proc.js';
+import { META, PH, live, loadAll, addPhoto, saveMeta, removePhoto, Sync, onSync } from './library.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_SIDE = 1600; // ความละเอียดที่ใช้ประมวลผล (ด้านยาว)
@@ -58,7 +59,7 @@ const S = {
   p: { ...STYLES.neat.p },
   f: { zoom: 0, dx: 0, dy: 0 },
   custom: { w: 2.5, h: 3.0 },
-  sheet: 'full',
+  sheet: 'full', page: localStorage.getItem('jp.page') || '4x6',
 };
 let src = null, srcCanvas = null, fg = null, info = null, top = 0, worker = null;
 let models = null, showBefore = false;
@@ -103,19 +104,41 @@ function setLoad(msg, frac) { $('loadMsg').textContent = msg; if (frac != null) 
 function show(id) { for (const s of ['start', 'loading', 'editor']) $(s).classList.toggle('hidden', s !== id); $('btnNew').classList.toggle('hidden', id !== 'editor'); }
 
 // ---------- เปิดรูป ----------
+let cur = null, lastSaved = '', openTok = 0;
 async function openFile(file) {
   $('err').classList.add('hidden');
   show('loading'); setLoad('กำลังเปิดรูป...', 0.02);
   try {
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url; await img.decode();
+    URL.revokeObjectURL(url);
+    const id = await addPhoto(img); // เก็บเข้าคลังในเครื่อง + คิวซิงก์
+    await openItem(id);
+  } catch (err) {
+    console.error(err); show('start');
+    showErr((err && (err.message || String(err))) || 'เปิดรูปไม่สำเร็จ');
+  }
+}
+async function openItem(id) {
+  const tok = ++openTok;
+  cur = id; localStorage.setItem('jp.cur', id); renderLib();
+  $('err').classList.add('hidden');
+  show('loading'); setLoad('กำลังเปิดรูป...', 0.02);
+  try {
+    if (!PH[id]) {
+      setLoad('กำลังโหลดรูปจาก cloud...', 0.05);
+      await Sync.pull(id).catch(() => false);
+      if (!PH[id]) throw new Error('รูปนี้ยังไม่มีในเครื่องนี้ ล็อกอินซิงก์ (ปุ่มด้านบนขวา) แล้วลองใหม่');
+    }
+    const img = new Image(); img.src = PH[id].hi || PH[id].photo; await img.decode();
+    if (tok !== openTok) return;
     const s = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
     srcCanvas = document.createElement('canvas'); srcCanvas.width = w; srcCanvas.height = h;
     const cx = srcCanvas.getContext('2d', { willReadFrequently: true });
     cx.imageSizeSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, w, h);
-    URL.revokeObjectURL(url);
     const m = await loadModels();
+    if (tok !== openTok) return;
     setLoad('กำลังหาใบหน้าและตัดพื้นหลัง...', 0.9);
     await new Promise((r) => setTimeout(r, 30));
     const fr = m.landmarker.detect(srcCanvas);
@@ -126,15 +149,70 @@ async function openFile(file) {
     if (sr.close) sr.close();
     const rgba = cx.getImageData(0, 0, w, h).data;
     setLoad('กำลังแต่งรูป...', 0.95);
+    info = null; fg = null;
     startWorker();
     worker.postMessage({ type: 'prepare', rgba, seg, lm, w, h }, [rgba.buffer, ...seg.map((a) => a.buffer)]);
     fg = document.createElement('canvas'); fg.width = w; fg.height = h;
   } catch (err) {
     console.error(err);
+    if (tok !== openTok) return;
     show('start');
     showErr((err && (err.message || String(err))) || 'เปิดรูปไม่สำเร็จ');
   }
 }
+
+// ---------- คลังรูป + บันทึกค่าที่ปรับ (ซิงก์ข้ามเครื่อง) ----------
+function snapshot() {
+  return { type: S.type, style: S.style, bg: S.bg, grad: S.grad, flip: S.flip, straight: S.straight, guides: S.guides, p: { ...S.p }, f: { ...S.f }, custom: { ...S.custom }, sheet: S.sheet, page: S.page };
+}
+function applyState(st) {
+  if (st.type && TYPES[st.type]) S.type = st.type;
+  if (st.style && STYLES[st.style]) S.style = st.style;
+  Object.assign(S.p, st.p || {});
+  S.f = { zoom: 0, dx: 0, dy: 0, ...(st.f || {}) };
+  makeSliders($('slFrame'), FRAME, S.f, null);
+  for (const k of ['bg', 'grad', 'flip', 'straight', 'guides', 'sheet', 'page']) if (st[k] !== undefined) S[k] = st[k];
+  if (st.custom) Object.assign(S.custom, st.custom);
+  $('cw').value = S.custom.w; $('ch').value = S.custom.h;
+  syncUI(); renderSheetOpts();
+}
+function restoreState() {
+  const st = cur && META[cur] && META[cur].st;
+  if (st) applyState(st);
+  lastSaved = JSON.stringify(snapshot());
+}
+let saveT = 0;
+function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(doSave, 900); }
+async function doSave() {
+  if (!cur || !META[cur] || META[cur].deleted || !info || !fg) return;
+  const m = META[cur], st = snapshot(), j = JSON.stringify(st);
+  if (j === lastSaved && m.thumb) return;
+  if (busy) { scheduleSave(); return; } // รอรูปแต่งเสร็จก่อน รูปย่อจะได้ตรง
+  m.st = st; lastSaved = j;
+  const t = curType(), c = document.createElement('canvas');
+  c.width = 96; c.height = Math.round(96 * t.h / t.w);
+  renderTo(c.getContext('2d'), c.width, c.height, t);
+  m.thumb = c.toDataURL('image/jpeg', 0.7);
+  await saveMeta(cur); renderLib();
+}
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function renderLib() {
+  const L = live();
+  $('libCard').classList.toggle('hidden', !L.length);
+  $('lib').innerHTML = L.map((m) => `<button class="th ${m.id === cur ? 'on' : ''}" data-id="${m.id}" title="${esc(m.name)}">${m.thumb && m.thumb.startsWith('data:image/') ? `<img src="${m.thumb}" alt="">` : '<i></i>'}<span>${esc(m.name)}${PH[m.id] ? '' : ' ☁︎'}</span></button>`).join('');
+  $('lib').querySelectorAll('.th').forEach((b) => (b.onclick = () => { if (b.dataset.id !== cur || $('editor').classList.contains('hidden')) openItem(b.dataset.id); }));
+  $('libNote').textContent = L.length + ' รูป';
+}
+onSync({
+  change(ids) {
+    renderLib();
+    if (!cur || !ids.includes(cur)) return;
+    const m = META[cur];
+    if (!m || m.deleted) { cur = null; info = null; show('start'); return; }
+    if (info && m.st && JSON.stringify(m.st) !== lastSaved) { applyState(m.st); lastSaved = JSON.stringify(snapshot()); requestRender(); drawPreview(); }
+  },
+  photo() { renderLib(); },
+});
 
 // ---------- เธรดประมวลผล ----------
 let reqId = 0, busy = false, dirty = false, lastRKey = '';
@@ -145,7 +223,7 @@ function startWorker() {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === 'prepared') {
-      info = m; show('editor'); buildUI(); requestRender();
+      info = m; show('editor'); buildUI(); restoreState(); requestRender();
     } else if (m.type === 'image') {
       const id = new ImageData(new Uint8ClampedArray(m.buf), info.w, info.h);
       fg.getContext('2d').putImageData(id, 0, 0);
@@ -160,6 +238,7 @@ function startWorker() {
 }
 function requestRender() {
   if (!worker || !info) return;
+  scheduleSave();
   if (busy) { dirty = true; return; }
   busy = true;
   const rkey = RETOUCH_KEYS.map((k) => S.p[k]).join('|');
@@ -225,6 +304,7 @@ function drawPreview() {
   }
   $('pvInfo').textContent = t.digital ? `${t.digital}×${t.digital} พิกเซล` : `${t.w}×${t.h} ซม.` + (S.guides ? ' · เส้นประ: ปลายผม / คาง' : '');
   $('warnBody').classList.toggle('hidden', !(fr.cy + fr.ch / 2 > info.h + 4));
+  scheduleSave();
 }
 
 // ---------- สร้างหน้าจอควบคุม ----------
@@ -305,18 +385,23 @@ function applyStyle(k, silent) {
 }
 
 // ---------- แผ่นพิมพ์ ----------
-const PAGE = { w: 10.16, h: 15.24 }; // 4×6 นิ้ว
+const PAGES = {
+  '4x6': { w: 10.16, h: 15.24, label: '4×6 นิ้ว', file: '4x6', foot: 'พิมพ์ขนาด 4×6 นิ้ว (10.2×15.2 ซม.) แบบ 100% ไม่ย่อขยาย' },
+  a4: { w: 21.0, h: 29.7, label: 'A4', file: 'A4', foot: 'พิมพ์ลงกระดาษ A4 แบบ 100% (Actual size) ไม่ย่อให้พอดีหน้า' },
+};
+const pageOf = () => PAGES[S.page] || PAGES['4x6'];
 function bestOrient(items) {
-  const a = packSheet(PAGE.w, PAGE.h, items), b = packSheet(PAGE.h, PAGE.w, items);
-  return b.length > a.length ? { W: PAGE.h, H: PAGE.w, placed: b } : { W: PAGE.w, H: PAGE.h, placed: a };
+  const P = pageOf(), a = packSheet(P.w, P.h, items), b = packSheet(P.h, P.w, items);
+  return b.length > a.length ? { W: P.h, H: P.w, placed: b } : { W: P.w, H: P.h, placed: a };
 }
 function sheetItems(mode) {
   const t = curType();
   if (mode === 'mix') {
-    const t2 = TYPES.job2, t1 = TYPES.job1;
+    const t2 = TYPES.job2, t1 = TYPES.job1, t15 = TYPES.card15;
+    if (S.page === 'a4') return [{ w: t2.w, h: t2.h, count: 4, t: t2 }, { w: t15.w, h: t15.h, count: 4, t: t15 }, { w: t1.w, h: t1.h, count: 80, t: t1 }];
     return [{ w: t2.w, h: t2.h, count: 2, t: t2 }, { w: t1.w, h: t1.h, count: 40, t: t1 }];
   }
-  const n = Math.max(maxFit(PAGE.w, PAGE.h, t.w, t.h), maxFit(PAGE.h, PAGE.w, t.w, t.h));
+  const P = pageOf(), n = Math.max(maxFit(P.w, P.h, t.w, t.h), maxFit(P.h, P.w, t.w, t.h));
   return [{ w: t.w, h: t.h, count: n, t }];
 }
 function renderSheetOpts() {
@@ -324,13 +409,17 @@ function renderSheetOpts() {
   const t = curType();
   if (t.digital) { host.innerHTML = '<div class="note">รูปแบบนี้เป็นไฟล์สำหรับใช้ออนไลน์ ใช้ปุ่ม "รูปเดี่ยว"</div>'; $('btnSheet').disabled = true; return; }
   $('btnSheet').disabled = false;
+  $('btnSheet').textContent = 'แผ่นพิมพ์ ' + pageOf().label;
   const full = bestOrient(sheetItems('full')).placed.length;
-  const mix = bestOrient(sheetItems('mix')).placed;
-  const n2 = mix.filter((p) => p.idx === 0).length, n1 = mix.filter((p) => p.idx === 1).length;
-  host.innerHTML = `<div class="chips">
+  const mixItems = sheetItems('mix'), mix = bestOrient(mixItems).placed;
+  const cnt = mixItems.map((it, i) => [it.t, mix.filter((p) => p.idx === i).length]).filter((x) => x[1]);
+  const nm = (tt) => (tt === TYPES.job2 ? '2 นิ้ว' : tt === TYPES.card15 ? '1.5 นิ้ว' : '1 นิ้ว');
+  host.innerHTML = `<div class="chips" style="margin-bottom:8px">${Object.entries(PAGES).map(([k, P]) => `<button class="chip ${S.page === k ? 'on' : ''}" data-p="${k}">กระดาษ ${P.label}</button>`).join('')}</div>
+    <div class="chips">
     <button class="chip ${S.sheet === 'full' ? 'on' : ''}" data-m="full">ขนาดนี้เต็มแผ่น<small>${t.w}×${t.h} ซม. ${full} รูป</small></button>
-    <button class="chip ${S.sheet === 'mix' ? 'on' : ''}" data-m="mix">ชุดสมัครงาน<small>2 นิ้ว ${n2} + 1 นิ้ว ${n1} รูป</small></button></div>`;
-  host.querySelectorAll('.chip').forEach((b) => (b.onclick = () => { S.sheet = b.dataset.m; renderSheetOpts(); }));
+    <button class="chip ${S.sheet === 'mix' ? 'on' : ''}" data-m="mix">ชุดสมัครงาน<small>${cnt.map(([tt, n]) => nm(tt) + ' ' + n).join(' + ')} รูป</small></button></div>`;
+  host.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { S.sheet = b.dataset.m; renderSheetOpts(); scheduleSave(); }));
+  host.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { S.page = b.dataset.p; localStorage.setItem('jp.page', S.page); renderSheetOpts(); scheduleSave(); }));
 }
 
 // ---------- ส่งออก ----------
@@ -378,10 +467,28 @@ async function exportSheet() {
     ctx.strokeRect(x - 1.5, y - 1.5, tc.width + 3, tc.height + 3); // เส้นตัด
   }
   ctx.fillStyle = '#9a9a9a'; ctx.font = `${Math.round(dpi * 0.09)}px sans-serif`;
-  ctx.fillText('พิมพ์ขนาด 4×6 นิ้ว (10.2×15.2 ซม.) แบบ 100% ไม่ย่อขยาย', cmToPx(0.3, dpi), H - cmToPx(0.12, dpi));
+  const P = pageOf();
+  ctx.fillText(P.foot, cmToPx(0.3, dpi), H - cmToPx(0.12, dpi));
   const blob = await toJpeg(c, dpi, 0.93);
   const n = lay.placed.length;
-  openModal('แผ่นพิมพ์พร้อมแล้ว', blob, `job-photo-sheet-4x6.jpg`, `แผ่น 4×6 นิ้ว ${n} รูป · ${W}×${H} พิกเซล (300 dpi) · ${Math.round(blob.size / 1024)} KB · สั่งพิมพ์ขนาด 4×6 ไม่ย่อขยาย`);
+  openModal('แผ่นพิมพ์พร้อมแล้ว', blob, `job-photo-sheet-${P.file}.jpg`, `แผ่น ${P.label} ${n} รูป · ${W}×${H} พิกเซล (300 dpi) · ${Math.round(blob.size / 1024)} KB · ${P.foot}`);
+}
+
+// ไฟล์สำหรับเว็บสมัครงาน: กำหนดความกว้าง (px) และขนาดไฟล์สูงสุด (KB)
+async function exportOnline() {
+  const t = curType();
+  const W = Math.max(150, Math.min(2000, Math.round(+$('onW').value || 600))), kb = Math.max(20, Math.min(5000, +$('onKB').value || 200));
+  localStorage.setItem('jp.onW', W); localStorage.setItem('jp.onKB', kb);
+  const H = t.digital ? W : Math.round(W * t.h / t.w);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  renderTo(c.getContext('2d'), W, H, t);
+  let q = 0.95, blob = await toJpeg(c, 300, q);
+  while (blob.size > kb * 1024 && q > 0.36) { q -= 0.05; blob = await toJpeg(c, 300, q); }
+  const size = Math.round(blob.size / 1024);
+  let meta = `${W}×${H} พิกเซล · ${size} KB`;
+  if (blob.size > kb * 1024) meta += ' · ยังเกินที่ตั้งไว้ ลดความกว้างลง';
+  if (S.type === 'ocsc' && size < 40) meta += ' · ก.พ. ต้องไม่น้อยกว่า 40 KB เพิ่มความกว้างหรือ KB';
+  openModal('ไฟล์สมัครออนไลน์พร้อมแล้ว', blob, `job-photo-online-${W}x${H}.jpg`, meta);
 }
 
 let curFile = null, curUrl = null;
@@ -417,6 +524,15 @@ $('cw').onchange = $('ch').onchange = () => {
 };
 $('btnSingle').onclick = () => exportSingle().catch((e) => alert('บันทึกไม่สำเร็จ: ' + e.message));
 $('btnSheet').onclick = () => exportSheet().catch((e) => alert('บันทึกไม่สำเร็จ: ' + e.message));
+$('btnOnline').onclick = () => exportOnline().catch((e) => alert('บันทึกไม่สำเร็จ: ' + e.message));
+$('onW').value = localStorage.getItem('jp.onW') || 600; $('onKB').value = localStorage.getItem('jp.onKB') || 200;
+$('btnDel').onclick = async () => {
+  if (!cur || !confirm('ลบรูปนี้ทั้งในเครื่องนี้และบน cloud?')) return;
+  await removePhoto(cur); cur = null; info = null; localStorage.removeItem('jp.cur'); show('start'); renderLib();
+};
+$('syncChip').onclick = () => Sync.openDialog();
+$('syncClose').onclick = () => $('syncModal').classList.add('hidden');
+$('syncModal').onclick = (e) => { if (e.target === $('syncModal')) $('syncModal').classList.add('hidden'); };
 $('btnReset').onclick = () => { applyStyle(S.style); S.f = { zoom: 0, dx: 0, dy: 0 }; makeSliders($('slFrame'), FRAME, S.f, null); syncUI(); drawPreview(); };
 
 // ลากบนรูปเพื่อเลื่อน
@@ -438,5 +554,14 @@ window.addEventListener('resize', () => drawPreview());
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) $('installTip').classList.remove('hidden');
 
+// เปิดแอป: โหลดคลังรูป เริ่มซิงก์ แล้วเปิดรูปล่าสุดที่ทำค้างไว้
+(async () => {
+  try { await loadAll(); } catch (e) { console.error(e); }
+  renderLib(); Sync.ui();
+  if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
+  const want = localStorage.getItem('jp.cur');
+  if (want && META[want] && !META[want].deleted && PH[want]) openItem(want);
+})();
+
 // สำหรับทดสอบอัตโนมัติ
-window.__jp = { S, TYPES, STYLES, openFile, exportSingle, exportSheet, get info() { return info; } };
+window.__jp = { S, TYPES, STYLES, openFile, openItem, exportSingle, exportSheet, exportOnline, META, get info() { return info; }, get cur() { return cur; } };
