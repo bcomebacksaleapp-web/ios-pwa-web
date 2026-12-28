@@ -1,0 +1,13 @@
+AI auto-count files used by นับวัสดุ (matcount)
+
+yolo11s.onnx
+  Ultralytics YOLO11s, COCO-pretrained, exported to ONNX (imgsz 640, opset 17).
+  Source: https://github.com/ultralytics/ultralytics
+  Licence: AGPL-3.0 (https://www.ultralytics.com/license). This app's full source is public in this repository.
+  Classes used: 56 chair, 60 dining table.
+
+ort.webgpu.min.js, ort-wasm-simd-threaded.jsep.mjs, ort-wasm-simd-threaded.jsep.wasm
+  ONNX Runtime Web 1.20.1, https://github.com/microsoft/onnxruntime
+  Licence: MIT.
+
+Sliced inference (tiles + merge) follows the idea of SAHI, https://github.com/obss/sahi (MIT); re-implemented in index.html.

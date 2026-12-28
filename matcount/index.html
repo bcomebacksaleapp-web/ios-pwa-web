@@ -107,6 +107,8 @@ dialog .db input,dialog .db select,dialog .db textarea{width:100%;background:var
 #pc .tools .btn{background:#2c2c2e;color:#fff;min-height:40px;padding:6px 12px;font-size:15px}
 #pc .tools .btn.pri{background:var(--tint)}
 #pc .tools .btn.on{background:#ff9f0a;color:#000}
+#pc .mk.ai{border-style:dashed}
+#pcMsg{font-size:13px;color:#ddd;min-height:18px;padding:0 2px 6px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none;align-items:center;justify-content:center;color:#fff;font-weight:600}
 #busy.on{display:flex}
 #rep{position:fixed;left:-10000px;top:0}.repin{width:760px;background:#fff;color:#111;z-index:-1;padding:18px;font-family:"Sukhumvit Set","Noto Sans Thai",Tahoma,sans-serif;font-size:13px;line-height:1.45}
@@ -129,8 +131,8 @@ dialog .db input,dialog .db select,dialog .db textarea{width:100%;background:var
   <div class="top"><button class="btn sm" id="pcX" style="background:#2c2c2e;color:#fff">ยกเลิก</button><b id="pcT">แตะบนรูปทีละตัว</b><button class="btn sm pri" id="pcOk">บันทึก</button></div>
   <div class="stage" id="pcStage"><div class="wrap" id="pcWrap"><img id="pcImg" alt="รูปสำหรับแตะนับ"></div></div>
   <div class="bot">
-    <div class="types" id="pcTypes"></div>
-    <div class="tools"><button class="btn" id="pcUndo">↶ ย้อน</button><button class="btn" id="pcDel">แตะลบ</button><span class="grow"></span><button class="btn" id="pcZo">−</button><span id="pcZ" style="min-width:40px;text-align:center;font-size:14px">1×</span><button class="btn" id="pcZi">+</button></div>
+    <div id="pcMsg"></div><div class="types" id="pcTypes"></div>
+    <div class="tools"><button class="btn" id="pcAI">🤖 AI นับ</button><button class="btn" id="pcUndo">↶ ย้อน</button><button class="btn" id="pcDel">แตะลบ</button><span class="grow"></span><button class="btn" id="pcZo">−</button><span id="pcZ" style="min-width:40px;text-align:center;font-size:14px">1×</span><button class="btn" id="pcZi">+</button></div>
   </div>
 </div>
 <div id="busy"><span id="busyT">กำลังทำงาน…</span></div>
@@ -293,6 +295,8 @@ function vSet() {
   return `<div class="lt"><h2>ชนิดของ</h2><p>เพิ่มได้ไม่จำกัด เช่น พัดลม, ถังน้ำ, นั่งร้าน</p></div>
   <div class="card"><div class="lv">${itemList().map(i => `<div><span class="dot" style="background:${esc(i.color)}"></span><span class="grow">${esc(i.name)} <span class="mut">(${esc(i.unit)})</span></span><button class="btn sm" data-act="editItem" data-id="${i.id}">แก้ไข</button></div>`).join('')}</div>
   <button class="btn pri" data-act="addItem" style="margin-top:10px;width:100%">+ เพิ่มชนิดของ</button></div>
+  <div class="card"><h3>AI ช่วยนับจากรูป</h3><label class="row" style="gap:10px"><input type="checkbox" id="optAI" ${autoAI() ? 'checked' : ''} style="width:24px;height:24px;min-height:0"> <span class="grow">นับอัตโนมัติทันทีที่แนบรูป</span></label>
+  <p class="mut">ใช้ YOLO11s ของ Ultralytics (AGPL-3.0) ตรวจหาเก้าอี้และโต๊ะ แบ่งรูปเป็นช่องย่อยแบบ SAHI แล้วรวมผล ทำงานในเครื่อง ไม่ส่งรูปออกไป ครั้งแรกต้องโหลดไฟล์ราว 60 MB (แนะนำ Wi-Fi) จากนั้นใช้ออฟไลน์ได้ · AI มักเจอของแถวหน้าได้ดี แต่พลาดแถวไกลที่บังกัน ต้องตรวจและแตะเพิ่มเองทุกครั้ง · จับคู่ชนิดจากชื่อที่มีคำว่า "เก้าอี้" และ "โต๊ะ"</p></div>
   <div class="card"><h3>ซิงก์และสำรองข้อมูล</h3><p class="mut">ล็อกอิน Google บัญชีเดียวกันทั้งคอมและ iPhone ข้อมูลและรูปจะตรงกัน (เก็บใน Firebase โปรเจกต์เดิม area-lab)</p><div class="row"><button class="btn" data-act="sync">ตั้งค่าซิงก์</button><button class="btn" data-act="bkOut">ดาวน์โหลดไฟล์สำรอง</button><button class="btn" data-act="bkIn">นำเข้าไฟล์สำรอง</button></div></div>
   <p class="mut">นับวัสดุ v1 · ข้อมูลเก็บในเครื่องนี้ก่อนเสมอ ใช้ออฟไลน์ได้</p>`;
 }
@@ -355,23 +359,106 @@ let toastT = 0;
 function toast(t) { let e = $('toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:rgba(30,30,32,.92);color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;max-width:90vw;text-align:center'; document.body.appendChild(e); } e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', 2200); }
 const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busyT').textContent = t; };
 
+/* ================= AI auto-count (Ultralytics YOLO11s + SAHI-style tiles, runs on device) ================= */
+const AI = (() => {
+  const BASE = './ai/', MODEL = 'yolo11s.onnx', T = 640, STEP = 480, L = 2016;
+  const CLS = { 56: 'chair', 60: 'table' };
+  let sess = null, loading = null, ep = '';
+  async function fetchBytes(url, onp) {
+    const r = await fetch(url); if (!r.ok) throw new Error('โหลด ' + url + ' ไม่ได้ (' + r.status + ')');
+    const len = +r.headers.get('content-length') || 0;
+    if (!r.body || !len) return new Uint8Array(await r.arrayBuffer());
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp && onp(Math.min(1, got / len)); }
+    const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+  }
+  async function load(onp) {
+    if (sess) return sess; if (loading) return loading;
+    loading = (async () => {
+      if (!window.ort) await loadJs(BASE + 'ort.webgpu.min.js');
+      ort.env.wasm.wasmPaths = new URL(BASE, location.href).href; ort.env.wasm.numThreads = 1;
+      const buf = await fetchBytes(BASE + MODEL, onp);
+      let err; for (const e of (navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'])) {
+        try { sess = await ort.InferenceSession.create(buf, { executionProviders: [e], graphOptimizationLevel: 'all' }); ep = e; return sess; } catch (x) { err = x; console.warn('AI ' + e, x); }
+      }
+      throw err;
+    })();
+    try { return await loading; } finally { loading = null; }
+  }
+  const cv = document.createElement('canvas'); cv.width = T; cv.height = T; const cx = cv.getContext('2d', { willReadFrequently: true });
+  async function infer(src, sx, sy, sw, sh, conf) {
+    const r = Math.min(T / sw, T / sh);
+    cx.fillStyle = '#727272'; cx.fillRect(0, 0, T, T); cx.drawImage(src, sx, sy, sw, sh, 0, 0, sw * r, sh * r);
+    const px = cx.getImageData(0, 0, T, T).data, n = T * T, f = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) { f[i] = px[i * 4] / 255; f[n + i] = px[i * 4 + 1] / 255; f[2 * n + i] = px[i * 4 + 2] / 255; }
+    const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, T, T]) });
+    const o = out[sess.outputNames[0]].data, N = o.length / 84, res = [];
+    for (let i = 0; i < N; i++) {
+      let best = 0, bc = -1; for (let c = 0; c < 80; c++) { const v = o[(4 + c) * N + i]; if (v > best) { best = v; bc = c; } }
+      if (best < conf || !CLS[bc]) continue;
+      const w = o[2 * N + i] / r, h = o[3 * N + i] / r, x = o[i] / r + sx, y = o[N + i] / r + sy;
+      res.push({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2, s: best, c: CLS[bc] });
+    }
+    return res;
+  }
+  function merge(list) { // NMS: IoU > 0.5 or one box mostly inside another (IOS > 0.8) → keep the higher score
+    list.sort((a, b) => b.s - a.s); const keep = [];
+    for (const b of list) {
+      const ab = (b.x1 - b.x0) * (b.y1 - b.y0);
+      if (!keep.some(k => { if (k.c !== b.c) return false; const iw = Math.max(0, Math.min(k.x1, b.x1) - Math.max(k.x0, b.x0)), ih = Math.max(0, Math.min(k.y1, b.y1) - Math.max(k.y0, b.y0)), it = iw * ih, ak = (k.x1 - k.x0) * (k.y1 - k.y0); return it / (ab + ak - it) > 0.5 || it / Math.min(ab, ak) > 0.8; })) keep.push(b);
+    }
+    return keep;
+  }
+  // img: a loaded HTMLImageElement. returns [{x,y,c}] normalised 0..1
+  async function detect(img, onp) {
+    await load(p => onp && onp('กำลังโหลดโมเดล AI ครั้งแรก (~60 MB) ' + Math.round(p * 100) + '%'));
+    const W0 = img.naturalWidth, H0 = img.naturalHeight, k = Math.min(1, L / Math.max(W0, H0));
+    const W = Math.round(W0 * k), H = Math.round(H0 * k);
+    const src = document.createElement('canvas'); src.width = W; src.height = H; src.getContext('2d').drawImage(img, 0, 0, W, H);
+    const xs = [], ys = []; for (let x = 0; x + T < W; x += STEP) xs.push(x); xs.push(Math.max(0, W - T)); for (let y = 0; y + T < H; y += STEP) ys.push(y); ys.push(Math.max(0, H - T));
+    const jobs = [[0, 0, W, H, 0.25]]; for (const y of [...new Set(ys)]) for (const x of [...new Set(xs)]) jobs.push([x, y, Math.min(T, W - x), Math.min(T, H - y), 0.3]);
+    let all = [];
+    for (let j = 0; j < jobs.length; j++) { onp && onp('AI กำลังนับ ' + (j + 1) + '/' + jobs.length + (ep ? ' (' + ep + ')' : '')); all = all.concat(await infer(src, ...jobs[j])); await new Promise(r => setTimeout(r, 0)); }
+    return merge(all).map(b => ({ x: +((b.x0 + b.x1) / 2 / W).toFixed(4), y: +((b.y0 + b.y1) / 2 / H).toFixed(4), c: b.c }));
+  }
+  return { detect, get ep() { return ep; } };
+})();
+const autoAI = () => lsGet('mc.autoAI', true);
+
 /* ================= photo tap counter ================= */
 const PC = (() => {
-  const S = { areaId: null, shot: null, src: '', markers: [], t: null, zoom: 1, del: false, isNew: false };
+  const S = { areaId: null, shot: null, src: '', file: null, markers: [], t: null, zoom: 1, del: false, isNew: false, busy: false };
   function open(areaId, shot) {
-    S.areaId = areaId; S.shot = shot || null; S.isNew = !shot; S.markers = shot ? JSON.parse(JSON.stringify(shot.markers || [])) : []; S.zoom = 1; S.del = false;
+    S.areaId = areaId; S.shot = shot || null; S.isNew = !shot; S.markers = shot ? JSON.parse(JSON.stringify(shot.markers || [])) : []; S.zoom = 1; S.del = false; S.file = null;
     S.t = S.t && DB.items[S.t] && !DB.items[S.t].deleted ? S.t : (itemList()[0] || {}).id;
     if (shot) { S.src = Photo.get(shot.id); if (!S.src) return alert('รูปนี้ยังโหลดจาก cloud ไม่เสร็จ'); show(); }
     else { $('fileIn').value = ''; $('fileIn').click(); }
   }
-  $('fileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; busy(true, 'กำลังย่อรูป…'); try { S.src = await compress(f); show(); } catch (er) { alert(er.message); } busy(false); };
-  function show() { $('pcImg').src = S.src; $('pc').classList.add('on'); document.body.style.overflow = 'hidden'; draw(); }
+  $('fileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; busy(true, 'กำลังย่อรูป…'); try { S.src = await compress(f); S.file = f; show(); busy(false); if (autoAI()) runAI(); } catch (er) { busy(false); alert(er.message); } };
+  function show() { $('pcImg').src = S.src; $('pc').classList.add('on'); document.body.style.overflow = 'hidden'; msg(''); draw(); }
+  const msg = t => { $('pcMsg').textContent = t; };
+  function mapItem(c) { const kw = c === 'chair' ? 'เก้าอี้' : 'โต๊ะ'; const it = itemList().find(i => i.name.includes(kw)); return it && it.id; }
+  async function runAI() {
+    if (S.busy) return; S.busy = true; $('pcAI').disabled = true;
+    const url = S.file ? URL.createObjectURL(S.file) : S.src;
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('เปิดรูปไม่ได้')); i.src = url; });
+      const t0 = Date.now(); const pts = await AI.detect(img, msg);
+      const miss = new Set(); const add = [];
+      for (const p of pts) { const t = mapItem(p.c); if (t) add.push({ x: p.x, y: p.y, t, ai: 1 }); else miss.add(p.c === 'chair' ? 'เก้าอี้' : 'โต๊ะ'); }
+      S.markers = S.markers.filter(m => !m.ai).concat(add); draw();
+      const n = {}; add.forEach(m => n[m.t] = (n[m.t] || 0) + 1);
+      msg('AI วางจุดให้ ' + (Object.entries(n).map(([t, k]) => DB.items[t].name + ' ' + k).join(' · ') || '0 จุด') + ' ใน ' + Math.round((Date.now() - t0) / 1000) + ' วิ · ตรวจแล้วแตะเพิ่มตัวที่ขาด / แตะลบจุดที่ผิด' + (miss.size ? ' · ไม่มีชนิดชื่อ ' + [...miss].join(', ') + ' ในรายการ' : ''));
+    } catch (e) { msg('AI นับไม่สำเร็จ: ' + (e.message || e) + ' · นับด้วยการแตะได้ตามปกติ'); }
+    finally { if (S.file) URL.revokeObjectURL(url); S.busy = false; $('pcAI').disabled = false; }
+  }
+  $('pcAI').onclick = () => { if (S.markers.some(m => m.ai) && !confirm('นับใหม่ด้วย AI? จุดที่ AI วางไว้เดิมจะถูกแทนที่ (จุดที่คุณแตะเองยังอยู่)')) return; runAI(); };
   function hide() { $('pc').classList.remove('on'); document.body.style.overflow = ''; }
   function draw() {
     $('pcWrap').style.width = (S.zoom * 100) + '%'; $('pcZ').textContent = S.zoom + '×';
     const n = {}; $('pcWrap').querySelectorAll('.mk').forEach(m => m.remove());
     const frag = document.createDocumentFragment();
-    S.markers.forEach(m => { const it = DB.items[m.t]; n[m.t] = (n[m.t] || 0) + 1; const d = document.createElement('div'); d.className = 'mk'; d.style.left = (m.x * 100) + '%'; d.style.top = (m.y * 100) + '%'; d.style.background = (it && it.color) || '#888'; d.textContent = n[m.t]; frag.appendChild(d); });
+    S.markers.forEach(m => { const it = DB.items[m.t]; n[m.t] = (n[m.t] || 0) + 1; const d = document.createElement('div'); d.className = m.ai ? 'mk ai' : 'mk'; d.style.left = (m.x * 100) + '%'; d.style.top = (m.y * 100) + '%'; d.style.background = (it && it.color) || '#888'; d.textContent = n[m.t]; frag.appendChild(d); });
     $('pcWrap').appendChild(frag);
     $('pcTypes').innerHTML = itemList().map(i => `<button data-t="${i.id}" class="${i.id === S.t ? 'sel' : ''}"><span class="dot" style="background:${esc(i.color)}"></span>${esc(i.name)} <b>${n[i.id] || 0}</b></button>`).join('');
     $('pcT').textContent = S.del ? 'โหมดลบ: แตะที่จุด' : 'แตะบน' + ((DB.items[S.t] || {}).name || 'ของ') + 'ทีละตัว';
@@ -389,7 +476,7 @@ const PC = (() => {
   $('pcDel').onclick = () => { S.del = !S.del; draw(); };
   const zoomTo = z => { const st = $('pcStage'); const cx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), cy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1); S.zoom = z; draw(); st.scrollLeft = cx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = cy * st.scrollHeight - st.clientHeight / 2; };
   $('pcZi').onclick = () => zoomTo(Math.min(4, S.zoom + 1)); $('pcZo').onclick = () => zoomTo(Math.max(1, S.zoom - 1));
-  $('pcX').onclick = () => { if (S.markers.length && JSON.stringify(S.markers) !== JSON.stringify((S.shot || {}).markers || []) && !confirm('ทิ้งจุดที่แตะไว้?')) return; hide(); };
+  $('pcX').onclick = () => { if (S.busy && !confirm('AI ยังนับไม่เสร็จ ออกเลย?')) return; if (S.markers.length && JSON.stringify(S.markers) !== JSON.stringify((S.shot || {}).markers || []) && !confirm('ทิ้งจุดที่แตะไว้?')) return; hide(); };
   $('pcOk').onclick = () => {
     const s = S.shot || { id: uid(), areaId: S.areaId, date: now() };
     s.markers = S.markers; s.photoSig = sigOf(S.src); DB.shots[s.id] = s;
@@ -474,6 +561,7 @@ $('view').addEventListener('change', e => {
   if (t.dataset.c === 'exp') c.exp = t.value === '' ? null : Math.max(0, Math.floor(+t.value || 0)); else c[t.dataset.c] = Math.max(0, Math.floor(+t.value || 0));
   touch('a', a); redrawCard(a, t.dataset.i);
 });
+$('view').addEventListener('change', e => { if (e.target.id === 'optAI') { lsSet('mc.autoAI', e.target.checked); toast(e.target.checked ? 'เปิดนับอัตโนมัติแล้ว' : 'ปิดนับอัตโนมัติแล้ว'); } });
 $('view').addEventListener('focusin', e => { if (e.target.matches('input.cn')) setTimeout(() => e.target.select(), 0); });
 
 /* ================= Firestore sync (PC ↔ iPhone) ================= */
