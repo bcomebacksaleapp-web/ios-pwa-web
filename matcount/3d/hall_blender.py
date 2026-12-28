@@ -63,6 +63,13 @@ for cm, fn in ((top, 'hall_top.jpg'), (persp, 'hall_persp.jpg')):
 # remove cameras/lights for export
 for o in list(bpy.data.objects):
     if o.type in ('CAMERA', 'LIGHT'): bpy.data.objects.remove(o)
+def join(objs, name):
+    objs=[o for o in objs if o.type=='MESH']
+    if not objs: return
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); bpy.context.object.name = name
+join(list(coll_t.all_objects), 'tables'); join(list(coll_c.all_objects), 'chairs')
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'hall.glb'), export_format='GLB')
 bpy.ops.wm.usd_export(filepath=os.path.join(OUT, 'hall.usdz'))
 json.dump({'cols': COLS, 'rows': ROWS, 'chairs_per_table': CPT, 'tables': nt, 'chairs': nc}, open(os.path.join(OUT, 'hall.json'), 'w'))
