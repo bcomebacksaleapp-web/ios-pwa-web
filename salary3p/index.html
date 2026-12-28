@@ -387,7 +387,7 @@ function roleSeg(cur, attr, withAll) {
 }
 
 /* ---------- ประเมิน ---------- */
-function staffBar(c) { const t = c.total || 1; return `<div class="bar"><i style="width:${c.p1 / t * 100}%;background:var(--p1)"></i><i style="width:${c.p2 / t * 100}%;background:var(--p2)"></i><i style="width:${c.p3 / t * 100}%;background:var(--p3)"></i></div>`; }
+function staffBar(c) { const t = c.total || 1; return `<div class="bar"><i style="width:${c.p1 / t * 100}%;background:var(--p1)"></i><i style="width:${c.p2 / t * 100}%;background:var(--p2)"></i><i style="width:${c.p3 / t * 100}%;background:var(--p3)"></i><i style="width:${(c.ot || 0) / t * 100}%;background:#8a96a3"></i></div>`; }
 function renderEval() {
   const list = activeStaff().filter(s => UI.roleFilter === 'all' || s.role === UI.roleFilter);
   let html = `<div class="card"><h2>ประเมินผลงานประจำเดือน ${monthName(UI.month)}</h2>${monthPicker()}${roleSeg(UI.roleFilter, 'data-rf', true)}
