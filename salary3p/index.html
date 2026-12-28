@@ -75,6 +75,7 @@ input[type=month],input[type=date]{text-align:center}
 .chips label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--fill);font-size:14px;min-height:36px;cursor:pointer;user-select:none}
 .chips label.on{background:var(--tint);color:#fff}
 .chips input{display:none}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px;width:100%}.tg{border:0;background:var(--tintbg);color:var(--tint);border-radius:999px;padding:2px 9px;font-size:12.5px;font-family:inherit;min-height:24px;cursor:pointer}.tg.on{background:var(--tint);color:#fff}.tg.clr{background:var(--fill);color:var(--mut)}
 .ban{max-width:960px;margin:0 auto 12px;padding:0 16px}
 .ban>div{background:var(--tintbg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .slipph{width:78px;height:104px;border-radius:10px;object-fit:cover;flex:none}
@@ -415,17 +416,22 @@ async function makePhoto(file) { // ครอปแนวตั้ง 3:4 (ค�
 
 /* ================= สาขาช่าง ================= */
 const TRADES = ['ทาสี', 'ไม้แบบ / เข้าแบบ', 'เทคอนกรีต', 'ผูกเหล็ก', 'ก่ออิฐ', 'ฉาบปูน', 'ปูกระเบื้อง', 'เชื่อมเหล็ก', 'ไฟฟ้า', 'ประปา', 'ฝ้า / ยิปซัม', 'หลังคา / เมทัลชีท', 'งานไม้ / ประตูหน้าต่าง', 'กันซึม'];
-function tradeList(o) { return [...(o.trades || []), ...String(o.tradeOther || '').split(/[,،]/).map(x => x.trim()).filter(Boolean)]; }
+function tradeList(o) { const seen = new Set(); return [...(o.trades || []), ...String(o.tradeOther || '').split(/[,،#\n]+/).map(x => x.trim()).filter(Boolean)].filter(t => !seen.has(t) && seen.add(t)); }
+function tagOf(t) { return '#' + String(t).replace(/\s+/g, ''); }
+function tagChips(o) { const t = tradeList(o); return t.length ? `<div class="tags">${t.map(x => `<button class="tg${UI.tag === tagOf(x) ? ' on' : ''}" data-tagf="${esc(tagOf(x))}">${esc(tagOf(x))}</button>`).join('')}</div>` : ''; }
+function tagFilterBar() { const all = new Map(); for (const st of Object.values(DB.staff)) if (!st.deleted) for (const t of tradeList(st)) all.set(tagOf(t), (all.get(tagOf(t)) || 0) + 1);
+  if (!all.size) return ''; return `<div class="tags" style="margin-top:8px">${[...all].sort((a, b) => b[1] - a[1]).map(([t, n]) => `<button class="tg${UI.tag === t ? ' on' : ''}" data-tagf="${esc(t)}">${esc(t)} ${n}</button>`).join('')}${UI.tag ? '<button class="tg clr" data-tagf="">ล้างตัวกรอง</button>' : ''}</div>`; }
+function tagMatch(st) { return !UI.tag || tradeList(st).some(t => tagOf(t) === UI.tag); }
+function bindTags() { document.querySelectorAll('[data-tagf]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const t = b.dataset.tagf; UI.tag = !t || UI.tag === t ? '' : t; render(); }); }
 function applyTrades(o, r) { // ติ๊ก/เอาออก ทักษะ "หลายสาขา" อัตโนมัติจากจำนวนสาขาที่เลือก
-  o.skills = o.skills || {}; const n = tradeList(o).length;
+  o.skills = o.skills || {}; const n = tradeList(o).length; if (!r.skills.some(s => s.trades)) return;
   for (const s of r.skills) if (s.trades) { if (n >= 2) o.skills[s.id] = true; else delete o.skills[s.id]; }
 }
-function tradeChips(o, r, attr) {
-  const sk = r.skills.find(s => s.trades); if (!sk) return '';
-  const set = new Set(o.trades || []);
-  return `<h3>สาขาช่างที่ทำได้ · เลือก 2 สาขาขึ้นไป = ได้ "${esc(sk.name)}"</h3><div class="chips">${TRADES.map(t => `<label class="${set.has(t) ? 'on' : ''}"><input type="checkbox" ${attr}="${esc(t)}" ${set.has(t) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div>
-  <input ${attr}-other placeholder="สาขาอื่น ๆ คั่นด้วยจุลภาค เช่น ติดตั้งกระจก, ปูพื้นไม้" value="${esc(o.tradeOther || '')}" style="width:100%">
-  <p class="mut" style="margin:4px 0 0">เลือกแล้ว ${tradeList(o).length} สาขา${tradeList(o).length >= 2 ? ' · ได้ค่าทักษะนี้แล้ว' : ''}</p>`;
+function tradeChips(o, r, attr) { // สาขาช่าง = แท็ก # ใต้ชื่อ (ข้อมูลชุดเดียวกัน)
+  const sk = r.skills.find(s => s.trades); const set = new Set(o.trades || []), n = tradeList(o).length;
+  return `<h3>สาขางาน (แสดงเป็น # ใต้ชื่อ)${sk ? ` · เลือก 2 สาขาขึ้นไป = ได้ "${esc(sk.name)}"` : ''}</h3><div class="chips">${TRADES.map(t => `<label class="${set.has(t) ? 'on' : ''}"><input type="checkbox" ${attr}="${esc(t)}" ${set.has(t) ? 'checked' : ''}>${esc(tagOf(t))}</label>`).join('')}</div>
+  <input ${attr}-other placeholder="แท็กอื่น เช่น #ติดตั้งกระจก #ปูพื้นไม้" value="${esc(o.tradeOther || '')}" style="width:100%">
+  <p class="mut" style="margin:4px 0 0">${n ? tradeList(o).map(tagOf).join(' ') : 'ยังไม่มีแท็ก'}${sk && n >= 2 ? ' · ได้ค่าทักษะหลายสาขาแล้ว' : ''}</p>`;
 }
 
 /* ================= calculation ================= */
@@ -537,7 +543,7 @@ function readiness(st) { // ความพร้อมเลื่อนขั�
 }
 
 /* ================= UI ================= */
-const UI = { pool: { mode: 'pct', dir: 'down', pct: 10, keep: 100, amt: 0, scope: 'all', bonus: false }, bpool: { mode: 'pct', dir: 'down', pct: 10, keep: 100, amt: 0, scope: 'all' }, tab: 'eval', testRole: 'worker', test: { yrs: 0, skills: {}, duties: {} }, month: lsGet('s3p.month', thisMonth()), open: new Set(), roleFilter: 'all', gradeRole: 'engineer', editMode: false };
+const UI = { tag: '', pool: { mode: 'pct', dir: 'down', pct: 10, keep: 100, amt: 0, scope: 'all', bonus: false }, bpool: { mode: 'pct', dir: 'down', pct: 10, keep: 100, amt: 0, scope: 'all' }, tab: 'eval', testRole: 'worker', test: { yrs: 0, skills: {}, duties: {} }, month: lsGet('s3p.month', thisMonth()), open: new Set(), roleFilter: 'all', gradeRole: 'engineer', editMode: false };
 let RD = null; // ร่างโครงสร้างที่กำลังแก้
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { UI.tab = b.dataset.t; RD = null; UI.editMode = false; document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b)); render(); window.scrollTo(0, 0); });
 $('dlgX').onclick = () => $('dlg').close();
@@ -569,8 +575,8 @@ function roleSeg(cur, attr, withAll) {
 /* ---------- ประเมิน ---------- */
 function staffBar(c) { const t = c.total || 1; return `<div class="bar"><i style="width:${c.p1 / t * 100}%;background:var(--p1)"></i><i style="width:${c.p2 / t * 100}%;background:var(--p2)"></i><i style="width:${c.p3 / t * 100}%;background:var(--p3)"></i><i style="width:${(c.ot || 0) / t * 100}%;background:#8a96a3"></i></div>`; }
 function renderEval() {
-  const list = activeStaff().filter(s => UI.roleFilter === 'all' || s.role === UI.roleFilter);
-  let html = `<!--HERO--><div class="card">${monthPicker()}${roleSeg(UI.roleFilter, 'data-rf', true)}
+  const list = activeStaff().filter(s => (UI.roleFilter === 'all' || s.role === UI.roleFilter) && tagMatch(s));
+  let html = `<!--HERO--><div class="card">${monthPicker()}${roleSeg(UI.roleFilter, 'data-rf', true)}${tagFilterBar()}
   <p class="mut" style="margin:8px 0 0">แตะชื่อเพื่อกรอกวันทำงานและผลงานแต่ละตัวชี้วัด ใต้ปุ่มแต่ละระดับบอก % และเงินบาทที่ได้ของข้อนั้น</p></div>`;
   if (!list.length) html += `<div class="empty">ยังไม่มีพนักงาน<br><button class="btn pri" onclick="document.querySelector('[data-t=staff]').click()">เพิ่มพนักงาน</button></div>`;
   let total = 0, done = 0;
@@ -578,7 +584,7 @@ function renderEval() {
     const ev = evalFor(st, UI.month); const c = calc(st, ev); total += c.total; if (ev && ev.updatedAt) done++;
     const g = gradeOf(st); const open = UI.open.has(st.id);
     html += `<div class="staff ${open ? 'open' : ''}">
-      <div class="hd" data-tog="${st.id}">${avatar(st, 44)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.demo ? '<span class="tag">ตัวอย่าง</span>' : ''}
+      <div class="hd" data-tog="${st.id}">${avatar(st, 44)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.demo ? '<span class="tag">ตัวอย่าง</span>' : ''}${tagChips(st)}
         <div class="mut">${esc(g.name)} · ${ev && ev.updatedAt ? 'ผลงาน ' + Math.round(c.kpiPct) + '%' + (c.gate ? ' · ⛔ งดโบนัส' : '') : 'ยังไม่ประเมิน'}${pipFlag(st, UI.month) ? ' · <b style="color:var(--bad)">⚠ เข้าแผนพัฒนา (PIP)</b>' : ''}</div>${staffBar(c)}</div>
         <div class="tot">${fmt(c.total)} ฿</div></div>
       <div class="bd">${open ? evalBody(st, ev, c) : ''}</div></div>`;
@@ -586,6 +592,7 @@ function renderEval() {
   if (list.length) html = html.replace('<!--HERO-->', `<div class="card hero"><div class="mut">รวมค่าตอบแทนเดือนนี้</div><div class="big">${fmt(total)} ฿</div><div class="mut">ประเมินแล้ว ${done} จาก ${list.length} คน</div></div>`);
   $('view').innerHTML = html; bindMonth();
   document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.roleFilter = b.dataset.rf; render(); });
+  bindTags();
   document.querySelectorAll('[data-tog]').forEach(h => h.onclick = () => { const id = h.dataset.tog; UI.open.has(id) ? UI.open.delete(id) : UI.open.add(id); render(); });
   bindEvalInputs();
 }
@@ -719,7 +726,7 @@ function editSkillsEval(st0) {
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.tab = b.dataset.st; draw(); });
     if (S.tab === 'have') bindSkillList(st, r, g.id, 'v', draw);
     document.querySelectorAll('[data-tr9]').forEach(x => x.onchange = () => { const set = new Set(st.trades || []); x.checked ? set.add(x.dataset.tr9) : set.delete(x.dataset.tr9); st.trades = TRADES.filter(t => set.has(t)); applyTrades(st, r); draw(); });
-    const oth = document.querySelector('[data-tr9-other]'); if (oth) oth.onchange = () => { st.tradeOther = oth.value.trim().slice(0, 120); applyTrades(st, r); draw(); };
+    const oth = document.querySelector('[data-tr9-other]'); if (oth) oth.onchange = () => { st.tradeOther = oth.value.trim().slice(0, 200); applyTrades(st, r); draw(); };
     document.querySelectorAll('[data-lv2]').forEach(x => { x.oninput = () => { S.lv[x.dataset.lv2] = Math.max(0, +x.value || 0); const t = document.querySelector('#dlgB .poolbig'); if (t) t.firstChild.textContent = `ค่าทักษะเดือนนี้ ${fmt(monthP2())} ฿${u}`; }; x.onchange = () => draw(); });
     if ($('sDef')) $('sDef').onclick = () => { for (const x of r.skills) { const dx = D.skills.find(y => y.id === x.id); S.lv[x.id] = dx ? skillAmt(dx, g.id) : (+S.lv[x.id] || 0); } draw(); };
     $('sSave').onclick = () => {
@@ -808,7 +815,7 @@ function slip(st) {
   const rows = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)}</td></tr>`; }).join('');
   const sk = r.skills.filter(s => st.skills && st.skills[s.id]);
   openDlg('ใบแจ้งค่าตอบแทน', `<div class="slip"><div class="top"><b>${esc(DB.rules.company || 'ระบบค่าตอบแทน 3P')}</b><br>ใบแจ้งค่าตอบแทน ประจำเดือน ${monthName(UI.month)}</div><div class="body">
-  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="grow"><table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}${tradeList(st).length ? `<tr><td>สาขาช่าง</td><td>${esc(tradeList(st).join(', '))}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table></div>${Photo.get(st.id) ? `<img class="slipph" src="${Photo.get(st.id).photo}" alt="">` : ''}</div>
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="grow"><table><tr><td>ชื่อ</td><td><b>${esc(st.name)}</b>${st.code ? ' · ' + esc(st.code) : ''}</td></tr><tr><td>ตำแหน่ง</td><td>${esc(r.name)} ระดับ ${esc(g.id)} ${esc(g.name)}</td></tr>${st.site ? `<tr><td>โครงการ</td><td>${esc(st.site)}</td></tr>` : ''}${tradeList(st).length ? `<tr><td>สาขางาน</td><td>${esc(tradeList(st).map(tagOf).join(' '))}</td></tr>` : ''}<tr><td>วันทำงาน</td><td>${c.days} วัน</td></tr></table></div>${Photo.get(st.id) ? `<img class="slipph" src="${Photo.get(st.id).photo}" alt="">` : ''}</div>
   <h3>รายได้</h3><table><tr><td>P1 ${c.daily ? 'ค่าแรง ' + fmt(c.base) + ' × ' + c.days + ' วัน' : 'เงินเดือนฐาน'}</td><td class="n">${fmt(c.p1)}</td></tr><tr><td>P2 ค่าทักษะที่ใช้จริง (${c.paidIds.length}/${sk.length} ทักษะ)${c.paidIds.length ? '<div class="mut" style="font-size:12px">' + sk.filter(x => c.paidIds.includes(x.id)).map(x => { const n = evCount(evalFor(st, UI.month), x.id); return esc(x.name) + (payType(x) === 'fixed' ? ' (ประจำ)' : ' (หลักฐาน ' + n + ')'); }).join(', ') + '</div>' : ''}</td><td class="n">${fmt(c.p2)}</td></tr><tr><td>P3 โบนัสผลงาน ${Math.round(c.kpiPct)}% ของ ${fmt(c.bonus)}</td><td class="n">${fmt(c.p3)}</td></tr>${c.pos ? `<tr><td>ค่าตำแหน่ง/คุมไซต์ (รวมใน P1)</td><td class="n">${fmt(c.pos)}</td></tr>` : ''}${c.ot ? `<tr><td>OT ${c.otMode === 'fixed' ? 'เหมาจ่าย' : '(' + c.otHrs.wd + '/' + c.otHrs.hol + '/' + c.otHrs.holot + ' ชม.)'}</td><td class="n">${fmt(c.ot)}</td></tr>` : ''}<tr><th>รวมรายได้ก่อนหักภาษี/ประกันสังคม</th><th class="n">${fmt(c.total)}</th></tr></table>
   <h3>ผลการประเมิน</h3><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th><th class="n">ผล</th></tr>${rows}</table>${c.gate ? '<p class="err">งดโบนัสผลงานเดือนนี้ เพราะเหตุด้านความปลอดภัย</p>' : ''}${ev && ev.note ? `<p class="mut">หมายเหตุ: ${esc(ev.note)}</p>` : ''}
   <div class="row" style="margin-top:22px;justify-content:space-between"><div class="mut" style="text-align:center;flex:1">.............................<br>ผู้ประเมิน</div><div class="mut" style="text-align:center;flex:1">.............................<br>พนักงาน</div></div></div></div>
@@ -817,20 +824,21 @@ function slip(st) {
 
 /* ---------- พนักงาน ---------- */
 function renderStaff() {
-  const all = Object.values(DB.staff).filter(s => !s.deleted).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || gradeIdx(roleOf(b), b.grade) - gradeIdx(roleOf(a), a.grade) || a.name.localeCompare(b.name, 'th'));
-  let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">พนักงาน (${all.length})</h2><button class="btn pri" id="addSt">+ เพิ่ม</button></div>
+  const all = Object.values(DB.staff).filter(s => !s.deleted && tagMatch(s)).sort((a, b) => ROLE_KEYS.indexOf(a.role) - ROLE_KEYS.indexOf(b.role) || gradeIdx(roleOf(b), b.grade) - gradeIdx(roleOf(a), a.grade) || a.name.localeCompare(b.name, 'th'));
+  let html = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">พนักงาน (${all.length})</h2><button class="btn pri" id="addSt">+ เพิ่ม</button></div>${tagFilterBar()}
    ${all.some(s => s.demo) ? '<p class="note">มีข้อมูลตัวอย่าง 3 คนไว้ให้ลองกด ลบได้เมื่อใส่คนจริงแล้ว <button class="btn sm danger" id="delDemo">ลบตัวอย่าง</button></p>' : ''}</div>`;
   for (const st of all) {
     const r = roleOf(st), g = gradeOf(st), c = calc(st, evalFor(st, UI.month)), rd = readiness(st);
     const own = r.skills.filter(s => st.skills && st.skills[s.id]).length;
-    html += `<div class="staff"><div class="hd" data-ed="${st.id}">${avatar(st, 48)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}
+    html += `<div class="staff"><div class="hd" data-ed="${st.id}">${avatar(st, 48)}<div class="nm"><b>${esc(st.name)}</b><span class="tag ${ROLE_CLASS[st.role]}">${esc(g.id)}</span>${st.active === false ? '<span class="tag">พักไว้</span>' : ''}${tagChips(st)}
      ${rd.next && !rd.missing.length ? `<span class="tag okk">ทักษะพร้อม ${esc(rd.next.id)}</span>` : ''}
-     <div class="mut">${esc(r.name)} · ${esc(g.name)}${st.site ? ' · ' + esc(st.site) : ''} · ทักษะ ${own}/${r.skills.length}${tradeList(st).length ? ' · สาขา: ' + esc(tradeList(st).join(', ')) : ''}</div>${+st.base > 0 && +st.base < +g.base ? '<span class="tag req" style="margin:4px 0 0">ฐานต่ำกว่าระดับ</span>' : ''}${+DB.rules.policy.minWage && (r.pay === 'daily' ? baseOf(st) : baseOf(st) / 30) < +DB.rules.policy.minWage ? '<span class="tag" style="margin:4px 0 0 4px;color:var(--bad)">ต่ำกว่าค่าแรงขั้นต่ำ</span>' : ''}</div><div class="mut" style="text-align:right"><span style="font-size:11.5px">ฐาน + ทักษะเดือนนี้</span><br>${fmt(c.p1 + c.p2)} ฿<br>+โบนัสเป้า ${fmt(c.bonus)}${c.bonusPct != null ? ` (${c.bonusPct}%)` : ''}${c.bonusOv ? '<br><span class="tag">โบนัสเฉพาะคนนี้</span>' : ''}${st.skillOv ? '<br><span class="tag">ทักษะเฉพาะคนนี้</span>' : ''}</div></div></div>`;
+     <div class="mut">${esc(r.name)} · ${esc(g.name)}${st.site ? ' · ' + esc(st.site) : ''} · ทักษะ ${own}/${r.skills.length}</div>${+st.base > 0 && +st.base < +g.base ? '<span class="tag req" style="margin:4px 0 0">ฐานต่ำกว่าระดับ</span>' : ''}${+DB.rules.policy.minWage && (r.pay === 'daily' ? baseOf(st) : baseOf(st) / 30) < +DB.rules.policy.minWage ? '<span class="tag" style="margin:4px 0 0 4px;color:var(--bad)">ต่ำกว่าค่าแรงขั้นต่ำ</span>' : ''}</div><div class="mut" style="text-align:right"><span style="font-size:11.5px">ฐาน + ทักษะเดือนนี้</span><br>${fmt(c.p1 + c.p2)} ฿<br>+โบนัสเป้า ${fmt(c.bonus)}${c.bonusPct != null ? ` (${c.bonusPct}%)` : ''}${c.bonusOv ? '<br><span class="tag">โบนัสเฉพาะคนนี้</span>' : ''}${st.skillOv ? '<br><span class="tag">ทักษะเฉพาะคนนี้</span>' : ''}</div></div></div>`;
   }
   $('view').innerHTML = html;
   $('addSt').onclick = () => editStaff(null);
   if ($('delDemo')) $('delDemo').onclick = () => { if (!confirm('ลบข้อมูลตัวอย่างทั้ง 3 คน?')) return; for (const s of Object.values(DB.staff)) if (s.demo) { s.deleted = true; touch('s', s); } render(); };
   document.querySelectorAll('[data-ed]').forEach(h => h.onclick = () => editStaff(DB.staff[h.dataset.ed]));
+  bindTags();
 }
 function editStaff(st) {
   const isNew = !st; const d = st ? clone(st) : { id: uid(), name: '', code: '', site: '', start: '', role: 'worker', grade: 'W1', skills: {}, active: true };
@@ -871,7 +879,7 @@ function editStaff(st) {
     bindSkillList(d, r, g.id, 'e', draw);
     $('fAct').onchange = e => d.active = e.target.checked;
     document.querySelectorAll('[data-tr8]').forEach(x => x.onchange = () => { const set = new Set(d.trades || []); x.checked ? set.add(x.dataset.tr8) : set.delete(x.dataset.tr8); d.trades = TRADES.filter(t => set.has(t)); applyTrades(d, r); draw(); });
-    const oth = document.querySelector('[data-tr8-other]'); if (oth) oth.onchange = () => { d.tradeOther = oth.value.trim().slice(0, 120); applyTrades(d, r); draw(); };
+    const oth = document.querySelector('[data-tr8-other]'); if (oth) oth.onchange = () => { d.tradeOther = oth.value.trim().slice(0, 200); applyTrades(d, r); draw(); };
     if ($('fSug')) $('fSug').onclick = () => { d.base = +$('fSug').dataset.v; draw(); };
     $('fBase').onchange = e => { const v = +e.target.value; if (v > 0) d.base = v; else delete d.base; draw(); };
     $('fSave').onclick = () => { d.name = (d.name || '').trim(); if (!d.name) { toast('ใส่ชื่อก่อน'); return; } delete d.demo;
@@ -1276,11 +1284,17 @@ const Sync = (() => {
   const COL = 'salary3p';
   const S = { state: 'off', user: null, err: '', last: lsGet('s3p.last', 0), fs: null, auth: null, unsub: null, busy: 0, first: true, dirty: new Set(lsGet('s3p.dirty', [])), timer: 0, inited: false };
   const cfg = () => lsGet('s3p.fb', null) || PRESET;
-  const HINT = { 'unavailable': 'ติดต่อ Firebase ไม่ได้ เน็ตหลุดหรือสัญญาณอ่อน', 'timeout': 'ส่งไม่ทันใน 60 วินาที เน็ตช้า', 'unauthenticated': 'การล็อกอินหมดอายุ ให้ล็อกอินใหม่', 'resource-exhausted': 'โควตาฟรีของ Firebase วันนี้เต็ม ลองใหม่พรุ่งนี้', 'invalid-argument': 'ข้อมูลบางรายการมีรูปแบบที่ cloud ไม่รับ', 'deadline-exceeded': 'ส่งไม่ทัน เน็ตช้า', 'load': 'โหลดตัวเชื่อม Firebase ไม่ได้ เน็ตหลุด', 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method', 'auth/invalid-api-key': 'apiKey ไม่ถูกต้อง', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', unavailable: 'ติดต่อ Firestore ไม่ได้ (ออฟไลน์?)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', load: 'โหลด Firebase SDK ไม่ได้ (ออฟไลน์?) ใช้งานในเครื่องต่อได้', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
+  const HINT = { 'unavailable': 'ติดต่อ Firebase ไม่ได้ เน็ตหลุดหรือสัญญาณอ่อน', 'timeout': 'ส่งไม่ทันใน 60 วินาที เน็ตช้า', 'unauthenticated': 'การล็อกอินหมดอายุ ให้ล็อกอินใหม่', 'resource-exhausted': 'โควตาฟรีของ Firebase วันนี้เต็ม ลองใหม่พรุ่งนี้', 'invalid-argument': 'ข้อมูลบางรายการมีรูปแบบที่ cloud ไม่รับ', 'deadline-exceeded': 'ส่งไม่ทัน เน็ตช้า', 'load': 'โหลดตัวเชื่อมกับ cloud ไม่สำเร็จ (ลองแล้ว 2 แหล่ง) เน็ตหลุดหรือสัญญาณอ่อน กด ลองใหม่ ได้', 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method', 'auth/invalid-api-key': 'apiKey ไม่ถูกต้อง', timeout: 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', 'resource-exhausted': 'โควตาฟรีของวันนี้หมด (Spark) พรุ่งนี้ส่งต่อได้' };
   const fail = e => { S.state = 'sick'; S.err = (HINT[e && e.code] || 'ซิงก์ไม่สำเร็จ') + '\n[' + ((e && e.code) || 'error') + '] ' + ((e && e.message) || e); ui(); };
   const ok = () => { S.last = now(); lsSet('s3p.last', S.last); if (!S.busy && S.state !== 'sick') { S.state = 'ok'; S.err = ''; } ui(); };
   const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
-  const loadJs = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej({ code: 'load', message: src }); document.head.appendChild(e); });
+  const loadOnce = (src, ms = 20000) => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.async = true; const t = setTimeout(() => { e.remove(); rej({ code: 'load', message: 'เกิน 20 วินาที ' + src }); }, ms); e.onload = () => { clearTimeout(t); res(); }; e.onerror = () => { clearTimeout(t); e.remove(); rej({ code: 'load', message: src }); }; document.head.appendChild(e); });
+  const MIRROR = 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
+  async function loadJs(src) { // ลอง gstatic 2 ครั้ง แล้วสลับไป jsDelivr
+    const name = src.split('/').pop(); let last;
+    for (const u of [src, src + '?r=' + Date.now(), MIRROR + name]) { try { await loadOnce(u); return; } catch (e) { last = e; } }
+    throw last;
+  }
   const col = () => S.fs.collection('users').doc(S.user.uid).collection(COL);
   const pcol = () => S.fs.collection('users').doc(S.user.uid).collection(COL + 'Photos'); // รูปแยกคอลเลกชัน ไม่ให้ทุกครั้งที่เปิดแอปต้องโหลดรูปทั้งหมด
   S.pdirty = new Set(lsGet('s3p.pdirty', [])); S.pulling = new Set(); S.fdirty = new Set(lsGet('s3p.fdirty', []));
@@ -1307,7 +1321,9 @@ const Sync = (() => {
   async function init() {
     if (S.inited) return; S.inited = true;
     try {
-      if (!window.firebase) { await loadJs(FB + 'firebase-app-compat.js'); await loadJs(FB + 'firebase-auth-compat.js'); await loadJs(FB + 'firebase-firestore-compat.js'); }
+      if (!window.firebase || !firebase.initializeApp) await loadJs(FB + 'firebase-app-compat.js');
+      if (!firebase.auth) await loadJs(FB + 'firebase-auth-compat.js');
+      if (!firebase.firestore) await loadJs(FB + 'firebase-firestore-compat.js');
       if (!firebase.apps.length) firebase.initializeApp(cfg());
       S.auth = firebase.auth(); S.fs = firebase.firestore();
       S.auth.getRedirectResult().catch(fail);
@@ -1318,7 +1334,7 @@ const Sync = (() => {
         S.state = 'sending'; ui();
         S.unsub = col().onSnapshot(snap => { merge(snap.docs.map(x => x.data())); ok(); }, fail);
       });
-    } catch (e) { fail(e); }
+    } catch (e) { S.inited = false; fail(e); }
   }
   function merge(remote) {
     const seen = new Set(); let changed = false;
@@ -1380,9 +1396,9 @@ const Sync = (() => {
     try { await S.auth.signInWithPopup(p); }
     catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { try { await S.auth.signInWithRedirect(p); } catch (e2) { fail(e2); } } else if (e.code !== 'auth/popup-closed-by-user') fail(e); }
   }
-  async function retry() { if (!S.user) { await signIn(); return; } S.state = 'ok'; S.err = ''; ui(); const bad = await flush(); toast(bad.length ? 'ยังส่งไม่สำเร็จ ' + bad.length + ' รายการ' : 'ส่งขึ้น cloud ครบแล้ว'); }
-  window.addEventListener('online', () => { if (S.user && (S.dirty.size || S.pdirty.size)) retry(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && S.state === 'sick') retry(); });
+  async function retry() { if (!S.auth) { S.state = 'sending'; ui(); await init(); if (!S.auth) return; } if (!S.user) { await signIn(); return; } S.state = 'ok'; S.err = ''; ui(); const bad = await flush(); toast(bad.length ? 'ยังส่งไม่สำเร็จ ' + bad.length + ' รายการ' : 'ส่งขึ้น cloud ครบแล้ว'); }
+  window.addEventListener('online', () => { if (!S.auth || (S.user && (S.dirty.size || S.pdirty.size || S.fdirty.size))) retry(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.state === 'sick' && (S.user || !S.auth)) retry(); });
   async function pushAll() {
     S.dirty.add('rules');
     for (const s of Object.values(DB.staff)) if (!s.demo) S.dirty.add('s_' + s.id);
@@ -1455,7 +1471,7 @@ if (DB.rules.__mig) { delete DB.rules.__mig; if (MIG_PRE) { DB.rules.undo = { at
 migrateEqualOv();
 render(); Sync.ui(); Photo.load().then(() => { render(); Sync.syncPhotos(); Sync.syncFiles(); });
 if (location.protocol === 'https:' || location.hostname === 'localhost') Sync.init();
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}));
 async function checkUpdate() { // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม ถ้ามีขึ้นแถบให้แตะโหลด
   if (location.protocol === 'file:' || document.getElementById('updBan')) return;
