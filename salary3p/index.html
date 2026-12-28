@@ -43,7 +43,8 @@ nav button.on{color:var(--tint)}
 nav button.on svg{stroke-width:2.2}
 .card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 14px;box-shadow:var(--shadow)}
 .card h2{font-size:17px;font-weight:600;margin:0 0 8px}
-.card h3{font-size:13px;font-weight:500;margin:16px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.02em}
+.mv{font-size:26px;line-height:1;padding:2px 14px 6px;font-weight:400}
+.card h3,.staff h3{font-size:13px;font-weight:500;margin:16px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.02em}
 .sec{font-size:13px;color:var(--mut);margin:18px 16px 6px;text-transform:uppercase}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
@@ -415,7 +416,7 @@ const TITLES = { eval: ['ประเมินผลงาน', () => 'ประ
 function setTitle() { const t = TITLES[UI.tab]; $('ltT').textContent = t[0]; $('ltS').textContent = t[1](); $('cTitle').textContent = t[0]; }
 window.addEventListener('scroll', () => $('hdr').classList.toggle('scrolled', window.scrollY > 40), { passive: true });
 function render() { setCompany(); setTitle(); const v = $('view'); v.style.animation = 'none'; void v.offsetWidth; v.style.animation = ''; ({ eval: renderEval, staff: renderStaff, sum: renderSum, grade: renderGrade, test: renderTest, guide: renderGuide })[UI.tab](); }
-function monthPicker() { return `<div class="row"><button class="btn sm" data-mv="-1">◀</button><input type="month" id="mPick" value="${UI.month}" class="grow"><button class="btn sm" data-mv="1">▶</button></div>`; }
+function monthPicker() { return `<div class="row"><button class="btn sm mv" data-mv="-1" aria-label="เดือนก่อน">‹</button><input type="month" id="mPick" value="${UI.month}" class="grow"><button class="btn sm mv" data-mv="1" aria-label="เดือนถัดไป">›</button></div>`; }
 function bindMonth() {
   $('mPick').onchange = e => { if (e.target.value) { UI.month = e.target.value; lsSet('s3p.month', UI.month); render(); } };
   document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [y, m] = UI.month.split('-').map(Number); const d = new Date(y, m - 1 + (+b.dataset.mv), 1); UI.month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); lsSet('s3p.month', UI.month); render(); });
