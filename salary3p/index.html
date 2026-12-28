@@ -90,6 +90,12 @@ input[type=month],input[type=date]{text-align:center}
 .kpi .c{font-size:12.5px;color:var(--mut);margin:2px 0 7px}
 .seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;max-width:100%;overflow-x:auto}
 .seg button{border:0;background:transparent;padding:6px 10px;font-size:13px;font-weight:500;min-height:32px;min-width:44px;border-radius:7px;touch-action:manipulation;color:var(--ink);font-family:inherit;white-space:nowrap;transition:background .15s}
+.kpi .seg{display:flex;width:100%}
+.kpi .seg button{flex:1;min-width:0;padding:6px 2px;line-height:1.2}
+.seg button small{display:block;font-size:10.5px;font-weight:500;opacity:.85;white-space:nowrap}
+.lvt{font-size:12.5px;color:var(--mut);margin:3px 0 8px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.lvt b{font-weight:600;white-space:nowrap}
+.lvt .on{color:var(--ink)}
 .seg button.sel{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 @media (prefers-color-scheme:dark){.seg button.sel{background:#636366}}
 .seg button.on0{background:rgba(255,59,48,.16);color:var(--bad);font-weight:700}
@@ -188,17 +194,18 @@ const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + S
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const monthName = m => { const [y, mm] = m.split('-').map(Number); return TH_M[mm - 1] + ' ' + (y + 543); };
 const SCORE = [ { v: 0, t: 'ต่ำกว่าเกณฑ์' }, { v: 50, t: 'บางส่วน' }, { v: 100, t: 'ตามเป้า' }, { v: 120, t: 'เกินเป้า' } ];
+const payOf = v => { const P = (typeof DB !== 'undefined' && DB.rules && DB.rules.policy && DB.rules.policy.pay) || {}; const x = P[v]; return x == null ? (+v || 0) : +x; };
 const scoreName = v => (SCORE.find(x => x.v === v) || { t: '-' }).t;
 
 /* ================= โครงสร้างเริ่มต้น v2 =================
    - ทุกระดับขั้นมี: เงินเดือนฐาน, โบนัสเป้าหมาย, ขอบเขตงาน, หน้าที่หลัก, เกณฑ์เลื่อนขั้น
    - ทักษะ: ค่าตอบแทนต่างกันตามระดับ (amt[ระดับ]) 0 = ไม่จ่ายในระดับนั้น
      req = ระดับที่ "ต้องมี" ทักษะนี้ (ใช้ตรวจความพร้อมเลื่อนขั้น)
-   - KPI: น้ำหนัก % ต่อข้อ, โบนัสจริง = โบนัสเป้าหมายของระดับ × คะแนนถ่วงน้ำหนัก (สูงสุด 120%) */
+   - KPI: น้ำหนัก % ต่อข้อ, โบนัสจริง = โบนัสเป้าหมายของระดับ × คะแนนถ่วงน้ำหนัก */
 const DEFAULT_RULES = {
   id: 'rules', v: 2, updatedAt: 0, company: 'ระบบค่าตอบแทน 3P',
   // ค่าตั้งต้นที่ผู้ออกแบบเสนอ ไม่ได้มาจากผลสำรวจ แก้ได้ในแท็บ โครงสร้าง
-  policy: { raise: { over: 7, meet: 5, part: 2, fail: 0 }, cut: { over: 110, meet: 90, part: 60 }, promoteStep: 12, promoteYears: 2, pipBelow: 60, pipMonths: 2, pipDays: 90, minWage: 0 },
+  policy: { raise: { over: 7, meet: 5, part: 2, fail: 0 }, cut: { over: 110, meet: 90, part: 60 }, promoteStep: 12, promoteYears: 2, pipBelow: 60, pipMonths: 2, pipDays: 90, minWage: 0, pay: { 0: 0, 50: 50, 100: 100, 120: 120 } },
   roles: {
     engineer: {
       name: 'วิศวกร', short: 'E', pay: 'monthly', workDays: 26,
@@ -231,10 +238,10 @@ const DEFAULT_RULES = {
         { id: 'es8', name: 'บริหารทีมและสอนงานวิศวกรรุ่นน้อง', amt: { E1: 0, E2: 0, E3: 2000, E4: 3000 }, req: 'E4' }
       ],
       kpis: [
-        { id: 'ek1', name: 'ความก้าวหน้างานตามแผน', w: 35, crit: 'ตามเป้า = ได้ตามแผนรายเดือน · บางส่วน = ช้ากว่าแผนไม่เกิน 5% · เกินเป้า = เร็วกว่าแผนโดยไม่เสียคุณภาพ' },
-        { id: 'ek2', name: 'คุณภาพ: ผ่านตรวจรับครั้งแรก', w: 25, crit: 'ตามเป้า = ผ่านครั้งแรกอย่างน้อย 98% ของรายการ · บางส่วน = 90-97%' },
-        { id: 'ek3', name: 'ต้นทุน: ค่าใช้จ่ายไม่เกินงบ', w: 25, crit: 'ตามเป้า = ไม่เกินงบเดือน · เกินเป้า = ประหยัดได้จริงมีหลักฐาน · บางส่วน = เกินงบไม่เกิน 3% มีเหตุผล' },
-        { id: 'ek4', name: 'รายงานและความปลอดภัย', w: 15, crit: 'ตามเป้า = รายงานประจำวัน/สัปดาห์ครบตรงเวลา และไม่มีอุบัติเหตุถึงหยุดงาน' }
+        { id: 'ek1', name: 'ความก้าวหน้างานตามแผน', w: 35, lv: { 0: 'ช้ากว่าแผนเกิน 5%', 50: 'ช้ากว่าแผนไม่เกิน 5%', 100: 'ได้ตามแผนรายเดือน', 120: 'เร็วกว่าแผนโดยไม่เสียคุณภาพและไม่เพิ่มต้นทุน' } },
+        { id: 'ek2', name: 'คุณภาพ: ผ่านตรวจรับครั้งแรก', w: 25, lv: { 0: 'ผ่านตรวจรับครั้งแรกต่ำกว่า 90% ของรายการ', 50: 'ผ่านครั้งแรก 90-97%', 100: 'ผ่านครั้งแรกอย่างน้อย 98%', 120: 'ผ่านครั้งแรก 100% ไม่มีข้อสังเกตจาก Consultant' } },
+        { id: 'ek3', name: 'ต้นทุน: ค่าใช้จ่ายไม่เกินงบ', w: 25, lv: { 0: 'เกินงบมากกว่า 3% หรือไม่มีเหตุผล', 50: 'เกินงบไม่เกิน 3% มีเหตุผลรองรับ', 100: 'ไม่เกินงบประจำเดือน', 120: 'ประหยัดได้จริงต่ำกว่างบ มีหลักฐาน' } },
+        { id: 'ek4', name: 'รายงานและความปลอดภัย', w: 15, lv: { 0: 'ขาดรายงานเกิน 3 ครั้ง หรือมีอุบัติเหตุถึงหยุดงาน', 50: 'ขาดหรือส่งช้า 1-3 ครั้ง ไม่มีอุบัติเหตุถึงหยุดงาน', 100: 'รายงานครบตรงเวลา ไม่มีอุบัติเหตุถึงหยุดงาน', 120: 'ตามเป้า และเสนอปรับปรุงความปลอดภัยที่นำไปใช้จริง' } }
       ]
     },
     foreman: {
@@ -262,10 +269,10 @@ const DEFAULT_RULES = {
         { id: 'fs6', name: 'คุมงานได้หลายระบบ (โครงสร้าง สถาปัตย์ งานระบบ)', amt: { F1: 0, F2: 800, F3: 1200 }, req: 'F3' }
       ],
       kpis: [
-        { id: 'fk1', name: 'งานเสร็จตามแผนรายสัปดาห์', w: 35, crit: 'ตามเป้า = ได้ตามแผนทุกสัปดาห์ · บางส่วน = พลาด 1 สัปดาห์ในเดือน' },
-        { id: 'fk2', name: 'งานแก้ไข (rework) ไม่เกิน 2%', w: 25, crit: 'ตามเป้า = rework ไม่เกิน 2% · บางส่วน = 2-5%' },
-        { id: 'fk3', name: 'วัสดุสูญเสียไม่เกินที่กำหนด', w: 20, crit: 'ตามเป้า = ไม่เกินค่าเผื่อที่ตั้งไว้ในงบ' },
-        { id: 'fk4', name: 'ทีมไม่เกิดอุบัติเหตุ และสวม PPE ครบ', w: 20, crit: 'ตามเป้า = ไม่มีอุบัติเหตุ และผ่านเดินตรวจ PPE ทุกครั้ง' }
+        { id: 'fk1', name: 'งานเสร็จตามแผนรายสัปดาห์', w: 35, lv: { 0: 'พลาดแผน 2 สัปดาห์ขึ้นไปในเดือน', 50: 'พลาดแผน 1 สัปดาห์', 100: 'ได้ตามแผนทุกสัปดาห์', 120: 'ได้ตามแผนทุกสัปดาห์ และช่วยเร่งงานที่ล่าช้าได้' } },
+        { id: 'fk2', name: 'งานแก้ไข (rework) ไม่เกิน 2%', w: 25, lv: { 0: 'งานแก้เกิน 5%', 50: 'งานแก้ 2-5%', 100: 'งานแก้ไม่เกิน 2%', 120: 'ไม่มีงานแก้เลย' } },
+        { id: 'fk3', name: 'วัสดุสูญเสียไม่เกินที่กำหนด', w: 20, lv: { 0: 'วัสดุสูญเสียเกินค่าเผื่อมากกว่า 20%', 50: 'เกินค่าเผื่อไม่เกิน 20%', 100: 'ไม่เกินค่าเผื่อที่ตั้งไว้ในงบ', 120: 'ต่ำกว่าค่าเผื่อชัดเจน มีบันทึกการใช้วัสดุ' } },
+        { id: 'fk4', name: 'ทีมไม่เกิดอุบัติเหตุ และสวม PPE ครบ', w: 20, lv: { 0: 'มีอุบัติเหตุถึงหยุดงาน หรือถูกเตือน PPE ซ้ำ', 50: 'ไม่มีอุบัติเหตุ แต่ทีมถูกเตือน PPE 1-2 ครั้ง', 100: 'ไม่มีอุบัติเหตุ ผ่านเดินตรวจ PPE ทุกครั้ง', 120: 'ตามเป้า และจัด Toolbox Talk ครบทุกสัปดาห์' } }
       ]
     },
     worker: {
@@ -292,10 +299,10 @@ const DEFAULT_RULES = {
         { id: 'ws5', name: 'นำชุดช่างและสอนงาน', amt: { W1: 0, W2: 0, W3: 50 }, req: 'W3' }
       ],
       kpis: [
-        { id: 'wk1', name: 'มาทำงานครบ ไม่สายไม่ขาด', w: 30, crit: 'ตามเป้า = ไม่ขาด ไม่สาย · บางส่วน = สายหรือลาไม่แจ้งไม่เกิน 2 ครั้ง' },
-        { id: 'wk2', name: 'ผลงานได้ตามเป้าที่โฟร์แมนกำหนด', w: 30, crit: 'ตามเป้า = ทำได้ตามปริมาณงานต่อวันที่กำหนด' },
-        { id: 'wk3', name: 'ไม่มีงานต้องรื้อแก้', w: 25, crit: 'ตามเป้า = ไม่มีงานรื้อแก้จากฝีมือตัวเอง' },
-        { id: 'wk4', name: 'สวม PPE ครบ ไม่ผิดกฎความปลอดภัย', w: 15, crit: 'ตามเป้า = ไม่ถูกตักเตือนเรื่องความปลอดภัย' }
+        { id: 'wk1', name: 'มาทำงานครบ ไม่สายไม่ขาด', w: 30, lv: { 0: 'ขาดหรือสายเกิน 2 ครั้ง', 50: 'สายหรือลาไม่แจ้ง 1-2 ครั้ง', 100: 'ไม่ขาด ไม่สาย', 120: 'ไม่ขาด ไม่สาย และมาช่วยงานเร่งด่วนเมื่อขอ' } },
+        { id: 'wk2', name: 'ผลงานได้ตามเป้าที่โฟร์แมนกำหนด', w: 30, lv: { 0: 'ได้ต่ำกว่า 70% ของเป้ารายวัน', 50: 'ได้ 70-99% ของเป้า', 100: 'ได้ตามเป้ารายวันที่โฟร์แมนกำหนด', 120: 'เกินเป้า 10% ขึ้นไปโดยไม่เสียคุณภาพ' } },
+        { id: 'wk3', name: 'ไม่มีงานต้องรื้อแก้', w: 25, lv: { 0: 'มีงานรื้อแก้จากฝีมือตัวเอง 2 ครั้งขึ้นไป', 50: 'มีงานรื้อแก้ 1 ครั้ง', 100: 'ไม่มีงานรื้อแก้', 120: 'ไม่มีงานรื้อแก้ และช่วยตรวจงานเพื่อนในชุด' } },
+        { id: 'wk4', name: 'สวม PPE ครบ ไม่ผิดกฎความปลอดภัย', w: 15, lv: { 0: 'ถูกเตือนเรื่องความปลอดภัย 2 ครั้งขึ้นไป', 50: 'ถูกเตือน 1 ครั้ง', 100: 'ไม่ถูกเตือนเรื่องความปลอดภัย', 120: 'ไม่ถูกเตือน และแจ้งจุดเสี่ยงให้แก้ไขได้จริง' } }
       ]
     }
   }
@@ -307,7 +314,8 @@ const ROLE_CLASS = { engineer: 'e', foreman: 'f', worker: 'w' };
 function fillRules(r) { // เติมช่องใหม่ (เพดาน OT นโยบายขึ้นเงินเดือน) ให้เกณฑ์ที่บันทึกไว้ก่อนหน้า
   if (!r || !r.roles) return r;
   r.policy = Object.assign(clone(DEFAULT_RULES.policy), r.policy || {});
-  for (const k of ['raise', 'cut']) r.policy[k] = Object.assign(clone(DEFAULT_RULES.policy[k]), (r.policy || {})[k] || {});
+  for (const k of ['raise', 'cut', 'pay']) r.policy[k] = Object.assign(clone(DEFAULT_RULES.policy[k]), (r.policy || {})[k] || {});
+  for (const k of ROLE_KEYS) { const R = r.roles[k], D = DEFAULT_RULES.roles[k]; if (!R) continue; for (const kp of R.kpis || []) if (!kp.lv) { const dk = D.kpis.find(x => x.id === kp.id); kp.lv = dk ? clone(dk.lv) : { 0: '', 50: '', 100: kp.crit || '', 120: '' }; } }
   if (r.roles.worker) for (const sk of r.roles.worker.skills || []) if (sk.id === 'ws1' && sk.trades == null) sk.trades = true;
   for (const k of ROLE_KEYS) { const R = r.roles[k], D = DEFAULT_RULES.roles[k]; if (!R) continue;
     for (const g of R.grades) { const dg = D.grades.find(x => x.id === g.id);
@@ -409,7 +417,7 @@ function calc(st, ev) {
   const ratio = Math.min(days / wd, 1);
   const skillSum = r.skills.reduce((a, s) => a + (st.skills && st.skills[s.id] ? skillAmt(s, g.id) : 0), 0);
   const wSum = r.kpis.reduce((a, k) => a + (+k.w || 0), 0) || 1;
-  const kpiPct = r.kpis.reduce((a, k) => a + (+k.w || 0) * Math.min(120, Math.max(0, ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0)), 0) / wSum;
+  const kpiPct = r.kpis.reduce((a, k) => a + (+k.w || 0) * Math.max(0, payOf(ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0)), 0) / wSum;
   const bonus = +g.bonus || 0;
   const daily = r.pay === 'daily';
   const base = baseOf(st);
@@ -494,7 +502,7 @@ function staffBar(c) { const t = c.total || 1; return `<div class="bar"><i style
 function renderEval() {
   const list = activeStaff().filter(s => UI.roleFilter === 'all' || s.role === UI.roleFilter);
   let html = `<!--HERO--><div class="card">${monthPicker()}${roleSeg(UI.roleFilter, 'data-rf', true)}
-  <p class="mut" style="margin:8px 0 0">แตะชื่อเพื่อกรอกวันทำงานและผลงานแต่ละตัวชี้วัด โบนัสจริง = โบนัสเป้าหมายของระดับ × คะแนนถ่วงน้ำหนัก (สูงสุด 120%)</p></div>`;
+  <p class="mut" style="margin:8px 0 0">แตะชื่อเพื่อกรอกวันทำงานและผลงานแต่ละตัวชี้วัด ใต้ปุ่มแต่ละระดับบอก % และเงินบาทที่ได้ของข้อนั้น</p></div>`;
   if (!list.length) html += `<div class="empty">ยังไม่มีพนักงาน<br><button class="btn pri" onclick="document.querySelector('[data-t=staff]').click()">เพิ่มพนักงาน</button></div>`;
   let total = 0, done = 0;
   for (const st of list) {
@@ -516,13 +524,17 @@ function evalBody(st, ev, c) {
   const r = roleOf(st); const e = ev || { days: r.workDays, kpi: {}, gate: false };
   return `<div class="row"><label class="grow">วันทำงานจริง <span class="mut">(${c.daily ? 'จ่ายรายวัน' : 'เต็มเดือน ' + c.wd + ' วัน'})</span></label><input type="number" inputmode="numeric" min="0" max="31" style="width:90px" value="${e.days}" data-days="${st.id}"></div>
   <h3>ตัวชี้วัดผลงาน · โบนัสเป้าหมาย ${fmt(c.bonus)} ฿</h3>
-  ${r.kpis.map(k => { const v = e.kpi && e.kpi[k.id] != null ? +e.kpi[k.id] : null; return `<div class="kpi"><div class="row"><span class="k grow">${esc(k.name)}</span><span class="tag">${+k.w || 0}%</span></div>${k.crit ? `<div class="c">${esc(k.crit)}</div>` : ''}<div class="seg">${SCORE.map(x => `<button data-k="${st.id}|${k.id}|${x.v}" class="${v === x.v ? 'on' + x.v : ''}">${x.t}</button>`).join('')}</div></div>`; }).join('')}
-  <label class="row" style="margin-top:10px;font-size:14px"><input type="checkbox" data-gate="${st.id}" ${e.gate ? 'checked' : ''}> ⛔ เกิดอุบัติเหตุร้ายแรง หรือผิดกฎความปลอดภัยร้ายแรง (งดโบนัสผลงานทั้งเดือน)</label>
+  ${r.kpis.map(k => { const v = e.kpi && e.kpi[k.id] != null ? +e.kpi[k.id] : null; const share = c.bonus * (+k.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1) * c.ratio; return `<div class="kpi"><div class="row"><span class="k grow">${esc(k.name)}</span><span class="tag">${+k.w || 0}% · เต็ม ${fmt(share)} ฿</span></div>${lvTable(k, v)}<div class="seg">${SCORE.map(x => `<button data-k="${st.id}|${k.id}|${x.v}" class="${v === x.v ? 'on' + x.v : ''}">${x.t}<small>${payOf(x.v)}% · ${fmt(share * payOf(x.v) / 100)}฿</small></button>`).join('')}</div></div>`; }).join('')}
+  <label class="row" style="margin-top:10px;font-size:14px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-gate="${st.id}" ${e.gate ? 'checked' : ''}> ⛔ เกิดอุบัติเหตุร้ายแรง หรือผิดกฎความปลอดภัยร้ายแรง (งดโบนัสผลงานทั้งเดือน)</label>
   <input placeholder="หมายเหตุ / หลักฐาน เช่น เลขใบตรวจรับ" style="width:100%;margin-top:8px" value="${esc(e.note || '')}" data-note="${st.id}">
   ${otBlock(st, e, c)}
   <div class="sum"><div class="p1"><b>${fmt(c.p1)}</b><span>P1 ฐาน${c.daily ? ' (' + fmt(c.base) + '×' + c.days + ')' : ''}${c.pos ? ' + ค่าตำแหน่ง' : ''}</span></div><div class="p2"><b>${fmt(c.p2)}</b><span>P2 ทักษะ</span></div><div class="p3"><b>${fmt(c.p3)}</b><span>P3 ผลงาน ${Math.round(c.kpiPct)}%</span></div><div><b>${fmt(c.total)}</b><span>รวม${c.ot ? ' (OT ' + fmt(c.ot) + ')' : ''}</span></div></div>
   ${pipFlag(st, UI.month) ? `<p class="err">ผลงานต่ำกว่า ${DB.rules.policy.pipBelow}% ติดกัน ${DB.rules.policy.pipMonths} เดือน: ทำแผนพัฒนา (PIP) ${DB.rules.policy.pipDays} วัน มีเป้าเป็นลายลักษณ์อักษร และให้พนักงานเซ็นรับทราบ ไม่ใช่หนังสือเตือนทางวินัย</p>` : ''}
   <div class="row" style="margin-top:10px"><button class="btn sm" data-explain="${st.id}">วิธีคำนวณ</button><button class="btn sm" data-slip="${st.id}">ใบแจ้งค่าตอบแทน</button></div>`;
+}
+function lvTable(k, v) { // เกณฑ์ครบ 4 ระดับ
+  const lv = k.lv || {}; if (!SCORE.some(x => lv[x.v])) return k.crit ? `<div class="c">${esc(k.crit)}</div>` : '';
+  return `<div class="lvt">${SCORE.map(x => `<b class="${v === x.v ? 'on' : ''}">${x.t} ${payOf(x.v)}%</b><span class="${v === x.v ? 'on' : ''}">${esc(lv[x.v] || '-')}</span>`).join('')}</div>`;
 }
 function otBlock(st, e, c) {
   const g = gradeOf(st);
@@ -553,7 +565,7 @@ function explain(st) {
     ? `P1 = ค่าแรง ${g.id} ${fmt(g.base)} × ${c.days} วัน = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}/วัน × ${c.days} วัน = ${fmt(c.p2)}`
     : `P1 = ฐาน ${g.id} ${fmt(g.base)}${rt} = ${fmt(c.p1)}\nP2 = ค่าทักษะที่ระดับ ${g.id} ${fmt(c.skillSum)}${rt} = ${fmt(c.p2)}`;
   f += `\nP3 = ${c.gate ? '0 (งดโบนัสเพราะเหตุด้านความปลอดภัย)' : `โบนัสเป้าหมาย ${fmt(c.bonus)} × ผลงาน ${Math.round(c.kpiPct)}%` + (c.ratio < 1 ? ` × ${c.days}/${c.wd} วัน` : '') + ` = ${fmt(c.p3)}`}${c.pos ? '\nค่าตำแหน่ง/คุมไซต์ (แทน OT) = ' + fmt(c.pos) : ''}${c.ot ? '\nOT = ' + fmt(c.ot) + (c.otMode === 'fixed' ? ' (เหมาจ่าย)' : ' (ตามชั่วโมงจริง)') : ''}\nรวม = ${fmt(c.total)} บาท`;
-  const kp = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)} (${v}%)</td></tr>`; }).join('');
+  const kp = r.kpis.map(k => { const v = ev && ev.kpi && ev.kpi[k.id] != null ? +ev.kpi[k.id] : 0; return `<tr><td>${esc(k.name)}</td><td class="n">${+k.w || 0}%</td><td class="n">${scoreName(v)} (${payOf(v)}%)</td></tr>`; }).join('');
   const rd = readiness(st);
   openDlg('วิธีคำนวณ: ' + st.name, `<div class="formula">${esc(f)}</div>
   <h3>ทักษะที่ได้รับ (อัตราของระดับ ${esc(g.id)})</h3>${sk.length ? '<ul>' + sk.map(s => `<li>${esc(s.name)} +${fmt(skillAmt(s, g.id))}${c.daily ? '/วัน' : ''}</li>`).join('') + '</ul>' : '<p class="mut">ยังไม่มี</p>'}
@@ -712,8 +724,8 @@ function renderGrade() {
    ${r.skills.map(s => `<tr><td>${esc(s.name)}</td>${r.grades.map(g => { const a = skillAmt(s, g.id); const need = reqAt(r, s, g.id); return `<td class="c ${need ? 'req' : ''} ${a ? '' : 'na'}">${a ? fmt(a) : '–'}${need ? ' ★' : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>
    <p class="mut">ตัวเลข = ค่าทักษะ${daily ? 'ต่อวัน' : 'ต่อเดือน'} ณ ระดับนั้น · ★ = ทักษะที่ต้องมีเมื่ออยู่ในระดับนั้น (ใช้ตรวจความพร้อมเลื่อนขั้น) · – = ระดับนี้ยังไม่จ่าย</p></div>`;
   html += `<div class="card"><h2>หน้าที่ความรับผิดชอบและเกณฑ์เลื่อนขั้น</h2>${r.grades.map(g => `<div class="grade"><h4>${esc(g.id)} ${esc(g.name)} <span class="mut">${esc(g.yrs || '')}</span></h4><div class="mut">${esc(g.scope || '')}</div><ul>${(g.duties || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mut" style="margin:6px 0 0">⬆ เกณฑ์เลื่อนขั้น: ${esc(g.promote || '-')}</p></div>`).join('')}</div>`;
-  html += `<div class="card"><h2>ตัวชี้วัดผลงาน (P3)</h2><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th></tr>${r.kpis.map(x => `<tr><td><b>${esc(x.name)}</b><div class="mut">${esc(x.crit || '')}</div></td><td class="n">${+x.w || 0}%</td></tr>`).join('')}</table>
-   <p class="mut">ให้คะแนนแต่ละข้อ: ต่ำกว่าเกณฑ์ 0% · บางส่วน 50% · ตามเป้า 100% · เกินเป้า 120% แล้วถ่วงน้ำหนัก</p></div>` + policyCard();
+  html += `<div class="card"><h2>ตัวชี้วัดผลงาน (P3)</h2><table><tr><th>ตัวชี้วัด</th><th class="n">น้ำหนัก</th></tr>${r.kpis.map(x => `<tr><td><b>${esc(x.name)}</b>${lvTable(x, null)}</td><td class="n">${+x.w || 0}%<div class="mut">${fmt((+r.grades[0].bonus || 0) * (+x.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1))}-${fmt((+r.grades[r.grades.length - 1].bonus || 0) * (+x.w || 0) / (r.kpis.reduce((a, y) => a + (+y.w || 0), 0) || 1))} ฿</div></td></tr>`).join('')}</table>
+   <p class="mut">เงินต่อข้อเมื่อตามเป้า = โบนัสเป้าหมายของระดับ × น้ำหนัก แล้วคูณ % ของระดับคะแนน: ${SCORE.map(x => x.t + ' ' + payOf(x.v) + '%').join(' · ')}</p></div>` + policyCard();
   $('view').innerHTML = html;
   document.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { UI.gradeRole = b.dataset.gr; render(); });
   $('gEdit').onclick = () => { UI.editMode = true; RD = clone(DB.rules); render(); };
@@ -739,10 +751,10 @@ function renderGradeEdit() {
    ${r.skills.map((s, i) => `<tr><td style="min-width:180px"><input data-s="${i}|name" value="${esc(s.name)}"></td>${r.grades.map(g => `<td><input class="num" type="number" inputmode="numeric" data-sa="${i}|${esc(g.id)}" value="${skillAmt(s, g.id)}" style="width:76px"></td>`).join('')}<td><select data-s="${i}|req"><option value="">ไม่บังคับ</option>${r.grades.map(g => `<option ${s.req === g.id ? 'selected' : ''}>${esc(g.id)}</option>`).join('')}</select></td><td><button class="btn sm danger" data-srm="${i}">✕</button></td></tr>`).join('')}</table></div>
    <button class="btn sm" id="sAdd">+ เพิ่มทักษะ</button></div>
   <div class="card edit"><h2>ตัวชี้วัดผลงาน <span class="tag ${wSum === 100 ? 'okk' : 'req'}">น้ำหนักรวม ${wSum}%</span></h2><table><tr><th>ตัวชี้วัด / เกณฑ์วัด</th><th class="n">น้ำหนัก %</th><th></th></tr>
-   ${r.kpis.map((x, i) => `<tr><td><input data-kp="${i}|name" value="${esc(x.name)}"><input data-kp="${i}|crit" value="${esc(x.crit || '')}" placeholder="เกณฑ์วัด เช่น ตามเป้า = ..." style="margin-top:4px"></td><td class="n"><input class="num" type="number" inputmode="numeric" data-kp="${i}|w" value="${+x.w || 0}" style="width:70px"></td><td><button class="btn sm danger" data-krm="${i}">✕</button></td></tr>`).join('')}</table>
+   ${r.kpis.map((x, i) => `<tr><td><input data-kp="${i}|name" value="${esc(x.name)}">${SCORE.map(z => `<input data-kplv="${i}|${z.v}" value="${esc((x.lv || {})[z.v] || '')}" placeholder="${z.t} (${payOf(z.v)}%) = ..." style="margin-top:4px">`).join('')}</td><td class="n"><input class="num" type="number" inputmode="numeric" data-kp="${i}|w" value="${+x.w || 0}" style="width:70px"></td><td><button class="btn sm danger" data-krm="${i}">✕</button></td></tr>`).join('')}</table>
    <button class="btn sm" id="kAdd">+ เพิ่มตัวชี้วัด</button></div>
   <div class="card edit"><h2>นโยบายขึ้นเงินเดือนและผลงานต่ำ (ใช้ทุกสายงาน)</h2><table>
-   ${[['raise.over', 'ขึ้นฐาน เมื่อเกินเป้า (%)'], ['raise.meet', 'ขึ้นฐาน เมื่อตามเป้า (%)'], ['raise.part', 'ขึ้นฐาน เมื่อบางส่วน (%)'], ['raise.fail', 'ขึ้นฐาน เมื่อไม่ผ่าน (%)'], ['cut.over', 'เกณฑ์ เกินเป้า: ผลงานเฉลี่ยขั้นต่ำ (%)'], ['cut.meet', 'เกณฑ์ ตามเป้า (%)'], ['cut.part', 'เกณฑ์ บางส่วน (%)'], ['promoteStep', 'ขึ้นเมื่อเลื่อนขั้น (%)'], ['promoteYears', 'ผลงานตามเป้าติดกันก่อนเลื่อนขั้น (ปี)'], ['pipBelow', 'ผลงานต่ำกว่านี้ถือว่าต่ำ (%)'], ['pipMonths', 'ต่ำติดกันกี่เดือนจึงเข้า PIP'], ['pipDays', 'ระยะ PIP (วัน)'], ['minWage', 'ค่าแรงขั้นต่ำของจังหวัดไซต์ (บาท/วัน, 0 = ไม่ตั้ง)']].map(([k, n]) => { const [a, b] = k.split('.'); const v = b ? RD.policy[a][b] : RD.policy[a]; return `<tr><td>${n}</td><td class="n"><input class="num" type="number" inputmode="decimal" data-pol="${k}" value="${v}" style="width:80px"></td></tr>`; }).join('')}</table></div>
+   ${[['raise.over', 'ขึ้นฐาน เมื่อเกินเป้า (%)'], ['raise.meet', 'ขึ้นฐาน เมื่อตามเป้า (%)'], ['raise.part', 'ขึ้นฐาน เมื่อบางส่วน (%)'], ['raise.fail', 'ขึ้นฐาน เมื่อไม่ผ่าน (%)'], ['cut.over', 'เกณฑ์ เกินเป้า: ผลงานเฉลี่ยขั้นต่ำ (%)'], ['cut.meet', 'เกณฑ์ ตามเป้า (%)'], ['cut.part', 'เกณฑ์ บางส่วน (%)'], ['promoteStep', 'ขึ้นเมื่อเลื่อนขั้น (%)'], ['promoteYears', 'ผลงานตามเป้าติดกันก่อนเลื่อนขั้น (ปี)'], ['pipBelow', 'ผลงานต่ำกว่านี้ถือว่าต่ำ (%)'], ['pipMonths', 'ต่ำติดกันกี่เดือนจึงเข้า PIP'], ['pipDays', 'ระยะ PIP (วัน)'], ['minWage', 'ค่าแรงขั้นต่ำของจังหวัดไซต์ (บาท/วัน, 0 = ไม่ตั้ง)'], ['pay.0', 'คะแนน ต่ำกว่าเกณฑ์ ได้ (%)'], ['pay.50', 'คะแนน บางส่วน ได้ (%)'], ['pay.100', 'คะแนน ตามเป้า ได้ (%)'], ['pay.120', 'คะแนน เกินเป้า ได้ (%)']].map(([k, n]) => { const [a, b] = k.split('.'); const v = b ? RD.policy[a][b] : RD.policy[a]; return `<tr><td>${n}</td><td class="n"><input class="num" type="number" inputmode="decimal" data-pol="${k}" value="${v}" style="width:80px"></td></tr>`; }).join('')}</table></div>
   <div class="card"><div class="row"><button class="btn pri grow" id="rSave">บันทึกโครงสร้าง</button><button class="btn" id="rUndo">ยกเลิก</button><button class="btn" id="rReset">คืนค่าเริ่มต้น</button></div>
   <p class="mut">ค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำของจังหวัด ถ้าจะลดอัตราที่ใช้อยู่ ควรแจ้งพนักงานล่วงหน้า เปลี่ยนรหัสระดับแล้ว พนักงานในระดับนั้นต้องเลือกระดับใหม่</p></div>`;
   $('view').innerHTML = html;
@@ -754,6 +766,7 @@ function renderGradeEdit() {
   document.querySelectorAll('[data-g]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.g.split('|'); const g = r.grades[+i]; if (['base', 'bonus', 'minY', 'max', 'otFixed', 'allow'].includes(p)) g[p] = num(inp.value); else if (p === 'duties') g.duties = inp.value.split('\n').map(x => x.trim()).filter(Boolean); else if (p === 'id') { const old = g.id, nv = inp.value.trim() || old; g.id = nv; r.skills.forEach(s => { if (s.amt && typeof s.amt === 'object' && old in s.amt) { s.amt[nv] = s.amt[old]; if (nv !== old) delete s.amt[old]; } if (s.req === old) s.req = nv; }); } else g[p] = inp.value.trim(); });
   document.querySelectorAll('[data-s]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.s.split('|'); r.skills[+i][p] = inp.value.trim(); });
   document.querySelectorAll('[data-sa]').forEach(inp => inp.onchange = () => { const [i, gid] = inp.dataset.sa.split('|'); const s = r.skills[+i]; if (!s.amt || typeof s.amt !== 'object') s.amt = {}; s.amt[gid] = num(inp.value); });
+  document.querySelectorAll('[data-kplv]').forEach(inp => inp.onchange = () => { const [i, v] = inp.dataset.kplv.split('|'); const k = r.kpis[+i]; k.lv = k.lv || {}; k.lv[v] = inp.value.trim(); });
   document.querySelectorAll('[data-kp]').forEach(inp => inp.onchange = () => { const [i, p] = inp.dataset.kp.split('|'); r.kpis[+i][p] = p === 'w' ? num(inp.value) : inp.value.trim(); if (p === 'w') renderGradeEdit(); });
   const rm = (list, i) => { if (r[list].length < 2) { toast('ต้องมีอย่างน้อย 1 รายการ'); return; } r[list].splice(i, 1); renderGradeEdit(); };
   document.querySelectorAll('[data-grm]').forEach(b => b.onclick = () => rm('grades', +b.dataset.grm));
@@ -761,7 +774,7 @@ function renderGradeEdit() {
   document.querySelectorAll('[data-krm]').forEach(b => b.onclick = () => rm('kpis', +b.dataset.krm));
   $('gAdd').onclick = () => { const last = r.grades[r.grades.length - 1]; r.grades.push({ id: r.short + (r.grades.length + 1), minY: (+last.minY || 0) + 2, name: 'ระดับใหม่', yrs: '', base: last.base, bonus: last.bonus, max: last.max, ot: last.ot, otFixed: last.otFixed, allow: last.allow, scope: '', duties: [], promote: '' }); renderGradeEdit(); };
   $('sAdd').onclick = () => { r.skills.push({ id: 's' + uid(), name: 'ทักษะใหม่', amt: {}, req: '' }); renderGradeEdit(); };
-  $('kAdd').onclick = () => { r.kpis.push({ id: 'k' + uid(), name: 'ตัวชี้วัดใหม่', w: 0, crit: '' }); renderGradeEdit(); };
+  $('kAdd').onclick = () => { r.kpis.push({ id: 'k' + uid(), name: 'ตัวชี้วัดใหม่', w: 0, lv: { 0: '', 50: '', 100: '', 120: '' } }); renderGradeEdit(); };
   $('rSave').onclick = () => {
     const bad = ROLE_KEYS.filter(x => RD.roles[x].kpis.reduce((a, y) => a + (+y.w || 0), 0) !== 100);
     if (bad.length && !confirm('น้ำหนัก KPI ของ ' + bad.map(x => RD.roles[x].name).join(', ') + ' ไม่ครบ 100% ระบบจะเฉลี่ยให้อัตโนมัติ บันทึกต่อไหม?')) return;
@@ -875,7 +888,7 @@ function renderGuide() {
   <li><b style="color:var(--p3)">P3 Pay for Performance</b> โบนัสเป้าหมายของระดับ × คะแนนตัวชี้วัดถ่วงน้ำหนัก</li></ul>
   <div class="formula">รายเดือน = (ฐาน + ค่าทักษะของระดับ) × วันทำงาน/วันเต็ม + โบนัสเป้า × ผลงาน% × วันทำงาน/วันเต็ม
 รายวัน  = (ค่าแรง + ค่าทักษะ/วัน) × วันทำงาน + โบนัสเป้า × ผลงาน% × วันทำงาน/วันเต็ม
-คะแนน: ต่ำกว่าเกณฑ์ 0 · บางส่วน 50 · ตามเป้า 100 · เกินเป้า 120
+คะแนน (ค่าตั้งต้น แก้ได้): ต่ำกว่าเกณฑ์ 0% · บางส่วน 50% · ตามเป้า 100% · เกินเป้า 120%
 ผิดกฎความปลอดภัยร้ายแรง → งด P3</div></div>
   <div class="card"><h2>รอบการบริหาร</h2><ol><li><b>ต้นเดือน</b> แจ้งตัวชี้วัดและเป้าหมายให้ทีม</li><li><b>ระหว่างเดือน</b> เก็บหลักฐาน: แผนเทียบงานจริง ใบตรวจรับ รายงานประจำวัน</li><li><b>สิ้นเดือน</b> ประเมินในแท็บ ประเมิน แล้วส่งยอดจากแท็บ สรุป ให้บัญชี</li><li><b>ทุก 6 เดือน</b> ใช้แท็บ ทดสอบ ทบทวนระดับและทักษะ</li><li><b>ทุกปี</b> ทบทวนอัตราเทียบตลาดและผลประกอบการ</li></ol>
   <p class="mut">ฐานรวมค่าแรงรายวันต้องไม่ต่ำกว่าค่าแรงขั้นต่ำตามกฎหมาย ยอดในแอปเป็นรายได้ก่อนหักภาษี ประกันสังคม และไม่รวม OT</p></div>`;
