@@ -304,8 +304,40 @@ function drawPreview() {
   }
   $('pvInfo').textContent = t.digital ? `${t.digital}×${t.digital} พิกเซล` : `${t.w}×${t.h} ซม.` + (S.guides ? ' · เส้นประ: ปลายผม / คาง' : '');
   $('warnBody').classList.toggle('hidden', !(fr.cy + fr.ch / 2 > info.h + 4));
+  drawMini();
   scheduleSave();
 }
+
+// ---------- รูปตัวอย่างลอย (เห็นรูปตลอดตอนเลื่อนดูการตั้งค่า) ----------
+const MINI = { hidden: localStorage.getItem('jp.miniHidden') === '1', big: localStorage.getItem('jp.miniBig') === '1', mainVisible: true };
+function drawMini() {
+  const box = $('mini');
+  if (!info || !fg || box.classList.contains('hidden')) return;
+  const t = curType(), w = MINI.big ? 170 : 110, h = Math.round(w * t.h / t.w), dpr = window.devicePixelRatio || 1;
+  box.style.width = w + 'px'; box.style.height = h + 'px';
+  const c = $('minic'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  renderTo(c.getContext('2d'), c.width, c.height, t, { before: showBefore });
+}
+function updateMini() {
+  const hdr = document.querySelector('header');
+  if (hdr) document.documentElement.style.setProperty('--hdr', hdr.getBoundingClientRect().height + 'px');
+  const editing = !$('editor').classList.contains('hidden') && !!info;
+  let mainVisible = true;
+  if (editing) {
+    const r = $('pv').getBoundingClientRect(), top = hdr ? hdr.getBoundingClientRect().bottom : 0;
+    mainVisible = r.bottom > top + 40 && r.top < window.innerHeight - 40;
+  }
+  const wasHidden = $('mini').classList.contains('hidden');
+  $('mini').classList.toggle('hidden', !editing || mainVisible || MINI.hidden);
+  $('miniShow').classList.toggle('hidden', !editing || mainVisible || !MINI.hidden);
+  if (wasHidden && !$('mini').classList.contains('hidden')) drawMini();
+}
+window.addEventListener('scroll', updateMini, { passive: true });
+window.addEventListener('resize', updateMini);
+new MutationObserver(updateMini).observe($('editor'), { attributes: true, attributeFilter: ['class'] });
+$('miniHide').onclick = (e) => { e.stopPropagation(); MINI.hidden = true; localStorage.setItem('jp.miniHidden', '1'); updateMini(); };
+$('miniShow').onclick = () => { MINI.hidden = false; localStorage.setItem('jp.miniHidden', '0'); updateMini(); };
+$('minic').onclick = () => { MINI.big = !MINI.big; localStorage.setItem('jp.miniBig', MINI.big ? '1' : '0'); drawMini(); };
 
 // ---------- สร้างหน้าจอควบคุม ----------
 function buildUI() {
