@@ -130,7 +130,8 @@ async function nextRecordNo(): Promise<string> {
 
 export async function saveTask(task: Task): Promise<Task> {
   const before = await get<Task>('tasks', task.id);
-  if (before?.original.locked) {
+  // An empty original may still be filled in once (e.g. the LINE message arrives later); a recorded one never changes.
+  if (before?.original.locked && before.original.text.trim()) {
     const o = before.original;
     const n = task.original;
     if (o.text !== n.text || o.sourceType !== n.sourceType || o.isVerbal !== n.isVerbal || o.lang !== n.lang) {

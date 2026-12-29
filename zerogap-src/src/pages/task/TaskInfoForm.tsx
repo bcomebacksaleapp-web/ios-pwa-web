@@ -9,6 +9,8 @@ export function TaskInfoForm({ value, onChange, showOriginal = true }: { value: 
   const { t, L, data } = useApp();
   const set = <K extends keyof Task>(k: K, v: Task[K]) => onChange({ ...value, [k]: v });
   const o = value.original;
+  const stored = data.tasks.find((x) => x.id === value.id);
+  const locked = !!stored?.original.locked && !!stored.original.text.trim();
   const setO = <K extends keyof Task['original']>(k: K, v: Task['original'][K]) => onChange({ ...value, original: { ...o, [k]: v } });
   const people = data.stakeholders.filter((s) => s.projectId === value.projectId || !s.projectId);
   const tdiff = compareTranslation(o.text, o.translation);
@@ -75,23 +77,23 @@ export function TaskInfoForm({ value, onChange, showOriginal = true }: { value: 
       {showOriginal && (
         <div className="rounded-2xl border border-slate-200 dark:border-white/10 p-3 space-y-3">
           <h3 className="font-semibold text-[15px]">{t('ความต้องการต้นฉบับ (Original Requirement)', 'Original requirement')}</h3>
-          {o.locked ? (
+          {locked ? (
             <p className="text-[13px] text-amber-700 dark:text-amber-400">{t('ล็อกแล้วหลังทวนคำสั่งรอบแรก ถ้าคำสั่งเปลี่ยนให้สร้าง Requirement Version ใหม่', 'Locked after the first read-back. Record changes as a new requirement version.')}</p>
           ) : (
             <p className="text-[12px] text-slate-500">{t('คัดลอกข้อความจริงจาก LINE / Email / ที่ประชุม ห้ามแต่งขึ้นเอง ถ้าเป็นคำสั่งด้วยวาจาและไม่มีหลักฐาน ให้เปิด "คำสั่งด้วยวาจา"', 'Paste the real text from LINE / email / minutes; never write it yourself. For a verbal instruction with no record, switch on "Verbal".')}</p>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Field label={t('แหล่งที่มา', 'Source type')}>
-              <Select value={o.sourceType} disabled={o.locked} onChange={(v) => onChange({ ...value, original: { ...o, sourceType: v, isVerbal: v === 'verbal' || v === 'phone' ? o.isVerbal : false } })} options={CHANNEL_L} L={L} />
+              <Select value={o.sourceType} disabled={locked} onChange={(v) => onChange({ ...value, original: { ...o, sourceType: v, isVerbal: v === 'verbal' || v === 'phone' ? o.isVerbal : false } })} options={CHANNEL_L} L={L} />
             </Field>
             <Field label={t('ภาษาต้นฉบับ', 'Original language')}>
-              <Select value={o.lang} disabled={o.locked} onChange={(v) => setO('lang', v)} options={LANG_L} L={L} />
+              <Select value={o.lang} disabled={locked} onChange={(v) => setO('lang', v)} options={LANG_L} L={L} />
             </Field>
           </div>
-          {!o.locked && <Toggle checked={o.isVerbal} onChange={(v) => setO('isVerbal', v)} label={t('คำสั่งด้วยวาจา ไม่มีหลักฐานต้นฉบับ (Verbal Instruction)', 'Verbal instruction, no original evidence')} />}
-          {o.locked && o.isVerbal && <p className="text-[13px] font-medium">{t('คำสั่งด้วยวาจา (ไม่มีหลักฐานต้นฉบับ)', 'Verbal instruction (no original evidence)')}</p>}
+          {!locked && <Toggle checked={o.isVerbal} onChange={(v) => setO('isVerbal', v)} label={t('คำสั่งด้วยวาจา ไม่มีหลักฐานต้นฉบับ (Verbal Instruction)', 'Verbal instruction, no original evidence')} />}
+          {locked && o.isVerbal && <p className="text-[13px] font-medium">{t('คำสั่งด้วยวาจา (ไม่มีหลักฐานต้นฉบับ)', 'Verbal instruction (no original evidence)')}</p>}
           <Field label={o.isVerbal ? t('สิ่งที่ผู้สั่งพูด (ตามที่จดได้)', 'What the giver said (as noted)') : t('ข้อความต้นฉบับ', 'Original text')}>
-            <TextArea value={o.text} disabled={o.locked} onChange={(v) => setO('text', v)} mic={false} />
+            <TextArea value={o.text} disabled={locked} onChange={(v) => setO('text', v)} mic={false} />
           </Field>
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">

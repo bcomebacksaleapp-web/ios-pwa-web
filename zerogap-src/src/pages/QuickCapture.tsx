@@ -254,10 +254,10 @@ export default function QuickCapture() {
             <ArrowUpRight size={18} /> {t('เป็นบันทึกเต็ม', 'Professional')}
           </Btn>
           <Btn disabled={busy} onClick={() => onCopy('th')}>
-            <Copy size={18} /> {t('คัดลอกข้อความยืนยัน TH', 'Copy confirmation TH')}
+            <Copy size={18} /> {t('คัดลอกยืนยัน TH', 'Copy TH')}
           </Btn>
           <Btn disabled={busy} onClick={() => onCopy('en')}>
-            <Copy size={18} /> {t('คัดลอกข้อความยืนยัน EN', 'Copy confirmation EN')}
+            <Copy size={18} /> {t('คัดลอกยืนยัน EN', 'Copy EN')}
           </Btn>
         </div>
         <p className="text-[12px] text-slate-500">

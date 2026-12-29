@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AlertTriangle, ChevronLeft, ChevronRight, Info, Mic, MicOff, OctagonAlert, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Info, Mic, MicOff, OctagonAlert, X } from 'lucide-react';
 import { useApp } from '../app/ctx';
 import { statusTone, VSTATUS_L, type Pair } from '../labels';
 import type { Warning } from '../logic/rules';
@@ -195,14 +195,17 @@ export function TextArea({ value, onChange, rows = 3, mic = true, placeholder, d
 export function Select<K extends string>({ value, onChange, options, L, disabled, empty }: { value: K | ''; onChange: (v: K) => void; options: Record<K, Pair> | [K, string][]; L: (p: Pair) => string; disabled?: boolean; empty?: string }) {
   const entries: [string, string][] = Array.isArray(options) ? options : (Object.entries(options) as [string, Pair][]).map(([k, p]) => [k, L(p)]);
   return (
-    <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as K)} className={cx(inputCls, 'appearance-none bg-no-repeat pr-8')}>
-      {empty !== undefined && <option value="">{empty}</option>}
-      {entries.map(([k, label]) => (
-        <option key={k} value={k}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <div className="relative">
+      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as K)} className={cx(inputCls, 'appearance-none pr-9 truncate')}>
+        {empty !== undefined && <option value="">{empty}</option>}
+        {entries.map(([k, label]) => (
+          <option key={k} value={k}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+    </div>
   );
 }
 
@@ -327,7 +330,7 @@ export function Warnings({ items }: { items: Warning[] }) {
 
 export function Seg<K extends string>({ value, onChange, options }: { value: K; onChange: (v: K) => void; options: [K, string][] }) {
   return (
-    <div className="flex rounded-xl bg-slate-200/80 dark:bg-white/10 p-1 gap-1 overflow-x-auto">
+    <div className="flex rounded-xl bg-slate-200/80 dark:bg-white/10 p-1 gap-1 overflow-x-auto no-scrollbar">
       {options.map(([k, label]) => (
         <button
           key={k}

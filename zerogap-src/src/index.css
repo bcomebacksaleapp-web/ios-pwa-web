@@ -33,6 +33,8 @@ button, a, select, label {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
 }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 .nav-h { height: calc(58px + env(safe-area-inset-bottom)); }
 .fab-b { bottom: calc(72px + env(safe-area-inset-bottom)); }
 .scroll-pb { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

@@ -145,6 +145,21 @@ describe('TC5 three read-back rounds', () => {
   });
 });
 
+describe('original captured later', () => {
+  it('an empty original can be filled once after the first read-back, then it is locked', async () => {
+    const { t } = await setup();
+    await addRound(t.id, 'in', null, R('matched'));
+    let task = (await loadAll()).tasks[0];
+    expect(task.original.locked).toBe(true);
+    await saveTask({ ...task, original: { ...task.original, text: 'LINE: DB16 10 m x 50', isVerbal: false, sourceType: 'line' } });
+    task = (await loadAll()).tasks[0];
+    expect(task.original.text).toBe('LINE: DB16 10 m x 50');
+    await expect(saveTask({ ...task, original: { ...task.original, text: 'edited' } })).rejects.toBeInstanceOf(GuardError);
+    // The translation is not the original and stays editable.
+    await saveTask({ ...task, original: { ...task.original, translation: 'DB16 10 เมตร 50 เส้น' } });
+  });
+});
+
 describe('TC6 subcontractor executes wrong although instructed right', () => {
   it('shows communication passed and execution mismatch without a root cause', async () => {
     const { p, t } = await setup();

@@ -49,7 +49,7 @@ function VersionSheet({ task, current, onClose }: { task: Task; current: ReqVers
   const rounds = incomingRounds(data, task.id);
   const lastMatched = [...rounds].reverse().find((r) => r.status === 'matched' || r.status === 'partial');
   const [f, setF] = useState({
-    scope: current?.scope || task.received.understood || '', spec: current?.spec || '', quantity: current?.quantity || '',
+    scope: current?.scope || lastMatched?.said || task.received.understood || task.received.heard || '', spec: current?.spec || '', quantity: current?.quantity || '',
     location: current?.location || [task.building, task.floor, task.area, task.grid].filter(Boolean).join(' / '),
     schedule: current?.schedule || task.requiredDate || '', constraints: current?.constraints || '', confirmedBy: current?.confirmedBy || task.sourceName,
     evidence: '', changeNote: '', reason: (current ? 'client_change' : 'initial') as VersionReason,
@@ -106,12 +106,12 @@ export default function IncomingTab({ task }: { task: Task }) {
   const o = task.original;
   return (
     <>
-      <Card title={t('A. ความต้องการต้นฉบับ', 'A. Original requirement')} right={<button className="text-blue-600 text-[14px] h-9 px-2" onClick={() => setOrigEdit(task)}>{o.locked ? t('แก้คำแปล', 'Edit translation') : t('แก้ไข', 'Edit')}</button>}>
+      <Card title={t('A. ความต้องการต้นฉบับ', 'A. Original requirement')} right={<button className="text-blue-600 text-[14px] h-9 px-2" onClick={() => setOrigEdit(task)}>{o.locked && o.text.trim() ? t('แก้คำแปล', 'Edit translation') : t('แก้ไข', 'Edit')}</button>}>
         <div className="flex flex-wrap gap-2 items-center text-[13px]">
           <Chip tone="blue">{L(CHANNEL_L[o.sourceType])}</Chip>
           {o.isVerbal && <Chip tone="amber">Verbal Instruction</Chip>}
           <span className="text-slate-500">{L(LANG_L[o.lang])}</span>
-          {o.locked && <span className="inline-flex items-center gap-1 text-slate-500"><Lock size={14} />{t('ล็อกแล้ว', 'Locked')}</span>}
+          {o.locked && o.text.trim() && <span className="inline-flex items-center gap-1 text-slate-500"><Lock size={14} />{t('ล็อกแล้ว', 'Locked')}</span>}
         </div>
         {o.text ? <p className="whitespace-pre-wrap text-[15px] rounded-xl bg-slate-50 dark:bg-white/5 p-3">{o.text}</p> : <p className="text-[14px] text-slate-500">{t('ยังไม่มีข้อความต้นฉบับ', 'No original text recorded.')}</p>}
         {o.translation && (

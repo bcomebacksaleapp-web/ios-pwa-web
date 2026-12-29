@@ -120,11 +120,11 @@ export default function PointsTab({ task }: { task: Task }) {
       <Card title={t('Critical Points', 'Critical points')}>
         <p className="text-[12px] text-slate-500">{t('แยกคำสั่งเป็นค่าที่ตรวจได้ทีละรายการ เทียบ ต้นฉบับ → ยืนยัน → ส่งต่อ → ผลจริง ระบบไม่ให้ติ๊ก "ตรงกัน" ถ้าค่าไม่ตรงและยังไม่มี Disposition', 'Break the instruction into checkable values: original → confirmed → relayed → actual. Matched is refused while values differ without a disposition.')}</p>
         {pts.length ? (
-          <div className="-mx-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[13px]">
+          <div className="-mx-4">
+            <table className="w-full table-fixed text-[13px] break-words">
               <thead className="text-left text-slate-500">
                 <tr>
-                  <th className="px-4 py-1">Parameter</th><th className="py-1">{t('ยืนยัน', 'Confirmed')}</th><th className="py-1">{t('ส่งต่อ', 'Relayed')}</th><th className="py-1">{t('จริง', 'Actual')}</th><th className="py-1 pr-4">{t('สถานะ', 'Status')}</th>
+                  <th className="pl-4 pr-1 py-1 w-[28%]">Parameter</th><th className="py-1">{t('ยืนยัน', 'Confirmed')}</th><th className="py-1">{t('ส่งต่อ', 'Relayed')}</th><th className="py-1">{t('จริง', 'Actual')}</th><th className="py-1 pr-4 w-[24%]">{t('สถานะ', 'Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +132,7 @@ export default function PointsTab({ task }: { task: Task }) {
                   const iss = cpIssues(p, task).filter((i) => i !== 'conflict_original');
                   return (
                     <tr key={p.id} onClick={() => setOpen(p)} className="border-t border-black/5 dark:border-white/10 cursor-pointer active:bg-slate-100 dark:active:bg-white/5">
-                      <td className="px-4 py-2 font-medium">{p.name}{p.mandatory && <span className="text-red-600">*</span>}</td>
+                      <td className="pl-4 pr-1 py-2 font-medium">{p.name}{p.mandatory && <span className="text-red-600">*</span>}</td>
                       <td className="py-2">{p.confirmed || '—'}</td>
                       <td className={iss.includes('conflict_relayed') ? 'py-2 text-red-600 font-semibold' : 'py-2'}>{p.relayed || '—'}</td>
                       <td className={iss.includes('conflict_actual') ? 'py-2 text-red-600 font-semibold' : 'py-2'}>{p.actual || '—'}</td>

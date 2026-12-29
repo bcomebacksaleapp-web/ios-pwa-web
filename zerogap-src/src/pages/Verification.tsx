@@ -70,7 +70,7 @@ export default function Verification({ filter }: { filter: string }) {
         </Btn>
       }
     >
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 no-scrollbar">
         {[{ key: 'all' as BucketKey, label: ['ทั้งหมดที่เปิดอยู่', 'All open'] as [string, string] }, ...BUCKETS].map((b) => (
           <button
             key={b.key}

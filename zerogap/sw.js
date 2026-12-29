@@ -1,7 +1,7 @@
 // ZeroGap service worker (generated at build time from sw-template.js).
 // VERSION changes on every build, so installed copies pick up new files.
-const VERSION = 'zerogap-0.1.0-202612290818';
-const FILES = ["./","./apple-touch-icon.png","./assets/index-BqIANU1c.js","./assets/index-DSTgysJs.css","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
+const VERSION = 'zerogap-0.1.0-202612290821';
+const FILES = ["./","./apple-touch-icon.png","./assets/index-4cIfNXxV.css","./assets/index-Ds2BuR-Y.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
