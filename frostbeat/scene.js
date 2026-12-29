@@ -8,9 +8,9 @@ const PIECES = {
   t1: { p: [-0.18, 0.93, -0.74], r: 0.15, h: 0.18, tilt: 0.55, kind: 'drum' },
   t2: { p: [0.19, 0.93, -0.74], r: 0.16, h: 0.19, tilt: 0.55, kind: 'drum' },
   ft: { p: [0.5, 0.56, -0.4], r: 0.21, h: 0.4, tilt: 0.06, kind: 'drum' },
-  hh: { p: [-0.66, 0.88, -0.44], r: 0.18, tilt: 0.08, kind: 'cym' },
-  cr: { p: [-0.5, 1.28, -0.98], r: 0.27, tilt: 0.42, rz: 0.2, kind: 'cym' },
-  rd: { p: [0.64, 1.12, -0.88], r: 0.29, tilt: 0.38, rz: -0.25, kind: 'cym' },
+  hh: { p: [-0.6, 0.88, -0.48], r: 0.18, tilt: 0.08, kind: 'cym' },
+  cr: { p: [-0.44, 1.28, -1.0], r: 0.27, tilt: 0.42, rz: 0.2, kind: 'cym' },
+  rd: { p: [0.6, 1.12, -0.9], r: 0.29, tilt: 0.38, rz: -0.25, kind: 'cym' },
 };
 PIECES.oh = PIECES.hh;
 
@@ -56,8 +56,8 @@ export class Stage {
     s.background = new THREE.Color('#0a1030');
     s.fog = new THREE.Fog('#1a2552', 18, 75);
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
-    this.camBase = new THREE.Vector3(0, 1.95, 1.05);
-    this.camLook = new THREE.Vector3(0, 0.62, -0.6);
+    this.camBase = new THREE.Vector3(0, 1.62, 0.95);
+    this.camLook = new THREE.Vector3(0, 0.78, -0.75);
     this.shake = 0;
     this.glow = glowTex();
     this.star = starTex();
@@ -159,7 +159,7 @@ export class Stage {
     for (const [id, d] of Object.entries(PIECES)) {
       if (id === 'oh') continue;
       const g = new THREE.Group(); g.position.set(...d.p);
-      const headM = new THREE.MeshStandardMaterial({ color: d.kind === 'cym' ? '#cfe1ef' : '#eef2f6', metalness: d.kind === 'cym' ? 0.85 : 0.0, roughness: d.kind === 'cym' ? 0.25 : 0.55, emissive: '#000000', side: THREE.DoubleSide });
+      const headM = new THREE.MeshStandardMaterial({ color: d.kind === 'cym' ? '#e3c98f' : '#eef2f6', metalness: d.kind === 'cym' ? 0.45 : 0.0, roughness: d.kind === 'cym' ? 0.32 : 0.55, emissive: '#000000', side: THREE.DoubleSide });
       let hitObj, topY;
       if (d.kind === 'bass') {
         g.rotation.x = Math.PI / 2;
@@ -213,7 +213,7 @@ export class Stage {
     for (const [id, k] of Object.entries(this.kit)) { k.world.copy(k.hitLocal); k.g.localToWorld(k.world); k.halo.position.copy(k.world); }
     // throne in front of camera, mostly out of view
     const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24), new THREE.MeshStandardMaterial({ color: '#2a1e2f', roughness: 0.8 }));
-    seat.position.set(0, 0.55, 0.25); s.add(seat);
+    seat.position.set(0, 0.55, 0.45); seat.visible = false; s.add(seat);
   }
 
   buildHands() {
@@ -231,15 +231,16 @@ export class Stage {
       // white stripes on the mitten
       [-0.02, 0.025].forEach(z => { const b = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 6, 20), knit); b.position.z = z; b.scale.set(1, 0.8, 1); hand.add(b); });
       const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.06, 16), knit); cuff.rotation.x = Math.PI / 2; cuff.position.z = -0.09; hand.add(cuff);
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.6, 14), sleeveM); sleeve.rotation.x = Math.PI / 2; sleeve.position.z = -0.42; hand.add(sleeve);
+      // sleeve runs from the wrist back to a shoulder point below the camera (updated every frame)
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.05, 1, 14), sleeveM); s.add(sleeve);
       const st = new THREE.Group();
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.013, 0.44, 10), wood); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.2; st.add(shaft);
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), tipM); tip.position.z = 0.42; st.add(tip);
       st.position.z = -0.03; hand.add(st);
       s.add(hand);
-      const rest = new THREE.Vector3(side * 0.27, 1.05, 0.12);
+      const rest = new THREE.Vector3(side * 0.25, 1.06, 0.14);
       hand.position.copy(rest);
-      this.hands.push({ side, hand, rest, aim: new THREE.Vector3(side * 0.12, 0.7, -0.5), from: new THREE.Vector3(), target: null, t: 1, last: -1 });
+      this.hands.push({ side, hand, sleeve, rest, shoulder: new THREE.Vector3(side * 0.34, 0.75, 1.15), aim: new THREE.Vector3(side * 0.3, 0.98, -0.75), target: null, t: 1, last: -1 });
     });
   }
 
@@ -334,9 +335,9 @@ export class Stage {
       const k = this.kit[id];
       const pulse = k.target > 0 ? k.target * (0.65 + 0.35 * Math.sin(t * 9)) : 0;
       const f = k.flash;
-      k.mat.emissive.copy(tc).multiplyScalar(pulse * 0.55).lerp(k.flashColor, f * 0.9);
+      k.mat.emissive.copy(tc).multiplyScalar(pulse * 0.5).lerp(k.flashColor, f * 0.6);
       k.mat.emissiveIntensity = 1;
-      k.halo.material.opacity = Math.max(pulse * 0.55, f * 0.8);
+      k.halo.material.opacity = Math.max(pulse * 0.5, f * 0.55);
       k.halo.material.color.copy(f > 0.05 ? k.flashColor : tc);
       k.halo.scale.setScalar(k.d.r * (3 + f * 1.5));
       k.flash = Math.max(0, f - dt * 3.2);
@@ -358,6 +359,11 @@ export class Stage {
       }
       h.hand.position.copy(pos);
       h.hand.lookAt(look);
+      const wrist = new THREE.Vector3(0, 0, -0.1).applyQuaternion(h.hand.quaternion).add(pos);
+      const dir = new THREE.Vector3().subVectors(h.shoulder, wrist), len = dir.length();
+      h.sleeve.position.copy(wrist).addScaledVector(dir, 0.5);
+      h.sleeve.scale.set(1, len, 1);
+      h.sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     }
     // snow
     const p = this.snow.geometry.attributes.position.array;
