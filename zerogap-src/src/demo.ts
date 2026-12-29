@@ -143,8 +143,9 @@ async function loadDemoNow(): Promise<Record<string, string>> {
     building: 'B', floor: '1', area: 'Production', note: 'Demo data — not real records',
   });
   const orig = blankTask(p.id).original;
+  let n = 0;
   const base = (title: string, extra: Partial<ReturnType<typeof blankTask>> = {}) =>
-    saveTask({ ...blankTask(p.id, p), mode: 'pro', title, category: 'documentation', ...extra });
+    saveTask({ ...blankTask(p.id, p), recordNo: `DEMO-${String(++n).padStart(2, '0')}`, mode: 'pro', title, category: 'documentation', ...extra });
   const relay = async (taskId: string, name: string, role: string, upstreamId: string | null = null) => {
     const r = { ...blankRelay(taskId), name, role, upstreamId };
     await saveRelay(r);

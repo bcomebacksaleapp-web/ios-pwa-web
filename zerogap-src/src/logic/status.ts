@@ -16,6 +16,8 @@ export interface RoundSummary {
   /** What the record stands at: a later Pending round does not clear an earlier Mismatch or Partial. */
   effective: VStatus;
   latestRound: Round | null;
+  /** The round behind `effective`, used as evidence. */
+  effectiveRound: Round | null;
 }
 
 export function byNo(a: Round, b: Round) {
@@ -39,6 +41,7 @@ export function summarize(rounds: Round[]): RoundSummary {
           ? last.status
           : 'pending',
     latestRound: last,
+    effectiveRound: last && last.status === 'pending' && dec.length && dec[dec.length - 1].status !== 'matched' ? dec[dec.length - 1] : last,
   };
 }
 
@@ -136,7 +139,7 @@ export function chain(d: AllData, task: Task, engineerLabel = 'Engineer'): { lin
       from: task.sourceName || 'Client',
       to: engineerLabel,
       status: inc.effective,
-      evidence: inc.latestRound,
+      evidence: inc.effectiveRound,
       relayId: null,
     },
   ];
@@ -151,14 +154,14 @@ export function chain(d: AllData, task: Task, engineerLabel = 'Engineer'): { lin
       if (seen.has(r.id)) continue;
       seen.add(r.id);
       const st = relayState(d, r);
-      links.push({ from: name(up), to: r.name, status: st.status, evidence: st.summary.latestRound, relayId: r.id });
+      links.push({ from: name(up), to: r.name, status: st.status, evidence: st.summary.effectiveRound, relayId: r.id });
       queue.push(r.id);
     }
   }
   // Recipients whose upstream was removed still show, hanging off the engineer.
   for (const r of relays.filter((x) => !seen.has(x.id))) {
     const st = relayState(d, r);
-    links.push({ from: engineerLabel, to: r.name, status: st.status, evidence: st.summary.latestRound, relayId: r.id });
+    links.push({ from: engineerLabel, to: r.name, status: st.status, evidence: st.summary.effectiveRound, relayId: r.id });
   }
   const firstBreak = links.find((l) => l.status === 'mismatch' || l.status === 'partial' || l.status === 'stale') ?? null;
   return { links, firstBreak };

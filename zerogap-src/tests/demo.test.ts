@@ -39,6 +39,8 @@ describe('demo scenarios', () => {
     expect(ch.links[0].status).toBe('matched');
     expect(ch.firstBreak?.to).toBe('โรงงานเหล็กตัวอย่าง');
     expect(ch.firstBreak?.status).toBe('mismatch');
+    expect(ch.firstBreak?.evidence?.no).toBe(1);
+    expect(task('fabricator').recordNo).toMatch(/^DEMO-/);
   });
   it('superseded: revision point cannot be set to matched, execution mismatch, no root cause', async () => {
     const t = task('superseded');
