@@ -33,12 +33,12 @@ export default function Demo() {
   };
 
   return (
-    <Page title={t('ตัวอย่าง: เคลียร์แบบ Shop Drawing', 'Demo: clearing shop drawings')} back="/">
+    <Page title={t('ตัวอย่าง: การเคลียร์แบบ', 'Demo: clearing drawings')} back="/">
       <Card>
         <p className="text-[14px]">
           {t(
-            'ตัวอย่าง 9 สถานการณ์ของการรับ Comment แบบ ทวนกลับ ยืนยัน และส่งต่อให้โรงงานผลิตหรือผู้รับเหมา ข้อมูลอยู่ในโครงการ DEMO แยกจากงานจริง ไม่ถูกนับใน Dashboard และลบออกได้ในแตะเดียว',
-            'Nine sample situations of taking shop-drawing comments, reading back, confirming and relaying to fabricators or subcontractors. They live in a separate DEMO project, stay out of dashboards and can be removed in one tap.',
+            `ตัวอย่าง ${DEMO_SCENARIOS.length} สถานการณ์ของการรับ Comment แบบ ทวนกลับ ยืนยัน และส่งต่อให้โรงงานผลิตหรือผู้รับเหมา ข้อมูลอยู่ในโครงการ DEMO แยกจากงานจริง ไม่ถูกนับใน Dashboard และลบออกได้ในแตะเดียว`,
+            `${DEMO_SCENARIOS.length} sample situations of taking shop-drawing comments, reading back, confirming and relaying to fabricators or subcontractors. They live in a separate DEMO project, stay out of dashboards and can be removed in one tap.`,
           )}
         </p>
         <div className="grid grid-cols-2 gap-2">

@@ -91,7 +91,7 @@ describe('UI flow', () => {
     // Demo page: load, open a scenario, then remove
     await nav('/demo');
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: /โหลดตัวอย่าง/ })));
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /เปิดดูสถานการณ์นี้/ })).toHaveLength(9), { timeout: 5000 });
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /เปิดดูสถานการณ์นี้/ })).toHaveLength(16), { timeout: 5000 });
     const open = screen.getAllByRole('button', { name: /เปิดดูสถานการณ์นี้/ });
     await act(async () => fireEvent.click(open[2]));
     await screen.findByText(/ข้อมูลตัวอย่าง \(DEMO\)/);

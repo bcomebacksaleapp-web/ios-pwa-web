@@ -72,6 +72,48 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     situation: ['ผู้จัดการญี่ปุ่นคอมเมนต์ Shop Drawing เป็นภาษาอังกฤษให้เจาะรูร้อยสาย Ø25 mm แต่ข้อความแปลไทยเขียน 25 ซม.', 'The Japanese manager comments "Ø25 mm cable hole"; the Thai translation says 25 cm.'],
     look: ['ต้นฉบับกับคำแปลเก็บแยกกัน และมีแถบแดงแจ้งว่าตัวเลข/หน่วยไม่ตรงกัน', 'Original and translation kept apart; a red warning shows the unit difference.'],
   },
+  {
+    key: 'conflict', tc: 'DWG', tab: 'incoming',
+    title: ['แบบสถาปัตย์กับแบบโครงสร้างขัดกัน', 'Architectural vs structural drawing conflict'],
+    situation: ['แบบสถาปัตย์ A-105 ให้ประตูสูง 2.40 ม. ที่ Grid E/5 แต่แบบโครงสร้าง S-210 มีคานท้องต่ำ +2.20 ม. ตรงนั้น วิศวกรทวนกับ Consultant ได้คำตอบบางส่วน ต้องรอผู้ออกแบบตัดสิน', 'Architectural A-105 shows a 2.40 m door at E/5, structural S-210 has a beam soffit at +2.20 m there; the consultant can only partly answer.'],
+    look: ['ช่อง "สิ่งที่ยังไม่แน่ใจ" กับ "ต้องสอบถามเพิ่มเติม" แยกกัน รอบทวนเป็น "ยืนยันบางส่วน" และยังไม่มี Confirmed Requirement จึงยังไม่ผ่าน', 'Unclear and clarification kept apart; the round is Partially Confirmed and there is no confirmed requirement yet.'],
+  },
+  {
+    key: 'mepclash', tc: 'DWG', tab: 'outgoing',
+    title: ['แบบ MEP Coordination: รางไฟชนท่อสปริงเกอร์', 'MEP coordination: cable tray vs sprinkler pipe'],
+    situation: ['ประชุม Coordination ตกลงให้รางไฟฟ้าลดระดับเป็น +3.60 ม. แจ้งผู้รับเหมาไฟฟ้าและผู้รับเหมาระบบดับเพลิง ฝั่งดับเพลิงทวนกลับผิดว่าต้องยกท่อขึ้นเอง', 'Coordination agrees to drop the cable tray to +3.60 m; electrical and fire subcontractors are told; the fire sub reads back that they must raise their pipe.'],
+    look: ['ผู้รับคำสั่ง 2 รายมี Timeline ของตัวเอง ไฟฟ้า "ตรงกัน" ดับเพลิง "คลาดเคลื่อน" ห่วงโซ่ชี้จุดขาดที่ผู้รับเหมาดับเพลิง', 'Two recipients, each with its own timeline: electrical matched, fire mismatched; the chain points at the fire sub.'],
+  },
+  {
+    key: 'distribution', tc: 'DWG', tab: 'outgoing',
+    title: ['ออกแบบ Rev.04 แจก 3 ราย แต่ยังทวนกลับไม่ครบ', 'Rev.04 issued to 3 parties, not all acknowledged'],
+    situation: ['ออก S-301 Rev.04 ให้โฟร์แมน ผู้รับเหมาเหล็ก และผู้รับเหมาคอนกรีต สองรายทวนกลับแล้ว ผู้รับเหมาคอนกรีตยังไม่ตอบ', 'S-301 Rev.04 goes to the foreman, steel and concrete subcontractors; two read back, the concrete sub has not.'],
+    look: ['ผู้รับเหมาคอนกรีตยังไม่มีรอบทวน ระบบเตือน "ผู้รับคำสั่งยังไม่ได้ทวนกลับ" และนับเป็นรอยืนยัน ไม่ใช่ผ่าน', 'The concrete sub has no round; the app warns "recipient has not read back" and counts it as pending, not passed.'],
+  },
+  {
+    key: 'submittal', tc: 'DWG', tab: 'incoming',
+    title: ['Shop Drawing ถูก Reject แล้วส่งใหม่ได้ Approved as noted', 'Shop drawing rejected, resubmitted, approved as noted'],
+    situation: ['ส่ง SD-ST-201 Rev.00 Consultant Reject ให้แก้รอยเชื่อม แก้ส่ง Rev.01 ได้ Approved as noted พร้อม Comment เพิ่ม 1 ข้อ', 'SD-ST-201 Rev.00 is rejected for weld details; Rev.01 comes back approved as noted with one more comment.'],
+    look: ['Requirement v1 (Rev.00 Reject) ถูก Superseded โดย v2 (Rev.01 Approved as noted) ประวัติทั้งสองฉบับยังอยู่ครบ', 'v1 (Rev.00 rejected) superseded by v2 (Rev.01 approved as noted); both stay in history.'],
+  },
+  {
+    key: 'sitedim', tc: 'DWG', tab: 'points',
+    title: ['ระยะในแบบ 3,500 มม. แต่วัดหน้างานได้ 3,460 มม.', 'Drawing 3,500 mm, site measures 3,460 mm'],
+    situation: ['แบบผนังสำเร็จรูประบุช่องว่าง 3,500 มม. วัดหน้างานจริงได้ 3,460 มม. Consultant ยอมรับโดยให้ตัดแผ่นสุดท้ายหน้างาน', 'A panel wall drawing shows a 3,500 mm gap, the site measures 3,460 mm; the consultant accepts by trimming the last panel on site.'],
+    look: ['ค่าจริงไม่ตรงค่าที่ยืนยัน แต่มี Disposition ที่ได้รับอนุมัติ จึงตั้ง "ตรงกัน" ได้ และงานจริงผ่าน นี่คือทางที่ถูกต้องเมื่อยอมรับค่าที่ต่าง', 'Actual differs, but an approved disposition lets it pass and the execution passes. This is the right path for an accepted difference.'],
+  },
+  {
+    key: 'japanese', tc: 'DWG', tab: 'incoming',
+    title: ['Comment ภาษาญี่ปุ่น 600mm แต่คำแปลเป็น 800 มม.', 'Japanese comment 600 mm, translation 800 mm'],
+    situation: ['ผู้จัดการญี่ปุ่นเขียน Comment บนแบบเป็นภาษาญี่ปุ่นให้เปลี่ยนช่องเปิดเป็น 600mm แต่คนแปลพิมพ์ไทยเป็น 800 มม.', 'The Japanese manager writes in Japanese to change the opening to 600 mm; the Thai translation says 800 mm.'],
+    look: ['เก็บข้อความญี่ปุ่นต้นฉบับไว้ตามเดิม คำแปลแยกช่อง และมีแถบแดงแจ้งว่าตัวเลขไม่ตรงกัน', 'The Japanese original is kept as is, the translation apart, and a red warning shows the numbers differ.'],
+  },
+  {
+    key: 'asbuilt', tc: 'DWG', tab: 'execution',
+    title: ['ตรวจ As-built Drawing ก่อนส่งมอบ (ผ่านครบ)', 'As-built drawing check before handover (all passed)'],
+    situation: ['ก่อนส่งมอบ ตรวจ As-built ท่อน้ำดีเทียบกับงานจริงทีละรายการ ทุกค่าตรง มีรูปและผลวัดเป็นหลักฐาน', 'Before handover the as-built water pipe drawing is checked against the work item by item; all values match with photos and measurements.'],
+    look: ['ตัวอย่างงานที่ผ่านครบ: รับ ส่งต่อ Critical Points และงานจริงเป็นสีเขียวทั้งหมด ใช้เทียบกับสถานการณ์อื่น', 'A fully green example: incoming, outgoing, critical points and execution all matched.'],
+  },
 ];
 
 
@@ -130,7 +172,7 @@ const V = (scope: string, extra: Partial<Parameters<typeof addVersion>[1]> = {})
   scope, spec: '', quantity: '', location: '', schedule: '', constraints: '', confirmedBy: '', evidence: '', changeNote: '', ...extra,
 });
 
-/** Builds every shop-drawing demo scenario. Returns scenario key → task id. Removes an older demo first. */
+/** Builds every drawing demo scenario. Returns scenario key → task id. Removes an older demo first. */
 export function loadDemo(): Promise<Record<string, string>> {
   return quietly(loadDemoNow);
 }
@@ -139,7 +181,7 @@ async function loadDemoNow(): Promise<Record<string, string>> {
   await removeDemoNow();
   const now = Date.now();
   const p = await saveProject({
-    ...blankProject(), demo: true, code: 'DEMO', name: 'ตัวอย่าง: เคลียร์แบบ Shop Drawing', client: 'โรงงานตัวอย่าง (สมมติ)',
+    ...blankProject(), demo: true, code: 'DEMO', name: 'ตัวอย่าง: การเคลียร์แบบ', client: 'โรงงานตัวอย่าง (สมมติ)',
     building: 'B', floor: '1', area: 'Production', note: 'Demo data — not real records',
   });
   const orig = blankTask(p.id).original;
@@ -301,6 +343,123 @@ async function loadDemoNow(): Promise<Record<string, string>> {
     });
     ids.translation = t.id;
   }
+
+  // 10. Architectural vs structural conflict
+  {
+    const t = await base('A-105/S-210 แบบสถาปัตย์กับโครงสร้างขัดกันที่ Grid E/5', {
+      category: 'architectural', sourceName: 'คุณอนันต์ (Consultant)', sourceRole: 'inspector', channel: 'meeting', risk: 'high',
+      drawingNo: 'A-105', drawingRev: 'Rev.02', grid: 'E/5',
+      received: {
+        heard: 'ประตู D-12 สูง 2.40 ม. ตามแบบสถาปัตย์', understood: 'ประตู D-12 ต้องสูง 2.40 ม. แต่คาน B-14 ท้องอยู่ +2.20 ม.',
+        interpretation: 'อาจต้องลดความสูงประตู หรือยกคาน', unclear: 'ใช้แบบไหนเป็นหลัก ระหว่าง A-105 Rev.02 กับ S-210 Rev.01',
+        clarification: 'ขอให้ผู้ออกแบบยืนยัน: ลดประตูเป็น 2.10 ม. หรือย้ายคาน B-14',
+      },
+    });
+    await addRound(t.id, 'in', null, R('partial', 'คุณอนันต์', 'ประตู D-12 สูง 2.40 ม. ชนคาน B-14 ท้อง +2.20 ม. จะใช้แบบไหนเป็นหลัก', 'ห้ามย้ายคาน ส่วนความสูงประตูรอผู้ออกแบบสถาปัตย์ตอบ', now - 20 * H, { corrections: 'คาน B-14 คงตำแหน่งเดิม' }));
+    await addRound(t.id, 'in', null, R('pending', 'คุณอนันต์', 'ส่งคำถามความสูงประตูให้ผู้ออกแบบแล้ว', '', now - 19 * H));
+    await addPoints([
+      { ...blankPoint(t.id, 'ความสูงช่องประตู', 0), original: '2.40 ม. (A-105)', remark: 'ขัดกับคานท้อง +2.20 ม. (S-210)' },
+      { ...blankPoint(t.id, 'ตำแหน่งคาน B-14', 1), original: 'ท้องคาน +2.20 ม.', confirmed: 'คงเดิม +2.20 ม.', status: 'matched', evidence: 'บันทึกประชุม' },
+    ]);
+    ids.conflict = t.id;
+  }
+
+  // 11. MEP coordination clash, two recipients
+  {
+    const t = await base('MEP-CO-12 Coordination รางไฟชนท่อสปริงเกอร์ Line 4', {
+      category: 'electrical', sourceName: 'ที่ประชุม MEP Coordination', sourceRole: 'pm', channel: 'meeting', risk: 'medium',
+      drawingNo: 'MEP-CO-12', drawingRev: 'Rev.02', grid: 'Line 4 / B–F',
+      original: { ...orig, text: 'มติประชุม: รางไฟฟ้า (CT-300) ลดระดับเป็น +3.60 ม. ท่อสปริงเกอร์คงระดับเดิม +3.95 ม.', isVerbal: false, sourceType: 'meeting' },
+    });
+    await addRound(t.id, 'in', null, R('matched', 'ที่ประชุม', 'รางไฟลดเป็น +3.60 ม. ท่อสปริงเกอร์คงเดิม +3.95 ม.', 'ถูกต้องตามมติ', now - 10 * H));
+    await addVersion(t.id, V('ลดระดับรางไฟ CT-300 เป็น +3.60 ม. ท่อสปริงเกอร์คงเดิม', { location: 'Line 4 / B–F', spec: 'MEP-CO-12 Rev.02', confirmedBy: 'ที่ประชุม MEP Coordination', evidence: 'รายงานการประชุม' }));
+    const el = await relay(t.id, 'ผู้รับเหมาไฟฟ้าตัวอย่าง', 'subcontractor');
+    await addRound(t.id, 'out', el.id, R('matched', 'ผู้รับเหมาไฟฟ้าตัวอย่าง', 'ลดรางไฟ CT-300 เป็น +3.60 ม. Line 4', 'รับทราบ ลดเป็น +3.60 ม.', now - 9 * H));
+    const fire = await relay(t.id, 'ผู้รับเหมาดับเพลิงตัวอย่าง', 'subcontractor');
+    await addRound(t.id, 'out', fire.id, R('mismatch', 'ผู้รับเหมาดับเพลิงตัวอย่าง', 'ท่อสปริงเกอร์คงระดับเดิม +3.95 ม. ไม่ต้องย้าย', 'เข้าใจว่าต้องยกท่อขึ้นเป็น +4.10 ม.', now - 9 * H + 600000, {
+      mismatch: { misunderstood: 'ใครต้องย้าย', missing: '', deviated: 'ยกท่อขึ้น แทน คงเดิม', corrected: 'ท่อสปริงเกอร์คงเดิม ฝั่งไฟฟ้าเป็นผู้ลดระดับ', reReadBack: 'ระดับท่อสปริงเกอร์' },
+    }));
+    ids.mepclash = t.id;
+  }
+
+  // 12. Drawing distribution not fully acknowledged
+  {
+    const t = await base('S-301 แจกแบบ Rev.04 ฐานรากเครื่องจักร', {
+      category: 'documentation', sourceName: 'คุณอนันต์ (Consultant)', sourceRole: 'inspector', channel: 'email', risk: 'high',
+      drawingNo: 'S-301', drawingRev: 'Rev.04',
+      original: { ...orig, text: 'ออก S-301 Rev.04 แทน Rev.03 แก้เหล็กเสริมฐานรากเครื่องจักร M-5', isVerbal: false, sourceType: 'email' },
+    });
+    await addRound(t.id, 'in', null, R('matched', 'คุณอนันต์', 'S-301 Rev.04 แทน Rev.03 แก้เหล็กฐานราก M-5', 'ถูกต้อง', now - 12 * H));
+    await addVersion(t.id, V('ใช้ S-301 Rev.04 แทน Rev.03 (ยกเลิก Rev.03)', { spec: 'เหล็กเสริมฐานราก M-5 ตาม Rev.04', confirmedBy: 'คุณอนันต์ (Consultant)', evidence: 'Email ออกแบบ' }));
+    const fm = await relay(t.id, 'โฟร์แมนตัวอย่าง', 'foreman');
+    await addRound(t.id, 'out', fm.id, R('matched', 'โฟร์แมนตัวอย่าง', 'S-301 Rev.04 เก็บ Rev.03 ออกจากตู้แบบ', 'รับทราบ เก็บ Rev.03 แล้ว', now - 11 * H));
+    const st = await relay(t.id, 'ผู้รับเหมาเหล็กตัวอย่าง', 'subcontractor');
+    await addRound(t.id, 'out', st.id, R('matched', 'ผู้รับเหมาเหล็กตัวอย่าง', 'ผูกเหล็กฐานราก M-5 ตาม S-301 Rev.04', 'รับทราบ Rev.04', now - 11 * H + 600000));
+    await relay(t.id, 'ผู้รับเหมาคอนกรีตตัวอย่าง', 'subcontractor');
+    ids.distribution = t.id;
+  }
+
+  // 13. Submittal: rejected, resubmitted, approved as noted
+  {
+    const t = await base('SD-ST-201 Submittal รอยเชื่อมโครงหลังคา', {
+      category: 'structural', sourceName: 'คุณอนันต์ (Consultant)', sourceRole: 'inspector', channel: 'email', risk: 'high',
+      drawingNo: 'SD-ST-201', drawingRev: 'Rev.01',
+      original: { ...orig, text: 'SD-ST-201 Rev.00: Rejected — รอยเชื่อม Fillet 6 มม. ไม่พอ ให้ใช้ 8 มม. และส่งใหม่', isVerbal: false, sourceType: 'email' },
+    });
+    await addRound(t.id, 'in', null, R('matched', 'คุณอนันต์', 'Rev.00 Reject ให้แก้ Fillet Weld เป็น 8 มม. แล้วส่งใหม่', 'ถูกต้อง', now - 96 * H));
+    await addVersion(t.id, V('SD-ST-201 Rev.00 Rejected: แก้ Fillet Weld เป็น 8 มม. แล้วส่งใหม่', { spec: 'Fillet Weld 8 มม.', confirmedBy: 'คุณอนันต์ (Consultant)', evidence: 'Email Rejected' }));
+    await addRound(t.id, 'in', null, R('matched', 'คุณอนันต์', 'Rev.01 Approved as noted: Weld 8 มม. และเพิ่มรูระบายน้ำ Ø20 มม. ที่ Base Plate', 'ถูกต้อง', now - 30 * H));
+    await addVersion(t.id, V('SD-ST-201 Rev.01 Approved as noted: ผลิตได้ พร้อมแก้ตาม Comment', { spec: 'Fillet Weld 8 มม. + รูระบายน้ำ Ø20 มม. ที่ Base Plate', confirmedBy: 'คุณอนันต์ (Consultant)', evidence: 'Email Approved as noted', reason: 'clarification', changeNote: 'ส่งใหม่ Rev.01 ได้รับอนุมัติแบบมี Comment' }));
+    const fab = await relay(t.id, 'โรงงานเหล็กตัวอย่าง', 'supplier');
+    await addRound(t.id, 'out', fab.id, R('matched', 'โรงงานเหล็กตัวอย่าง', 'ผลิตตาม SD-ST-201 Rev.01 Weld 8 มม. เพิ่มรูระบายน้ำ Ø20 มม.', 'รับทราบ Rev.01 พร้อม Comment', now - 29 * H));
+    ids.submittal = t.id;
+  }
+
+  // 14. Drawing dimension vs site measurement, accepted with disposition
+  {
+    const t = await base('A-410 ระยะติดตั้งผนัง Sandwich Panel ห้องเย็น', {
+      category: 'architectural', sourceName: 'คุณอนันต์ (Consultant)', sourceRole: 'inspector', channel: 'site', risk: 'medium',
+      drawingNo: 'A-410', drawingRev: 'Rev.01', grid: 'G/7–G/8',
+    });
+    await addRound(t.id, 'in', null, R('matched', 'คุณอนันต์', 'ช่องผนัง 3,500 มม. ตามแบบ A-410 Rev.01', 'ถูกต้อง', now - 40 * H));
+    const v = await addVersion(t.id, V('ติดตั้ง Sandwich Panel ช่อง G/7–G/8 ตาม A-410 Rev.01', { quantity: '3,500 มม.', location: 'G/7–G/8', confirmedBy: 'คุณอนันต์ (Consultant)', evidence: 'แบบ A-410' }));
+    const crew = await relay(t.id, 'ทีมติดตั้งตัวอย่าง', 'subcontractor');
+    await addRound(t.id, 'out', crew.id, R('matched', 'ทีมติดตั้งตัวอย่าง', 'ช่อง 3,500 มม. ตาม A-410 Rev.01', 'รับทราบ 3,500 มม.', now - 39 * H));
+    await addPoints([{
+      ...blankPoint(t.id, 'ระยะช่องผนัง', 0), original: '3,500 มม.', confirmed: '3,500 มม.', relayed: '3,500 มม.', actual: '3,460 มม.',
+      status: 'matched', evidence: 'รูปตลับเมตร + ข้อความ LINE ของ Consultant',
+      disposition: { note: 'เสาจริงเยื้อง 40 มม. ยอมรับโดยตัดแผ่นสุดท้ายหน้างาน', approvedBy: 'คุณอนันต์ (Consultant)', at: now - 30 * H },
+    }]);
+    await saveExecution({ ...blankExecution(t.id, v.id), status: 'matched', dimension: '3,460 มม. (ตัดแผ่นสุดท้าย)', location: 'G/7–G/8', result: 'ติดตั้งครบ ตาม Disposition', measurement: 'วัดซ้ำ 3 จุด', responsible: 'ทีมติดตั้งตัวอย่าง' });
+    ids.sitedim = t.id;
+  }
+
+  // 15. Japanese comment with a wrong translation
+  {
+    const t = await base('SD-AR-512 Comment ภาษาญี่ปุ่น ขนาดช่องเปิดผนัง', {
+      category: 'architectural', sourceName: 'Yamada-san', sourceRole: 'japanese_manager', channel: 'drawing', risk: 'medium',
+      drawingNo: 'SD-AR-512', drawingRev: 'Rev.01',
+      original: { ...orig, text: '開口寸法を600mmに変更してください。', lang: 'ja', isVerbal: false, sourceType: 'drawing', translation: 'กรุณาเปลี่ยนขนาดช่องเปิดเป็น 800 มม.', translationLang: 'th' },
+    });
+    ids.japanese = t.id;
+  }
+
+  // 16. As-built check before handover, all passed
+  {
+    const t = await base('P-902 ตรวจ As-built ท่อน้ำดีก่อนส่งมอบ', {
+      category: 'handover', sourceName: 'คุณวิภา (เจ้าของโรงงาน)', sourceRole: 'factory_owner', channel: 'email', risk: 'medium',
+      drawingNo: 'P-902', drawingRev: 'As-built',
+      original: { ...orig, text: 'ขอ As-built ท่อน้ำดีอาคาร B ก่อนส่งมอบ ระบุขนาดท่อ ระดับ และตำแหน่งวาล์ว', isVerbal: false, sourceType: 'email' },
+    });
+    await addRound(t.id, 'in', null, R('matched', 'คุณวิภา', 'As-built ท่อน้ำดีอาคาร B ระบุขนาด ระดับ และวาล์ว', 'ถูกต้อง', now - 50 * H));
+    const v = await addVersion(t.id, V('ส่ง As-built P-902 ท่อน้ำดีอาคาร B', { spec: 'PPR Ø50 มม.', location: 'อาคาร B ระดับ +3.20 ม.', confirmedBy: 'คุณวิภา', evidence: 'Email' }));
+    const sub = await relay(t.id, 'ช่างประปาตัวอย่าง', 'subcontractor');
+    await addRound(t.id, 'out', sub.id, R('matched', 'ช่างประปาตัวอย่าง', 'วัดขนาด ระดับ วาล์ว ลง As-built P-902', 'รับทราบ', now - 49 * H));
+    const pt = (name: string, val: string, order: number) => ({ ...blankPoint(t.id, name, order), original: val, confirmed: val, relayed: val, actual: val, status: 'matched' as const, evidence: 'รูปหน้างาน + ผลวัด' });
+    await addPoints([pt('ขนาดท่อ', 'PPR Ø50 มม.', 0), pt('ระดับท่อ', '+3.20 ม.', 1), pt('ตำแหน่งวาล์วหลัก', 'Grid B/1', 2)]);
+    await saveExecution({ ...blankExecution(t.id, v.id), status: 'matched', material: 'PPR Ø50 มม.', location: 'อาคาร B +3.20 ม.', result: 'As-built ตรงกับงานจริงทุกรายการ', measurement: 'วัดระดับ 5 จุด', responsible: 'ช่างประปาตัวอย่าง' });
+    ids.asbuilt = t.id;
+  }
   return ids;
 }
 
@@ -308,6 +467,8 @@ async function loadDemoNow(): Promise<Record<string, string>> {
 export const DEMO_PREFIX: Record<string, string> = {
   comment: 'SD-ST-101', partial: 'MEP-DU-205', fabricator: 'SD-ST-102', superseded: 'SD-ST-103', change: 'SD-AR-310',
   unclear: 'SD-ST-104', clash: 'MEP-DU-207', fabwrong: 'SD-ST-105', translation: 'SD-EL-401',
+  conflict: 'A-105/S-210', mepclash: 'MEP-CO-12', distribution: 'S-301', submittal: 'SD-ST-201', sitedim: 'A-410',
+  japanese: 'SD-AR-512', asbuilt: 'P-902',
 };
 
 export async function demoTaskIds(): Promise<Record<string, string>> {

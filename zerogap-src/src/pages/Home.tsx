@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AlertOctagon, ChevronRight, Settings as Gear } from 'lucide-react';
+import { DEMO_SCENARIOS } from '../demo';
 import { useApp } from '../app/ctx';
 import { BUCKETS, withSummaries } from '../app/buckets';
 import { computeKPIs } from '../logic/kpi';
@@ -39,8 +40,8 @@ export default function Home() {
       )}
 
       <button onClick={() => go('/demo')} className="w-full text-left rounded-2xl bg-blue-600 text-white shadow-sm p-4 active:scale-[0.99]">
-        <span className="block font-semibold text-[16px]">{t('ตัวอย่างสถานการณ์: เคลียร์แบบ Shop Drawing', 'Demo: clearing shop drawings')}</span>
-        <span className="block text-[13px] opacity-90">{hasDemo ? t('เปิดดูตัวอย่าง 9 สถานการณ์ (แยกจากข้อมูลจริง)', 'Open the 9 sample situations (kept apart from your data)') : t('ดูว่าแต่ละสถานการณ์ การสั่งและทวนคำสั่งเป็นอย่างไร', 'See how each instruction situation plays out')}</span>
+        <span className="block font-semibold text-[16px]">{t('ตัวอย่างสถานการณ์: การเคลียร์แบบ Shop Drawing / Drawing', 'Demo: clearing shop drawings and drawings')}</span>
+        <span className="block text-[13px] opacity-90">{hasDemo ? t(`เปิดดูตัวอย่าง ${DEMO_SCENARIOS.length} สถานการณ์ (แยกจากข้อมูลจริง)`, `Open the ${DEMO_SCENARIOS.length} sample situations (kept apart from your data)`) : t('ดูว่าแต่ละสถานการณ์ การสั่งและทวนคำสั่งเป็นอย่างไร', 'See how each instruction situation plays out')}</span>
       </button>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

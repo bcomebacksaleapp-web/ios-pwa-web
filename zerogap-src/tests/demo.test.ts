@@ -77,6 +77,45 @@ describe('demo scenarios', () => {
   });
 });
 
+describe('more drawing scenarios', () => {
+  it('conflict: partially confirmed, no confirmed requirement yet', () => {
+    const s = taskSummary(d, task('conflict'));
+    expect(s.incoming).toBe('partial');
+    expect(s.confirmed).toBeNull();
+  });
+  it('mepclash: electrical matched, fire mismatch, chain breaks at the fire sub', () => {
+    const st = Object.fromEntries(d.relays.filter((r) => r.taskId === ids.mepclash).map((r) => [r.name, relayState(d, r).status]));
+    expect(st).toEqual({ 'ผู้รับเหมาไฟฟ้าตัวอย่าง': 'matched', 'ผู้รับเหมาดับเพลิงตัวอย่าง': 'mismatch' });
+    expect(chain(d, task('mepclash')).firstBreak?.to).toBe('ผู้รับเหมาดับเพลิงตัวอย่าง');
+  });
+  it('distribution: one recipient not read back, outgoing pending', () => {
+    const w = riskWarnings(d, task('distribution')).find((x) => x.code === 'recipient_not_read_back');
+    expect(w?.detail).toBe('ผู้รับเหมาคอนกรีตตัวอย่าง');
+    expect(taskSummary(d, task('distribution')).outgoing).toBe('pending');
+  });
+  it('submittal: rejected v1 superseded by approved-as-noted v2', () => {
+    const vs = d.versions.filter((v) => v.taskId === ids.submittal).sort((a, b) => a.no - b.no);
+    expect(vs).toHaveLength(2);
+    expect(vs[0].supersededBy).toBe(vs[1].id);
+    expect(vs[0].scope).toContain('Rejected');
+  });
+  it('sitedim: different actual accepted through a disposition, execution matched', () => {
+    const cp = d.points.find((p) => p.taskId === ids.sitedim)!;
+    expect(cp.status).toBe('matched');
+    expect(cp.disposition?.approvedBy).toBeTruthy();
+    expect(taskSummary(d, task('sitedim')).execution).toBe('matched');
+  });
+  it('japanese: 600mm vs 800 มม. flagged', () => {
+    const w = riskWarnings(d, task('japanese')).find((x) => x.code === 'translation_number_mismatch');
+    expect(w).toBeTruthy();
+    expect(task('japanese').original.lang).toBe('ja');
+  });
+  it('asbuilt: everything matched', () => {
+    const s = taskSummary(d, task('asbuilt'));
+    expect([s.incoming, s.outgoing, s.execution, s.cpIssueCount, s.unresolvedMismatch]).toEqual(['matched', 'matched', 'matched', 0, false]);
+  });
+});
+
 describe('demo stays apart from real data', () => {
   it('real view and KPIs leave demo out', () => {
     const real = withoutDemo(d);

@@ -27,8 +27,8 @@ critical-point checks (Poka-Yoke), execution verification and an error / near-mi
 | Data | IndexedDB (offline-first), audit trail of every change, JSON backup/restore (with photos), CSV export, printable record, persistent-storage request |
 | App | PWA install, offline service worker, update banner, Thai/English UI, light/dark mode, safe areas, 16 px inputs, 44 px+ touch targets |
 
-### Demo: clearing shop drawings
-Home → **ตัวอย่างสถานการณ์: เคลียร์แบบ Shop Drawing** loads 9 sample records into a separate `DEMO` project (one tap to load, one tap to remove). Demo data is left out of Home, Verification, Analytics, Error Log, Settings counts and CSV unless you pick the DEMO project.
+### Demo: clearing drawings
+Home → **ตัวอย่างสถานการณ์: การเคลียร์แบบ** loads 16 sample records into a separate `DEMO` project (one tap to load, one tap to remove). Demo data is left out of Home, Verification, Analytics, Error Log, Settings counts and CSV unless you pick the DEMO project.
 
 | # | Situation | Shows |
 |---|---|---|
@@ -41,6 +41,13 @@ Home → **ตัวอย่างสถานการณ์: เคลีย�
 | 7 | Duct clashes with an existing beam before fabrication | Near miss with potential avoided cost |
 | 8 | Relayed right, stiffener welded on the wrong side | Communication matched, execution mismatch |
 | 9 | English comment Ø25 mm, Thai translation 25 cm | Translation unit warning |
+| 10 | Architectural A-105 vs structural S-210 conflict | Unclear and clarification fields, partially confirmed, no confirmed requirement yet |
+| 11 | MEP coordination: cable tray vs sprinkler pipe | Two recipients with separate timelines; chain breaks at the fire subcontractor |
+| 12 | S-301 Rev.04 issued to 3 parties, one silent | "Recipient has not read back" warning, outgoing pending |
+| 13 | Shop drawing rejected, resubmitted, approved as noted | v1 (Rev.00 rejected) superseded by v2 (Rev.01 approved as noted) |
+| 14 | Drawing 3,500 mm vs site 3,460 mm | Difference accepted through an approved disposition; execution matched |
+| 15 | Japanese comment 600mm, Thai translation 800 มม. | Japanese original kept, translation number warning |
+| 16 | As-built check before handover | Everything matched: a fully green reference |
 
 ### Planned (not built)
 - **Phase 2 — Construction QC:** construction templates (material, rebar, concrete, crane, excavator, generator, transport, drawing revision control, renovation, safety, quotation/BOQ, inspection & handover), Quality Gates 1–5 (incl. work-permit gate, spec test case 8), RFI, Change Instruction module, Firebase Auth + Firestore sync with per-user/per-project access, photo storage in the cloud.

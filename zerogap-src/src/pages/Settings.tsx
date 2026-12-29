@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { DEMO_SCENARIOS } from '../demo';
 import { useApp, type Theme } from '../app/ctx';
 import { errorsCsv, exportBackup, importBackup, shareOrDownload, tasksCsv } from '../backup';
 import { Btn, Card, Page, Seg, Toggle } from '../ui/kit';
@@ -89,7 +90,7 @@ export default function Settings() {
       </Card>
 
       <Card title={t('ตัวอย่างสถานการณ์', 'Demo scenarios')}>
-        <p className="text-[14px]">{t('ตัวอย่างการเคลียร์แบบ Shop Drawing 9 สถานการณ์ อยู่ในโครงการ DEMO แยกจากข้อมูลจริง ไม่ถูกนับใน Dashboard และไม่อยู่ใน CSV', 'Nine shop-drawing sample situations in a separate DEMO project, left out of dashboards and CSV.')}</p>
+        <p className="text-[14px]">{t(`ตัวอย่างเรื่องแบบ ${DEMO_SCENARIOS.length} สถานการณ์ อยู่ในโครงการ DEMO แยกจากข้อมูลจริง ไม่ถูกนับใน Dashboard และไม่อยู่ใน CSV`, `${DEMO_SCENARIOS.length} drawing sample situations in a separate DEMO project, left out of dashboards and CSV.`)}</p>
         <Btn onClick={() => go('/demo')}>{t('เปิดหน้าตัวอย่าง', 'Open demo page')}</Btn>
       </Card>
 
