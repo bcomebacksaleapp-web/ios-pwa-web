@@ -1,0 +1,17 @@
+{
+  "name": "Frost Beat · ตีกลองลานน้ำแข็ง",
+  "short_name": "Frost Beat",
+  "description": "เกมตีกลอง 3D ฉากหิมะ โน้ตเลื่อนแนวนอน 3 แถว ตรวจจังหวะ เก็บคะแนน",
+  "lang": "th",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b22",
+  "theme_color": "#070b22",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

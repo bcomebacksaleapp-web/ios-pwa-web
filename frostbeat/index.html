@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070b22">
+<title>Frost Beat · ตีกลองลานน้ำแข็ง</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frost Beat">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#070b22;--ink:#eef4ff;--mut:#9aa8cc;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--ice:#6ff0ff;--gold:#ffc46b;--great:#8dff9e;--good:#ffd36b;--miss:#ff5d6c;--tint:#6fd3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+.hide{display:none!important}
+
+/* ---------- game ---------- */
+#game{position:fixed;inset:0;display:flex;flex-direction:column}
+#stageWrap{position:relative;flex:1;min-height:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stageWrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,#05081a);pointer-events:none}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));display:flex;align-items:center;gap:8px;pointer-events:none;background:linear-gradient(rgba(5,8,26,.55),transparent)}
+#hud .ibtn{pointer-events:auto}
+.ibtn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(10,16,44,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;flex:none}
+.ibtn svg{width:20px;height:20px}
+#hudText{flex:1;text-align:center;min-width:0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#hudTitle{font-weight:800;font-size:18px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hudSub{font-size:12.5px;color:#d6defa;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#score{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top));text-align:right;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#score b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+#score span{font-size:11px;color:var(--mut)}
+#center{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none}
+#judge{font-size:30px;font-weight:900;letter-spacing:.02em;opacity:0;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#judge.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{opacity:1;transform:scale(1.35)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-10px)}}
+#combo{font-size:15px;font-weight:700;color:#fff;opacity:.85;margin-top:2px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#count{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:76px;font-weight:900;color:#fff;text-shadow:0 4px 30px rgba(111,240,255,.7);pointer-events:none}
+#laneWrap{position:relative;flex:none;height:min(36vh,300px);background:#05081a;padding-bottom:env(safe-area-inset-bottom)}
+#lane{width:100%;height:100%;display:block;touch-action:none}
+#prog{position:absolute;left:0;top:0;height:2px;background:var(--ice);width:0;box-shadow:0 0 8px var(--ice)}
+
+/* ---------- panels ---------- */
+.screen{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 70% at 50% 0%,#1d2b6b 0%,#0a1030 55%,#060920 100%);
+  padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.screen.glass{background:rgba(4,7,24,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center}
+.wrap{max-width:520px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+.brand img{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 20px rgba(80,200,255,.35)}
+.brand h1{margin:0;font-size:27px;font-weight:900;letter-spacing:-.01em}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+h2{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:20px 4px 8px}
+.song{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid transparent;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;min-height:64px}
+.song.sel{border-color:var(--tint);background:rgba(111,211,255,.12)}
+.song .dot{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex:none}
+.song .t{flex:1;min-width:0}
+.song .t b{display:block;font-size:16.5px}
+.song .t span{font-size:12.5px;color:var(--mut)}
+.song .best{font-size:12px;color:var(--gold);text-align:right;white-space:nowrap}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-size:15px;font-weight:600;color:var(--mut)}
+.seg button.on{background:#fff;color:#0a1030}
+.set{background:var(--card);border-radius:16px;padding:4px 14px}
+.set .r{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.set .r:last-child{border-bottom:0}
+.set .r label{flex:1;font-size:15px}
+.set .r small{display:block;color:var(--mut);font-size:12px}
+.set input[type=range]{width:44%;accent-color:var(--tint)}
+.set .val{width:56px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
+.tog{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:rgba(255,255,255,.18);position:relative;transition:.2s;flex:none;margin:0}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tog:checked{background:#34c759}.tog:checked::after{left:23px}
+.cta{display:block;width:100%;border:0;border-radius:16px;min-height:56px;font-size:18px;font-weight:800;background:linear-gradient(135deg,#7fe9ff,#6a8bff);color:#071030;margin-top:18px;box-shadow:0 8px 26px rgba(100,170,255,.35)}
+.cta:active,.ghost:active,.song:active{transform:scale(.98)}
+.ghost{display:block;width:100%;border:1px solid var(--line);background:transparent;border-radius:14px;min-height:48px;font-size:15.5px;font-weight:600;margin-top:10px}
+.help{color:var(--mut);font-size:12.5px;line-height:1.6;margin:16px 4px 0}
+.help b{color:#d8e2ff}
+.card{background:rgba(16,24,64,.92);border:1px solid var(--line);border-radius:22px;padding:22px;width:min(420px,100%)}
+.card h3{margin:0 0 4px;font-size:22px;text-align:center}
+.grade{font-size:84px;font-weight:900;text-align:center;line-height:1;margin:8px 0 2px;background:linear-gradient(180deg,#fff,#7fe9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big{text-align:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.sub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.stats div{background:var(--card);border-radius:12px;padding:8px 4px;text-align:center}
+.stats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;color:var(--mut)}
+.newbest{text-align:center;color:var(--gold);font-weight:700;font-size:14px}
+.tip{background:rgba(111,211,255,.1);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
+.tip button{border:0;background:var(--tint);color:#071030;border-radius:9px;padding:7px 10px;font-weight:700;margin-top:6px;font-size:13px}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="stageWrap">
+    <canvas id="stage"></canvas>
+    <div id="hud">
+      <button class="ibtn" id="btnBack" aria-label="กลับ"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="hudText"><div id="hudTitle">Frost Beat</div><div id="hudSub">&nbsp;</div></div>
+      <button class="ibtn" id="btnPause" aria-label="หยุดชั่วคราว"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+    </div>
+    <div id="score"><b id="scoreVal">0</b><span id="accVal">ความแม่น 100%</span></div>
+    <div id="center"><div id="judge"></div><div id="combo"></div></div>
+    <div id="count"></div>
+  </div>
+  <div id="laneWrap"><canvas id="lane"></canvas><div id="prog"></div></div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="wrap">
+    <div class="brand"><img src="icon-192.png" alt=""><div><h1>Frost Beat</h1><p>ตีกลองกลางลานทะเลสาบน้ำแข็ง</p></div></div>
+    <h2>เลือกเพลง</h2>
+    <div id="songList"></div>
+    <h2>ระดับ</h2>
+    <div class="seg" id="diffSeg"></div>
+    <button class="cta" id="btnStart">เริ่มเล่น</button>
+    <button class="ghost" id="btnFree">ตีเล่นอิสระ (ไม่มีโน้ต)</button>
+    <h2>ตั้งค่า</h2>
+    <div class="set">
+      <div class="r"><label>ความเร็วโน้ต<small>ระยะห่างของโน้ตบนแถบ</small></label><input type="range" id="optSpeed" min="0.7" max="1.6" step="0.05"><span class="val" id="optSpeedV"></span></div>
+      <div class="r"><label>ชดเชยเวลา<small>ถ้าตีตรงแต่ขึ้นว่าช้า ให้เพิ่มค่า</small></label><input type="range" id="optOffset" min="-150" max="150" step="5"><span class="val" id="optOffsetV"></span></div>
+      <div class="r"><label>เสียงกลองนำ<small>เล่นจังหวะกลองเบา ๆ ให้ตีตาม</small></label><input type="checkbox" class="tog" id="optGuide"></div>
+      <div class="r"><label>เสียงเพลงประกอบ</label><input type="checkbox" class="tog" id="optMusic"></div>
+    </div>
+    <p class="help">
+      <b>วิธีเล่น:</b> โน้ตเลื่อนจากขวาไปซ้าย ตีตอนโน้ตแตะเส้นสีฟ้า ชิ้นกลองที่ต้องตีจะเรืองแสง<br>
+      แตะ <b>ชิ้นกลองในฉาก</b> หรือแตะ <b>แถวบนแถบโน้ต</b> ก็ได้ แถวบน = ฉาบ/ไฮแฮต แถวกลาง = สแนร์/ทอม แถวล่าง = กระเดื่อง<br>
+      บนคอม: <b>D</b> ไฮแฮต · <b>E</b> แคร้ช · <b>O</b> ไรด์ · <b>F/J</b> สแนร์ · <b>G H L</b> ทอม · <b>Space</b> กระเดื่อง · <b>Esc</b> หยุด<br>
+      ถ้าไม่มีเสียงบน iPhone ให้ปิดโหมดเงียบ (สวิตช์ข้างเครื่อง)
+    </p>
+  </div>
+</div>
+
+<div id="pause" class="screen glass hide">
+  <div class="card">
+    <h3>หยุดชั่วคราว</h3>
+    <p class="sub" id="pauseSub"></p>
+    <button class="cta" id="btnResume">เล่นต่อ</button>
+    <div class="row2"><button class="ghost" id="btnRestart">เริ่มใหม่</button><button class="ghost" id="btnQuit">เลือกเพลง</button></div>
+  </div>
+</div>
+
+<div id="result" class="screen glass hide">
+  <div class="card">
+    <h3 id="resTitle"></h3>
+    <div class="sub" id="resSub"></div>
+    <div class="grade" id="resGrade"></div>
+    <div class="big" id="resScore"></div>
+    <div class="newbest hide" id="resBest">สถิติใหม่!</div>
+    <div class="stats">
+      <div><b id="rP" style="color:var(--ice)"></b><span>เป๊ะ</span></div>
+      <div><b id="rG" style="color:var(--great)"></b><span>ดีมาก</span></div>
+      <div><b id="rO" style="color:var(--good)"></b><span>ดี</span></div>
+      <div><b id="rM" style="color:var(--miss)"></b><span>พลาด</span></div>
+    </div>
+    <div class="sub" id="resMore"></div>
+    <div class="tip hide" id="resTip"></div>
+    <div class="row2"><button class="ghost" id="btnAgain">เล่นอีกครั้ง</button><button class="ghost" id="btnMenu">เลือกเพลง</button></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
