@@ -74,7 +74,7 @@ export default function Demo() {
             {id ? (
               <Btn variant="primary" onClick={() => go(`/task/${id}?tab=${s.tab}`)}>{t('เปิดดูสถานการณ์นี้', 'Open this situation')}<ChevronRight size={18} /></Btn>
             ) : (
-              <p className="text-[13px] text-slate-500">{t('กด "โหลดตัวอย่าง" ด้านบนก่อน', 'Tap "Load demo" above first.')}</p>
+              <p className="text-[13px] text-slate-500">{demoProject ? t('สถานการณ์ใหม่ กด "โหลดใหม่" ด้านบนเพื่อเพิ่ม', 'New situation: tap "Reload" above to add it.') : t('กด "โหลดตัวอย่าง" ด้านบนก่อน', 'Tap "Load demo" above first.')}</p>
             )}
           </Card>
         );
