@@ -45,7 +45,7 @@ critical-point checks (Poka-Yoke), execution verification and an error / near-mi
 | 6 | Correct instruction, wrong execution | Communication Matched, execution Mismatch; confirmed root cause refused without evidence |
 | 7 | Concrete without strength unit | Critical warning "missing strength unit" |
 | 8 | Critical work without permit | **Phase 2** (Quality Gates) |
-| 9 | No internet | Records survive closing and reopening IndexedDB; the service worker serves the app offline |
+| 9 | No internet | Records survive closing and reopening IndexedDB (unit test, and across reloads in a real browser). The service worker precaches every file; airplane-mode use on a real iPhone is not yet tested |
 | 10 | Pending not counted as passed | Pending excluded from the denominator, shown separately |
 | 11 | Caught before ordering | Logged as near miss, apart from actual rework; potential avoided cost shown apart |
 | 12 | 25 mm vs 25 cm | Translation unit mismatch flagged |
