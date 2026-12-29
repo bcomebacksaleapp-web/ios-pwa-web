@@ -5,7 +5,15 @@ import { SONGS, DIFFS, LANE_OF, BARS, chart, backing } from './songs.js';
 
 const $ = id => document.getElementById(id);
 const audio = new Audio();
-const stage = new Stage($('stage'));
+let stage;
+try { stage = new Stage($('stage')); }
+catch (err) {
+  // no WebGL: keep the game playable with the note lane only
+  console.warn('3D off', err);
+  stage = { resize() {}, setTargets() {}, hit() {}, pick() { return null; }, render() {}, off: true };
+  document.addEventListener('DOMContentLoaded', () => {});
+  setTimeout(() => { const w = $('stageWrap'); w.style.background = 'radial-gradient(90% 70% at 50% 30%,#22357a,#070b22)'; const m = document.createElement('div'); m.style.cssText = 'position:absolute;left:0;right:0;top:45%;text-align:center;color:#9aa8cc;font-size:14px;padding:0 20px'; m.textContent = 'เครื่องนี้เปิดภาพ 3D ไม่ได้ ตีจากแถวโน้ตด้านล่างได้เลย'; w.appendChild(m); });
+}
 
 const WIN = { perfect: 0.045, great: 0.09, good: 0.135 };
 const JUDGE = {
