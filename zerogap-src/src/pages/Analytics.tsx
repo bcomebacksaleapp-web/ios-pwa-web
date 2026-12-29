@@ -39,8 +39,9 @@ const RANGES: [string, string, string, number][] = [
 ];
 
 export default function Analytics() {
-  const { data, t, L, lang } = useApp();
+  const { data: all, real, t, L, lang } = useApp();
   const [projectId, setProject] = useState('');
+  const data = all.projects.find((p) => p.id === projectId)?.demo ? all : real;
   const [category, setCategory] = useState<Category | ''>('');
   const [risk, setRisk] = useState<Risk | ''>('');
   const [range, setRange] = useState('90');
@@ -68,11 +69,11 @@ export default function Analytics() {
 
   return (
     <Page title={t('วิเคราะห์เพื่อพัฒนา', 'Improvement analytics')}>
-      <p className="text-[12px] text-slate-500 -mt-1">{t('ใช้พัฒนาวิธีทำงาน ไม่ใช่ประเมินหรือลงโทษบุคคล คำนวณจากรายการที่ตรวจสอบแล้วเท่านั้น รายการที่รอยืนยันแสดงแยก', 'For improving how you work, not for judging people. Only verified records count; pending is shown apart.')}</p>
+      <p className="text-[12px] text-slate-500 -mt-1">{t('ใช้พัฒนาวิธีทำงาน ไม่ใช่ประเมินหรือลงโทษบุคคล คำนวณจากรายการที่ตรวจสอบแล้วเท่านั้น รายการที่รอยืนยันแสดงแยก ข้อมูลตัวอย่างไม่ถูกนับ เว้นแต่เลือกโครงการ DEMO', 'For improving how you work, not for judging people. Only verified records count; pending is shown apart. Demo data is left out unless you pick the DEMO project.')}</p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <select value={projectId} onChange={(e) => setProject(e.target.value)} className="rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-black/40 px-2 min-h-11">
           <option value="">{t('ทุกโครงการ', 'All projects')}</option>
-          {data.projects.map((p) => <option key={p.id} value={p.id}>{p.code || p.name}</option>)}
+          {all.projects.map((p) => <option key={p.id} value={p.id}>{p.demo ? t('DEMO (ตัวอย่าง)', 'DEMO (sample)') : p.code || p.name}</option>)}
         </select>
         <Select value={category} onChange={setCategory} options={CATEGORY_L} L={L} empty={t('ทุกหมวดงาน', 'All categories')} />
         <Select value={risk} onChange={setRisk} options={RISK_L} L={L} empty={t('ทุกระดับเสี่ยง', 'All risk levels')} />

@@ -13,6 +13,8 @@ export interface RoundSummary {
   finalDecided: VStatus | null;
   /** Status of the very latest round ('pending' when there is none). */
   latest: VStatus;
+  /** What the record stands at: a later Pending round does not clear an earlier Mismatch or Partial. */
+  effective: VStatus;
   latestRound: Round | null;
 }
 
@@ -30,6 +32,12 @@ export function summarize(rounds: Round[]): RoundSummary {
     first: dec[0]?.status ?? null,
     finalDecided: dec[dec.length - 1]?.status ?? null,
     latest: last ? last.status : 'pending',
+    effective:
+      last && last.status === 'pending' && dec.length && dec[dec.length - 1].status !== 'matched'
+        ? dec[dec.length - 1].status
+        : last
+          ? last.status
+          : 'pending',
     latestRound: last,
   };
 }
@@ -65,7 +73,7 @@ export function relayState(d: Pick<AllData, 'rounds' | 'versions'>, relay: Relay
   const cur = currentVersion(d, relay.taskId);
   const lastDecided = [...rounds].reverse().find((r) => r.status !== 'pending');
   const stale = !!(cur && lastDecided && lastDecided.versionId && lastDecided.versionId !== cur.id);
-  return { relay, rounds, summary, stale, status: stale ? 'stale' : summary.latest };
+  return { relay, rounds, summary, stale, status: stale ? 'stale' : summary.effective };
 }
 
 const RANK: Record<RelayStatus, number> = { mismatch: 4, stale: 3, partial: 2, pending: 1, matched: 0 };
@@ -97,7 +105,7 @@ export function taskSummary(d: AllData, task: Task): TaskSummary {
   const execution = ex.length ? ex[ex.length - 1].status : 'none';
   const outgoing = worst(relays.map((r) => r.status));
   return {
-    incoming: inc.latest,
+    incoming: inc.effective,
     incomingRounds: inc.count,
     confirmed: currentVersion(d, task.id),
     outgoing,
@@ -106,7 +114,7 @@ export function taskSummary(d: AllData, task: Task): TaskSummary {
     cpIssueCount,
     openErrors: d.errors.filter((e) => e.taskId === task.id && e.resolution !== 'closed').length,
     unresolvedMismatch:
-      inc.latest === 'mismatch' || relays.some((r) => r.status === 'mismatch') || execution === 'mismatch' ||
+      inc.effective === 'mismatch' || relays.some((r) => r.status === 'mismatch') || execution === 'mismatch' ||
       pts.some((p) => p.status === 'mismatch' && !p.disposition),
   };
 }
@@ -127,7 +135,7 @@ export function chain(d: AllData, task: Task, engineerLabel = 'Engineer'): { lin
     {
       from: task.sourceName || 'Client',
       to: engineerLabel,
-      status: inc.latest,
+      status: inc.effective,
       evidence: inc.latestRound,
       relayId: null,
     },

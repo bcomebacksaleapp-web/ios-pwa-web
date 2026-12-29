@@ -137,7 +137,7 @@ export default function IncomingTab({ task }: { task: Task }) {
         <div className="grid grid-cols-3 gap-2 text-center text-[12px]">
           <div className="rounded-xl bg-slate-100 dark:bg-white/5 p-2">{t('จำนวนรอบ', 'Rounds')}<div className="text-[18px] font-bold">{sum.count}</div></div>
           <div className="rounded-xl bg-slate-100 dark:bg-white/5 p-2">{t('รอบแรก', 'First pass')}<div className="mt-1">{sum.first ? <Badge status={sum.first} /> : '—'}</div></div>
-          <div className="rounded-xl bg-slate-100 dark:bg-white/5 p-2">{t('ล่าสุด', 'Latest')}<div className="mt-1"><Badge status={sum.latest} /></div></div>
+          <div className="rounded-xl bg-slate-100 dark:bg-white/5 p-2">{t('ล่าสุด', 'Latest')}<div className="mt-1"><Badge status={sum.effective} /></div></div>
         </div>
         <RoundTimeline rounds={rounds} direction="in" />
         <Btn variant="primary" className="w-full" onClick={() => setRoundOpen(true)}><Plus size={18} />{t('+ Add Verification Round', '+ Add Verification Round')}</Btn>

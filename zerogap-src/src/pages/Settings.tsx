@@ -7,7 +7,7 @@ import { Btn, Card, Page, Seg, Toggle } from '../ui/kit';
 const LAST_BACKUP = 'zg.lastBackup';
 
 export default function Settings() {
-  const { data, t, lang, setLang, theme, setTheme, toast } = useApp();
+  const { real: data, t, lang, setLang, theme, setTheme, toast, go } = useApp();
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState('');
   const [withFiles, setWithFiles] = useState(true);
@@ -86,6 +86,11 @@ export default function Settings() {
           <Btn onClick={() => shareOrDownload(`zerogap-records-${stamp()}.csv`, tasksCsv(data), 'text/csv')}><FileSpreadsheet size={18} />CSV {t('บันทึก', 'records')}</Btn>
           <Btn onClick={() => shareOrDownload(`zerogap-errors-${stamp()}.csv`, errorsCsv(data), 'text/csv')}><FileSpreadsheet size={18} />CSV Error</Btn>
         </div>
+      </Card>
+
+      <Card title={t('ตัวอย่างสถานการณ์', 'Demo scenarios')}>
+        <p className="text-[14px]">{t('ตัวอย่างการเคลียร์แบบ Shop Drawing 9 สถานการณ์ อยู่ในโครงการ DEMO แยกจากข้อมูลจริง ไม่ถูกนับใน Dashboard และไม่อยู่ใน CSV', 'Nine shop-drawing sample situations in a separate DEMO project, left out of dashboards and CSV.')}</p>
+        <Btn onClick={() => go('/demo')}>{t('เปิดหน้าตัวอย่าง', 'Open demo page')}</Btn>
       </Card>
 
       <Card title={t('ติดตั้งบน iPhone', 'Install on iPhone')}>

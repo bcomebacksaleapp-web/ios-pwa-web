@@ -41,9 +41,10 @@ export function TaskRow({ t, s }: { t: Task; s: TaskSummary }) {
 }
 
 export default function Verification({ filter }: { filter: string }) {
-  const { data, t, L, go } = useApp();
+  const { data: all, real, t, L, go } = useApp();
   const [q, setQ] = useState('');
   const [proj, setProj] = useState('');
+  const data = all.projects.find((p) => p.id === proj)?.demo ? all : real;
   const f = (BUCKETS.some((b) => b.key === filter) ? filter : 'all') as BucketKey;
   const rows = useMemo(() => withSummaries(data), [data]);
   const list = useMemo(() => {
@@ -88,9 +89,9 @@ export default function Verification({ filter }: { filter: string }) {
         </div>
         <select value={proj} onChange={(e) => setProj(e.target.value)} className="w-32 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-black/40 px-2 min-h-11">
           <option value="">{t('ทุกโครงการ', 'All projects')}</option>
-          {data.projects.map((p) => (
+          {all.projects.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.code || p.name}
+              {p.demo ? 'DEMO' : p.code || p.name}
             </option>
           ))}
         </select>

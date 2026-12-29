@@ -98,6 +98,11 @@ export default function TaskDetail({ id, tab }: { id: string; tab: string }) {
           {task.closed && <Chip tone="gray">{t(' ปิดแล้ว', ' Closed')}</Chip>}
         </p>
       </div>
+      {data.projects.find((p) => p.id === task.projectId)?.demo && (
+        <button onClick={() => go('/demo')} className="w-full text-left rounded-2xl bg-blue-50 dark:bg-blue-900/30 px-4 py-2 text-[13px] text-blue-800 dark:text-blue-200">
+          {t('ข้อมูลตัวอย่าง (DEMO) ไม่ใช่งานจริง แก้ไขลองได้ตามสบาย · กลับหน้าตัวอย่าง', 'Demo data, not a real record. Try anything · back to demo list')}
+        </button>
+      )}
       {quick && (
         <Card>
           <p className="text-[14px]">{t('บันทึกนี้อยู่ในโหมด Quick แปลงเป็นบันทึกเต็มเพื่อใช้ ส่งต่อคำสั่ง, Critical Points และตรวจงานจริง ข้อมูลเดิมอยู่ครบ', 'This is a Quick record. Convert it to use relays, critical points and execution checks. Nothing is lost.')}</p>

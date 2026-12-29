@@ -37,7 +37,7 @@ export function TaskErrors({ task }: { task: Task }) {
 }
 
 export function ErrorsList() {
-  const { data, t, go } = useApp();
+  const { real: data, t, go } = useApp();
   const [f, setF] = useState<'open' | 'all' | 'near' | 'actual'>('open');
   const list = useMemo(
     () =>

@@ -30,7 +30,7 @@ export default function QuickCapture() {
       } catch {
         /* ignore */
       }
-      const fallback = qProject || (data.projects.some((p) => p.id === last) ? last : data.projects.find((p) => !p.archived)?.id || '');
+      const fallback = qProject || (data.projects.some((p) => p.id === last) ? last : data.projects.find((p) => !p.archived && !p.demo)?.id || '');
       setD(x ? { ...emptyDraft(fallback), ...x, projectId: qProject && !x.taskId ? qProject : x.projectId || fallback } : emptyDraft(fallback));
       loaded.current = true;
     });
@@ -175,7 +175,7 @@ export default function QuickCapture() {
               className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-black/40 px-3 min-h-11 disabled:opacity-70"
             >
               {!d.projectId && <option value="">{t('— เลือกโครงการ —', '— Pick a project —')}</option>}
-              {data.projects.filter((p) => !p.archived || p.id === d.projectId).map((p) => (
+              {data.projects.filter((p) => (!p.archived && !p.demo) || p.id === d.projectId).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code ? `${p.code} ` : ''}
                   {p.name}

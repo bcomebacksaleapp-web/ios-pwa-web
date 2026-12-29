@@ -10,6 +10,7 @@ import TaskDetail, { NewTask } from './pages/TaskDetail';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import { ErrorForm, ErrorsList } from './pages/Errors';
+import Demo from './pages/Demo';
 
 function Router() {
   const { route } = useApp();
@@ -36,6 +37,8 @@ function Router() {
       return <ErrorForm id={b} taskId={q.get('task')} projectId={q.get('project')} />;
     case 'settings':
       return <Settings />;
+    case 'demo':
+      return <Demo />;
     default:
       return <Home />;
   }
@@ -45,7 +48,7 @@ function Nav() {
   const { route, go, t } = useApp();
   const top = parseRoute(route).parts[0] || '';
   const items: { key: string; to: string; label: string; icon: typeof HomeIcon; match: string[] }[] = [
-    { key: 'home', to: '/', label: t('หน้าแรก', 'Home'), icon: HomeIcon, match: ['', 'settings'] },
+    { key: 'home', to: '/', label: t('หน้าแรก', 'Home'), icon: HomeIcon, match: ['', 'settings', 'demo'] },
     { key: 'projects', to: '/projects', label: t('โครงการ', 'Projects'), icon: FolderKanban, match: ['projects', 'project'] },
     { key: 'capture', to: '/capture', label: t('จดเร็ว', 'Capture'), icon: Zap, match: ['capture'] },
     { key: 'verify', to: '/verify', label: t('ตรวจสอบ', 'Verify'), icon: ListChecks, match: ['verify', 'task', 'errors', 'error'] },

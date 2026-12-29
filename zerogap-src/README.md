@@ -27,6 +27,21 @@ critical-point checks (Poka-Yoke), execution verification and an error / near-mi
 | Data | IndexedDB (offline-first), audit trail of every change, JSON backup/restore (with photos), CSV export, printable record, persistent-storage request |
 | App | PWA install, offline service worker, update banner, Thai/English UI, light/dark mode, safe areas, 16 px inputs, 44 px+ touch targets |
 
+### Demo: clearing shop drawings
+Home → **ตัวอย่างสถานการณ์: เคลียร์แบบ Shop Drawing** loads 9 sample records into a separate `DEMO` project (one tap to load, one tap to remove). Demo data is left out of Home, Verification, Analytics, Error Log, Settings counts and CSV unless you pick the DEMO project.
+
+| # | Situation | Shows |
+|---|---|---|
+| 1 | Consultant comment: base plate 20 mm heard as 25 mm | Mismatch round with correction → matched → confirmed v1 → fabricator read-back |
+| 2 | Four comments on a duct shop drawing | 3 rounds: mismatch → partially confirmed → matched |
+| 3 | Rev.03 approved, fabricator already cut to Rev.02 | Incoming matched, chain breaks at the fabricator |
+| 4 | Installers used a superseded Rev.02 print | Revision point blocked from Matched, execution mismatch, suspected cause only |
+| 5 | Owner moves an opening after approval | v1 superseded by client-change v2, recipient must re-confirm, not an engineer error |
+| 6 | "Add 150 as per drawing" (no unit, no revision) | Risk warnings, still pending |
+| 7 | Duct clashes with an existing beam before fabrication | Near miss with potential avoided cost |
+| 8 | Relayed right, stiffener welded on the wrong side | Communication matched, execution mismatch |
+| 9 | English comment Ø25 mm, Thai translation 25 cm | Translation unit warning |
+
 ### Planned (not built)
 - **Phase 2 — Construction QC:** construction templates (material, rebar, concrete, crane, excavator, generator, transport, drawing revision control, renovation, safety, quotation/BOQ, inspection & handover), Quality Gates 1–5 (incl. work-permit gate, spec test case 8), RFI, Change Instruction module, Firebase Auth + Firestore sync with per-user/per-project access, photo storage in the cloud.
 - **Phase 3 — Engineering Intelligence:** advanced analytics, error pattern detection, PDCA, personal SOP & preventive action library, smart requirement parsing, Ho-Ren-So reports, integration adapters (CADCraft, DWG Viewer, structural calculator, check-in), LINE OA notifications.

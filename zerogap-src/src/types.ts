@@ -31,6 +31,8 @@ export interface Project extends Base {
   area: string;
   note: string;
   archived: boolean;
+  /** Sample data from the demo page; kept out of real dashboards. */
+  demo?: boolean;
 }
 
 export interface Stakeholder extends Base {

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { loadAll, subscribe } from '../repo';
 import type { AllData } from '../types';
 import type { Pair } from '../labels';
+import { withoutDemo } from '../demo';
 
 export type UILang = 'th' | 'en';
 export type Theme = 'system' | 'light' | 'dark';
@@ -10,6 +11,8 @@ const EMPTY: AllData = { projects: [], stakeholders: [], tasks: [], rounds: [], 
 
 interface Ctx {
   data: AllData;
+  /** The user's own records only (demo scenarios removed). */
+  real: AllData;
   ready: boolean;
   lang: UILang;
   setLang: (l: UILang) => void;
@@ -114,9 +117,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     location.hash = to;
   }, []);
 
+  const real = useMemo(() => withoutDemo(data), [data]);
   const value = useMemo(
-    () => ({ data, ready, lang, setLang, theme, setTheme, t, L, toast, toastMsg, route, go }),
-    [data, ready, lang, setLang, theme, setTheme, t, L, toast, toastMsg, route, go],
+    () => ({ data, real, ready, lang, setLang, theme, setTheme, t, L, toast, toastMsg, route, go }),
+    [data, real, ready, lang, setLang, theme, setTheme, t, L, toast, toastMsg, route, go],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }

@@ -76,7 +76,7 @@ export function tasksCsv(d: AllData): string {
       return [
         t.recordNo, p?.code, p?.name, t.title, t.category, t.risk, t.priority, t.instructionDate, t.requiredDate, t.sourceName,
         t.channel, [t.building, t.floor, t.area, t.grid].filter(Boolean).join(' / '), t.drawingNo, t.drawingRev, t.original.text,
-        t.original.translation, t.received.heard, t.received.understood, inc.count, inc.first ?? '', inc.latest,
+        t.original.translation, t.received.heard, t.received.understood, inc.count, inc.first ?? '', inc.effective,
         v ? `v${v.no}` : '', rel.map((r) => `${r.relay.name}:${r.status}`).join('; '), rel.length ? rel.map((r) => r.status).join('/') : '',
         ex?.status ?? '', t.nextAction, new Date(t.createdAt).toISOString(),
       ];

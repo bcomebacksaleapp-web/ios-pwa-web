@@ -87,6 +87,19 @@ describe('UI flow', () => {
       await nav(r);
     }
     await screen.findByText(/บันทึกคำสั่งใหม่/);
+
+    // Demo page: load, open a scenario, then remove
+    await nav('/demo');
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: /โหลดตัวอย่าง/ })));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /เปิดดูสถานการณ์นี้/ })).toHaveLength(9), { timeout: 5000 });
+    const open = screen.getAllByRole('button', { name: /เปิดดูสถานการณ์นี้/ });
+    await act(async () => fireEvent.click(open[2]));
+    await screen.findByText(/ข้อมูลตัวอย่าง \(DEMO\)/);
+    await screen.findByText(/ข้อมูลเริ่มคลาดเคลื่อนที่/);
+    await nav('/');
+    await nav('/demo');
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: /ลบตัวอย่าง/ })));
+    await waitFor(async () => expect((await loadAll()).projects.some((p) => p.demo)).toBe(false));
     spy.mockRestore();
     expect(errors.filter((e) => !String(e).includes('act('))).toEqual([]);
   }, 30000);

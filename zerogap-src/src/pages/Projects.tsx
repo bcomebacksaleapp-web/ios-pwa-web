@@ -80,6 +80,7 @@ export default function Projects() {
                     {p.code && <span className="text-slate-500 mr-1">{p.code}</span>}
                     {p.name}
                     {p.archived && <span className="ml-2 text-[12px] text-slate-400">({t('เก็บแล้ว', 'archived')})</span>}
+                    {p.demo && <span className="ml-2 text-[12px] text-blue-600">DEMO</span>}
                   </div>
                   <div className="text-[12px] text-slate-500 truncate">{[p.client, p.building, p.area].filter(Boolean).join(' · ')}</div>
                 </RowLink>

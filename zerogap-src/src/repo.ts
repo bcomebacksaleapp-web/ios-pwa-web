@@ -19,8 +19,19 @@ export function subscribe(fn: Listener) {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 }
+let muted = 0;
 function emit() {
-  listeners.forEach((f) => f());
+  if (!muted) listeners.forEach((f) => f());
+}
+/** Runs many writes and tells the UI once at the end, instead of after every write. */
+export async function quietly<T>(fn: () => Promise<T>): Promise<T> {
+  muted++;
+  try {
+    return await fn();
+  } finally {
+    muted--;
+    emit();
+  }
 }
 
 export class GuardError extends Error {

@@ -8,7 +8,8 @@ import { Btn, Card, cx, Empty, Page, RowLink, TONE } from '../ui/kit';
 import { TaskRow } from './Verification';
 
 export default function Home() {
-  const { data, t, L, go } = useApp();
+  const { data: all, real: data, t, L, go } = useApp();
+  const hasDemo = all.projects.some((p) => p.demo);
   const rows = useMemo(() => withSummaries(data), [data]);
   const counts = useMemo(() => BUCKETS.filter((b) => b.key !== 'closed').map((b) => ({ b, n: rows.filter((r) => b.test(r.t, r.s)).length })), [rows]);
   const k = useMemo(() => computeKPIs(data), [data]);
@@ -36,6 +37,11 @@ export default function Home() {
           </div>
         </Card>
       )}
+
+      <button onClick={() => go('/demo')} className="w-full text-left rounded-2xl bg-blue-600 text-white shadow-sm p-4 active:scale-[0.99]">
+        <span className="block font-semibold text-[16px]">{t('ตัวอย่างสถานการณ์: เคลียร์แบบ Shop Drawing', 'Demo: clearing shop drawings')}</span>
+        <span className="block text-[13px] opacity-90">{hasDemo ? t('เปิดดูตัวอย่าง 9 สถานการณ์ (แยกจากข้อมูลจริง)', 'Open the 9 sample situations (kept apart from your data)') : t('ดูว่าแต่ละสถานการณ์ การสั่งและทวนคำสั่งเป็นอย่างไร', 'See how each instruction situation plays out')}</span>
+      </button>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {counts.map(({ b, n }) => (
