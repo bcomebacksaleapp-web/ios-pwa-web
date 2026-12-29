@@ -169,7 +169,7 @@ h2{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.06em;text-tra
 <script>
 window.addEventListener('error', e => { const d = document.getElementById('err') || Object.assign(document.createElement('div'), { id: 'err' }); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#5a1020;color:#fff;font:12px system-ui;padding:8px;border-radius:8px'; d.textContent = 'เกิดข้อผิดพลาด: ' + (e.message || e) + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'; document.body.appendChild(d); });
 </script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?b=4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

@@ -1,7 +1,7 @@
 // Frost Beat · ตัวเกม: เวลา ตรวจจังหวะ แถบโน้ต เมนู
-import { Audio } from './audio.js';
-import { Stage } from './scene.js';
-import { SONGS, DIFFS, LANE_OF, BARS, chart, backing } from './songs.js';
+import { Audio } from './audio.js?b=4';
+import { Stage } from './scene.js?b=4';
+import { SONGS, DIFFS, LANE_OF, BARS, chart, backing } from './songs.js?b=4';
 
 const $ = id => document.getElementById(id);
 const audio = new Audio();

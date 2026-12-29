@@ -1,5 +1,5 @@
 // Frost Beat · ฉาก 3D: ชุดกลองบนลานทะเลสาบน้ำแข็ง คริสตัล โคมลอย หิมะตก
-import * as THREE from './three.module.min.js';
+import * as THREE from './three.module.min.js?b=170';
 
 const PIECES = {
   //       position              radius  height  tilt(x)  kind
