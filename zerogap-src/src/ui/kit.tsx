@@ -26,7 +26,7 @@ export function Page({ title, back, right, children, sub }: { title: string; bac
   return (
     <div className="min-h-dvh scroll-pb">
       <header className="sticky top-0 z-20 pt-safe bg-[#f2f2f7]/90 dark:bg-black/85 backdrop-blur border-b border-black/5 dark:border-white/10 no-print">
-        <div className="mx-auto max-w-5xl px-4 pl-safe pr-safe h-12 flex items-center gap-2">
+        <div className="mx-auto max-w-5xl px-safe h-12 flex items-center gap-2">
           {back !== undefined && (
             <button
               onClick={() => (back === '' ? history.back() : go(back))}
@@ -42,7 +42,7 @@ export function Page({ title, back, right, children, sub }: { title: string; bac
         </div>
         {sub}
       </header>
-      <main className="mx-auto max-w-5xl px-4 pl-safe pr-safe pt-3 space-y-4">{children}</main>
+      <main className="mx-auto max-w-5xl px-safe pt-3 space-y-4">{children}</main>
     </div>
   );
 }
