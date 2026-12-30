@@ -1,0 +1,28 @@
+name: Gold EA LINE report
+on:
+  schedule:
+    - cron: "52 14 * * *"   # สำรอง 21:52 น. (เวลาไทย) — ตัวหลักคือ Apps Script 21:30
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: test
+        options: [quota, ping, test, auto, scheduled]
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: gold-ea-report } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: node report.mjs
+        env:
+          MODE: ${{ (inputs.mode == 'scheduled' || github.event_name == 'schedule') && 'auto' || inputs.mode }}
+          ONCE_PER_DAY: ${{ (inputs.mode == 'scheduled' || github.event_name == 'schedule') && '1' || '' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          OWNER_UID: ${{ vars.OWNER_UID }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
