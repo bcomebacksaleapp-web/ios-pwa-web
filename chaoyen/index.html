@@ -364,10 +364,10 @@ const WIKI = {
  kul:'Petronas Towers|Kuala Lumpur', pen:'Kek Lok Si|George Town, Penang', cam:'Cameron Highlands', jhb:'Sultan Abu Bakar State Mosque|Johor Bahru',
  kmg:'Stone Forest|Kunming', jhg:'Jinghong', dlu:'Three Pagodas|Dali City', ljg:'Old Town of Lijiang|Lijiang', sym:"Pu'er City",
  nng:'Nanning', kwl:'Li River|Guilin', can:'Canton Tower|Guangzhou', sha:'The Bund|Shanghai', pek:'Forbidden City|Beijing',
- sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei 101|Taipei', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
+ sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei|Taipei 101', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
  spk:'Sapporo Clock Tower|Sapporo'
 };
-const IMGK = 'chaoyen.img.v4';
+const IMGK = 'chaoyen.img.v5';
 let imgs = load(IMGK) || {};
 const imgQ = [], imgBusy = {}; let imgActive = 0;
 function saveImgs(){ try{ localStorage.setItem(IMGK, JSON.stringify(imgs)); }catch(e){} }
@@ -389,7 +389,7 @@ async function loadImg(id){
       const j = await r.json();
       const orig = j.originalimage, th = j.thumbnail;
       const file = commonsFile(orig?.source || th?.source);
-      if(!th?.source || !file || /\.(svg|gif|tiff?)$/i.test(file)) continue; // skip logos, maps, flags (usually SVG)
+      if(!th?.source || !file || /\.(svg|gif|tiff?)$/i.test(file) || /\.svg/i.test(th.source) || /logo|flag|map|seal|emblem|coat_of_arms|locator/i.test(file)) continue; // skip logos, maps, flags (usually SVG)
       // Wikimedia serves standard thumbnail widths (e.g. 330, 500, 960); pick the biggest the original allows
       const w = orig?.width||0; const big = w >= 960 ? th.source.replace(/\/\d+px-/, '/960px-') : w >= 500 ? th.source.replace(/\/\d+px-/, '/500px-') : th.source;
       imgs[id] = {t:Date.now(), src:th.source, big, title:j.title, page:j.content_urls?.desktop?.page || '', file, lang};
