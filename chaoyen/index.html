@@ -175,7 +175,7 @@ const BUILTIN = [
 
 const BKK = {lat:13.75,lon:100.50};
 const MORNING_HOURS = [5,6,7,8]; // "เช้า" = lowest temperature between 05:00 and 08:00 local time
-const LS = 'chaoyen.v1', LSD = 'chaoyen.data.v1', LSX = 'chaoyen.detail.v1';
+const LS = 'chaoyen.v1', LSD = /[?&]demo\b/.test(location.search)?'chaoyen.demo.v1':'chaoyen.data.v1', LSX = /[?&]demo\b/.test(location.search)?'chaoyen.demodetail.v1':'chaoyen.detail.v1';
 const FRESH_MS = 30*60*1000;
 
 const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRIES),fav:[],custom:[],hidden:[],showAll:false}, load(LS)||{});
@@ -211,7 +211,21 @@ function wx(code){
 
 /* ===== fetching ===== */
 function chunk(a,n){ const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o; }
-async function fetchJSON(url){ const r = await fetch(url); if(!r.ok){ let msg='HTTP '+r.status; try{ const j=await r.json(); if(j.reason) msg+=' '+j.reason; }catch(e){} throw new Error(msg); } return r.json(); }
+const DEMO = /[?&]demo\b/.test(location.search);
+function demoResp(lat, lon){ // synthetic numbers for previewing the layout only (?demo)
+  const base = 31-(lat-10)*0.95-(lon>105&&lat<15?3:0), days=[], time=[], temp=[], pp=[], wc=[];
+  for(let d=0; d<7; d++){ const iso=new Date(Date.now()+d*864e5+7*36e5).toISOString().slice(0,10); days.push(iso);
+    for(let h=0; h<24; h++){ time.push(iso+'T'+String(h).padStart(2,'0')+':00'); temp.push(+(base-6+6*Math.sin((h-9)/24*2*Math.PI)+Math.sin(d+lat)).toFixed(1)); pp.push((h*7+d*13)%60); wc.push([0,1,2,3,45,61][(h+d+Math.round(lat))%6]); } }
+  return {timezone:'Asia/Bangkok', current:{time:time[new Date().getUTCHours()+7], temperature_2m:base-2, apparent_temperature:base-3, relative_humidity_2m:62, wind_speed_10m:9, weather_code:1},
+    hourly:{time, temperature_2m:temp, precipitation_probability:pp, weather_code:wc},
+    daily:{time:days, weather_code:days.map((_,i)=>[0,1,2,3][i%4]), temperature_2m_max:days.map(()=>+(base+1).toFixed(1)), temperature_2m_min:days.map(()=>+(base-12).toFixed(1)),
+      precipitation_probability_max:days.map((_,i)=>(i*11)%50), sunrise:days.map(d=>d+'T06:38'), sunset:days.map(d=>d+'T18:02')}};
+}
+async function fetchJSON(url){
+  if(DEMO && url.startsWith(API)){ const u=new URL(url); const la=u.searchParams.get('latitude').split(',').map(Number), lo=u.searchParams.get('longitude').split(',').map(Number);
+    return la.length>1 ? la.map((x,i)=>demoResp(x,lo[i])) : demoResp(la[0],lo[0]); }
+  const r = await fetch(url);
+  if(r.status===429) throw new Error('บริการข้อมูลอากาศจำกัดจำนวนครั้งต่อวันแล้ว ลองใหม่ภายหลัง'); if(!r.ok){ let msg='HTTP '+r.status; try{ const j=await r.json(); if(j.reason) msg+=' '+j.reason; }catch(e){} throw new Error(msg); } return r.json(); }
 
 function morningOf(hourly, day){ // day = 'YYYY-MM-DD'
   let v = null;
@@ -376,6 +390,7 @@ function viewExplore(){
   return `<div class="page">
     <div class="hello"><span>${hello()} 👋</span>${loading?'<span class="spin"></span>':''}</div>
     <h1>หาเมืองเช้าเย็น</h1>
+    ${DEMO?'<div class="note" style="margin:6px 0 10px;color:#b45309">โหมดตัวอย่าง: ตัวเลขทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่พยากรณ์จริง</div>':''}
     <p class="lead">เมืองใหญ่ใกล้ไทยที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C</p>
     <button class="search" data-open-search>${I.search}<span>ค้นหาเมือง หรือเพิ่มเมืองใหม่</span></button>
     <div class="chips">${dayChips}</div>
