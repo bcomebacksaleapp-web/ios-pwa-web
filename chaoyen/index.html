@@ -367,14 +367,14 @@ const WIKI = {
  sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei 101|Taipei', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
  spk:'Sapporo Clock Tower|Sapporo'
 };
-const IMGK = 'chaoyen.img.v2';
+const IMGK = 'chaoyen.img.v3';
 let imgs = load(IMGK) || {};
 const imgQ = [], imgBusy = {}; let imgActive = 0;
 function saveImgs(){ try{ localStorage.setItem(IMGK, JSON.stringify(imgs)); }catch(e){} }
 function imgFresh(x){ return x && Date.now()-x.t < (x.none ? 864e5 : 14*864e5); }
 function commonsFile(u){ // only freely licensed Commons files; skip local (non-free) English-Wikipedia files
   if(!u || !u.includes('/wikipedia/commons/')) return null;
-  const parts = u.split('/'); const i = parts.indexOf('thumb');
+  const parts = u.split(/[?#]/)[0].split('/'); const i = parts.indexOf('thumb');
   return decodeURIComponent(i>=0 ? parts[i+3] : parts[parts.length-1]);
 }
 async function loadImg(id){
