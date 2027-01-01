@@ -69,6 +69,9 @@ h1{font-size:30px;line-height:1.15;margin:0 0 4px;letter-spacing:-.3px}
 .price small{display:block;color:var(--sub);font-size:11px}
 .price b{font-size:22px;color:var(--accent)}
 .price b.in{color:var(--accent2)}
+.price b.nr{color:#d97706}
+.bdg{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309;vertical-align:2px}
+.bdg.lt{background:rgba(255,255,255,.22);color:#fff;margin-bottom:6px}
 .note{background:var(--card);border-radius:18px;padding:16px;color:var(--sub);font-size:14px;box-shadow:var(--shadow);line-height:1.5}
 .toggle{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 4px;font-size:14px;color:var(--sub)}
 .sw{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:.2s}
@@ -178,7 +181,7 @@ const MORNING_HOURS = [5,6,7,8]; // "เช้า" = lowest temperature between 
 const LS = 'chaoyen.v1', LSD = /[?&]demo\b/.test(location.search)?'chaoyen.demo.v1':'chaoyen.data.v1', LSX = /[?&]demo\b/.test(location.search)?'chaoyen.demodetail.v1':'chaoyen.detail.v1';
 const FRESH_MS = 30*60*1000;
 
-const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRIES),fav:[],custom:[],hidden:[],showAll:false}, load(LS)||{});
+const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRIES),fav:[],custom:[],hidden:[],showAll:false,near:3,pin:['han']}, load(LS)||{});
 let data = (load(LSD)||{}).data || {};
 let dataTime = (load(LSD)||{}).t || 0;
 let details = load(LSX) || {};
@@ -192,7 +195,7 @@ function saveDetails(){ try{ const keys=Object.keys(details); if(keys.length>15)
 const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function allCities(){ return BUILTIN.concat(st.custom); }
-function activeCities(){ return allCities().filter(c => !st.hidden.includes(c.id) && (c.custom || st.countries.includes(c.c))); }
+function activeCities(){ return allCities().filter(c => st.pin.includes(c.id) || (!st.hidden.includes(c.id) && (c.custom || st.countries.includes(c.c)))); }
 function cityById(id){ return allCities().find(c=>c.id===id); }
 function countryName(c){ return COUNTRIES[c.c]?.n || c.country || c.c; }
 function flag(cc){ if(!cc||cc.length!==2) return ''; return String.fromCodePoint(...[...cc.toUpperCase()].map(ch=>127397+ch.charCodeAt(0))); }
@@ -292,6 +295,9 @@ function shortDay(i, iso){ if(i===0) return 'วันนี้'; const d=new Da
 function localTime(tz){ try{ return new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:tz}).format(new Date()); }catch(e){ return ''; } }
 const r0 = x => x==null ? '–' : Math.round(x);
 function inRange(v){ return v!=null && v>=st.min-0.5 && v<st.max+0.5; } // rounded value within range
+function isNear(v){ return st.near>0 && v!=null && !inRange(v) && v>=st.min-st.near-0.5 && v<st.max+st.near+0.5; }
+function counts(x){ return inRange(x.m) || isNear(x.m) || st.pin.includes(x.c.id); }
+function badge(x){ return st.pin.includes(x.c.id) ? '📌 ปักหมุด' : isNear(x.m) ? 'ใกล้เคียง' : ''; }
 
 /* ===== original scenery art (procedural SVG, no photos) ===== */
 function hash(s){ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
@@ -348,14 +354,14 @@ function bigCard({c,d,m}, di){
   return `<div class="big" role="button" tabindex="0" data-go="${esc(c.id)}">${art(c.id,m,d.code?.[di])}<div class="shade"></div>
     <div class="tag"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้':'เช้า')}</small>${r0(m)}°</div>
     <button class="heart" data-fav="${esc(c.id)}" aria-label="ถูกใจ">${I.heart(fav)}</button>
-    <div class="info"><div class="name">${esc(c.n)}</div><div class="where">${flag(c.c)} ${esc(c.sub||'')}, ${esc(countryName(c))}</div>
+    <div class="info">${badge({c,m})?`<div class="bdg lt">${badge({c,m})}</div>`:''}<div class="name">${esc(c.n)}</div><div class="where">${flag(c.c)} ${esc(c.sub||'')}, ${esc(countryName(c))}</div>
     <div class="row"><span>${wx(d.code?.[di])[0]} ${esc(wx(d.code?.[di])[1])}</span><span>สูง ${r0(d.max?.[di])}° · ฝน ${r0(d.pop?.[di])}%</span></div></div></div>`;
 }
 function itemRow({c,d,m}, di, dim){
   return `<button class="item${dim?' dim':''}" data-go="${esc(c.id)}"><div class="thumb">${art(c.id,m,d.code?.[di])}</div>
-    <div class="body"><div class="t1"><div style="min-width:0"><div class="nm">${esc(c.n)}</div><div class="sb">${flag(c.c)} ${esc(countryName(c))} · ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</div></div></div>
+    <div class="body"><div class="t1"><div style="min-width:0"><div class="nm">${esc(c.n)}${badge({c,m})?` <span class="bdg">${badge({c,m})}</span>`:''}</div><div class="sb">${flag(c.c)} ${esc(countryName(c))} · ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</div></div></div>
     <div class="t3"><div class="cond">${wx(d.code?.[di])[0]} ต่ำ ${r0(d.min?.[di])}° สูง ${r0(d.max?.[di])}°<br>ตอนนี้ ${r0(d.cur?.t)}° · ${esc(localTime(c.tz))}</div>
-    <div class="price"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้เช้า':'ตอนเช้า')}</small><b class="${inRange(m)?'in':''}">${r0(m)}°</b></div></div></div></button>`;
+    <div class="price"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้เช้า':'ตอนเช้า')}</small><b class="${inRange(m)?'in':isNear(m)?'nr':''}">${r0(m)}°</b></div></div></div></button>`;
 }
 
 function hello(){ const h=bkkHour(); return h<11?'สวัสดีตอนเช้า':h<16?'สวัสดีตอนบ่าย':h<19?'สวัสดีตอนเย็น':'สวัสดีตอนค่ำ'; }
@@ -364,8 +370,9 @@ function viewExplore(){
   const di = dayIndex();
   const anyDays = Object.values(data)[0]?.days || [];
   const rows = rowsFor(di).sort((a,b)=>(a.m??99)-(b.m??99));
-  const hit = rows.filter(x=>inRange(x.m));
-  const miss = rows.filter(x=>!inRange(x.m));
+  const hit = rows.filter(counts);
+  const miss = rows.filter(x=>!counts(x));
+  const exact = hit.filter(x=>inRange(x.m)).length;
   const dayChips = ['auto',0,1,2,3,4,5,6].map(v=>{
     const lab = v==='auto' ? 'อัตโนมัติ' : dayLabel(v, anyDays[v]);
     return `<button class="chip ${st.day===v?'on':''}" data-day="${v}">${esc(lab)}</button>`; }).join('');
@@ -378,9 +385,9 @@ function viewExplore(){
     body = loading ? `<div class="empty"><span class="spin"></span> กำลังดึงอุณหภูมิ ${activeCities().length} เมือง…</div>`
                    : `<div class="note">${lastErr?`<span class="err">${esc(lastErr)}</span><br>`:''}ยังไม่มีข้อมูล ลองกด “โหลดใหม่” ด้านล่าง</div>`;
   } else {
-    const top = hit.slice(0,6);
+    const top = hit.filter(x=>inRange(x.m)).concat(hit.filter(x=>!inRange(x.m))).slice(0,6);
     body += top.length ? `<div class="sec"><h2>เย็นสบายที่สุด</h2><span>${esc(dayLabel(di, anyDays[di]))}</span></div><div class="carousel">${top.map(x=>bigCard(x,di)).join('')}</div>` : '';
-    body += `<div class="sec"><h2>ตรงเงื่อนไข ${hit.length} เมือง</h2><span>จาก ${rows.length} เมือง</span></div>`;
+    body += `<div class="sec"><h2>ตรงเงื่อนไข ${hit.length} เมือง</h2><span>ในช่วงพอดี ${exact} · จาก ${rows.length} เมือง</span></div>`;
     body += hit.length ? `<div class="list">${hit.map(x=>itemRow(x,di)).join('')}</div>`
       : `<div class="note">ไม่มีเมืองไหนที่${esc(dayLabel(di, anyDays[di]))}อยู่ช่วง ${st.min}–${st.max}°C ลองเลือกวันอื่น หรือเปิด “แสดงเมืองอื่นด้วย” เพื่อดูเมืองที่ใกล้เคียง</div>`;
     body += `<div class="toggle"><span>แสดงเมืองอื่นด้วย (นอกช่วง)</span><button class="sw ${st.showAll?'on':''}" data-toggle="showAll" aria-label="แสดงเมืองอื่น"></button></div>`;
@@ -391,7 +398,7 @@ function viewExplore(){
     <div class="hello"><span>${hello()} 👋</span>${loading?'<span class="spin"></span>':''}</div>
     <h1>หาเมืองเช้าเย็น</h1>
     ${DEMO?'<div class="note" style="margin:6px 0 10px;color:#b45309">โหมดตัวอย่าง: ตัวเลขทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่พยากรณ์จริง</div>':''}
-    <p class="lead">เมืองใหญ่ใกล้ไทยที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C</p>
+    <p class="lead">เมืองใหญ่ใกล้ไทยที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C${st.near?` (นับใกล้เคียง ±${st.near}°)`:''}</p>
     <button class="search" data-open-search>${I.search}<span>ค้นหาเมือง หรือเพิ่มเมืองใหม่</span></button>
     <div class="chips">${dayChips}</div>
     <div class="chips">${pChips}</div>
@@ -418,12 +425,15 @@ function viewSettings(){
     <div class="box">
       <div class="rowi"><span>ต่ำสุด</span><div class="step"><button data-step="min,-1">−</button><b>${st.min}°</b><button data-step="min,1">+</button></div></div>
       <div class="rowi"><span>สูงสุด</span><div class="step"><button data-step="max,-1">−</button><b>${st.max}°</b><button data-step="max,1">+</button></div></div>
+      <div class="rowi"><span>นับเมืองที่ใกล้เคียง ±</span><div class="step"><button data-step="near,-1">−</button><b>${st.near}°</b><button data-step="near,1">+</button></div></div>
       <div class="rowi"><span>ค่าเริ่มต้น (10 ต้นๆ)</span><button class="chip" data-preset="10,14">10–14°C</button></div>
     </div>
     <div class="sec"><h2>ประเทศที่แสดง</h2></div>
     <div class="box">${Object.entries(COUNTRIES).map(([k,v])=>`<div class="rowi"><span>${flag(k)} ${v.n} <span style="color:var(--sub);font-size:13px">(${BUILTIN.filter(c=>c.c===k).length} เมือง)</span></span><button class="sw ${st.countries.includes(k)?'on':''}" data-country="${k}" aria-label="${v.n}"></button></div>`).join('')}</div>
     <div class="sec"><h2>เมืองที่เพิ่มเอง</h2></div>
     <div class="box">${st.custom.length ? st.custom.map(c=>`<div class="rowi"><span>${flag(c.c)} ${esc(c.n)} <span style="color:var(--sub);font-size:13px">${esc(c.sub||'')}</span></span><button class="chip" data-del="${esc(c.id)}">ลบ</button></div>`).join('') : '<div class="rowi" style="color:var(--sub)">ยังไม่มี เพิ่มได้จากช่องค้นหา</div>'}</div>
+    <div class="sec"><h2>ปักหมุด (นับเสมอ)</h2></div>
+    <div class="box">${st.pin.map(id=>cityById(id)).filter(Boolean).map(c=>`<div class="rowi"><span>📌 ${flag(c.c)} ${esc(c.n)}</span><button class="chip" data-pin="${esc(c.id)}">เลิกปักหมุด</button></div>`).join('') || '<div class="rowi" style="color:var(--sub)">ยังไม่มี ปักหมุดได้จากหน้ารายละเอียดเมือง</div>'}</div>
     ${hid.length?`<div class="sec"><h2>เมืองที่ซ่อนไว้</h2></div><div class="box">${hid.map(c=>`<div class="rowi"><span>${flag(c.c)} ${esc(c.n)}</span><button class="chip" data-unhide="${esc(c.id)}">แสดงอีกครั้ง</button></div>`).join('')}</div>`:''}
     <div class="sec"><h2>ข้อมูล</h2></div>
     <div class="box"><div class="rowi"><span>โหลดข้อมูลใหม่ทั้งหมด</span><button class="chip" data-refresh>โหลดใหม่</button></div>
@@ -469,6 +479,7 @@ function viewDetail(id){
       ${stats}
       ${D?`<div class="sec"><h2>24 ชั่วโมงข้างหน้า</h2><span>ช่องสีฟ้า = ช่วงเช้า</span></div><div class="box"><div class="hours">${hours}</div></div>
       <div class="sec"><h2>7 วันข้างหน้า</h2><span>ตัวเลขขวา = อุณหภูมิตอนเช้า</span></div><div class="box days">${days}</div>`:''}
+      <button class="cta" style="display:block;width:100%;margin-top:18px;background:${st.pin.includes(c.id)?'var(--chip)':'var(--accent)'};color:${st.pin.includes(c.id)?'var(--text)':'#fff'}" data-pin="${esc(c.id)}">${st.pin.includes(c.id)?'📌 ปักหมุดอยู่ · แตะเพื่อเลิก':'📌 ปักหมุด ให้นับเมืองนี้เสมอ'}</button>
       <button class="linkbtn" data-${c.custom?'del':'hide'}="${esc(c.id)}">${c.custom?'ลบเมืองนี้':'ซ่อนเมืองนี้จากรายการ'}</button>
       <div class="foot">ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · ภาพวิววาดขึ้นเอง</div>
     </div>
@@ -522,7 +533,7 @@ function render(){
 }
 
 document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-fav],[data-go],[data-day],[data-preset],[data-country],[data-toggle],[data-refresh],[data-open-search],[data-close],[data-addgeo],[data-back],[data-tab],[data-go-tab],[data-step],[data-del],[data-hide],[data-unhide]');
+  const t = e.target.closest('[data-fav],[data-go],[data-day],[data-preset],[data-country],[data-toggle],[data-refresh],[data-open-search],[data-close],[data-addgeo],[data-back],[data-tab],[data-go-tab],[data-step],[data-del],[data-hide],[data-unhide],[data-pin]');
   if(!t) return;
   const ds = t.dataset;
   if(ds.fav!==undefined){ e.preventDefault(); e.stopPropagation(); const i=st.fav.indexOf(ds.fav); i<0?st.fav.push(ds.fav):st.fav.splice(i,1); save(); render(); return; }
@@ -538,9 +549,10 @@ document.addEventListener('click', e=>{
   if(ds.back!==undefined){ if(history.length>1) history.back(); else location.hash='#/'; return; }
   if(ds.tab!==undefined){ location.hash = ds.tab==='explore'?'#/':'#/'+ds.tab; return; }
   if(ds.goTab!==undefined){ location.hash = '#/'+ds.goTab; return; }
-  if(ds.step!==undefined){ const [k,dv]=ds.step.split(','); st[k]+= +dv; if(st.min>st.max){ if(k==='min') st.max=st.min; else st.min=st.max; } st.min=Math.max(-20,st.min); st.max=Math.min(40,st.max); save(); render(); return; }
+  if(ds.step!==undefined){ const [k,dv]=ds.step.split(','); st[k]+= +dv; if(st.min>st.max){ if(k==='min') st.max=st.min; else st.min=st.max; } st.min=Math.max(-20,st.min); st.max=Math.min(40,st.max); st.near=Math.max(0,Math.min(8,st.near)); save(); render(); return; }
   if(ds.del!==undefined){ st.custom=st.custom.filter(c=>c.id!==ds.del); st.fav=st.fav.filter(x=>x!==ds.del); delete data[ds.del]; save(); saveData(); if(route().p==='city') location.hash='#/'; else render(); return; }
   if(ds.hide!==undefined){ if(!st.hidden.includes(ds.hide)) st.hidden.push(ds.hide); save(); location.hash='#/'; return; }
+  if(ds.pin!==undefined){ const i=st.pin.indexOf(ds.pin); i<0?st.pin.push(ds.pin):st.pin.splice(i,1); save(); render(); refresh(); return; }
   if(ds.unhide!==undefined){ st.hidden=st.hidden.filter(x=>x!==ds.unhide); save(); render(); refresh(); return; }
 });
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.closest('.big')){ e.target.closest('.big').click(); } });
