@@ -390,9 +390,10 @@ async function loadImg(id){
       const orig = j.originalimage, th = j.thumbnail;
       const file = commonsFile(orig?.source || th?.source);
       if(!th?.source || !file) continue;
-      const big = (orig?.width||0) >= 800 ? th.source.replace(/\/\d+px-/, '/800px-') : (orig?.width >= 640 ? orig.source : th.source);
+      // Wikimedia serves standard thumbnail widths (e.g. 330, 500, 960); pick the biggest the original allows
+      const w = orig?.width||0; const big = w >= 960 ? th.source.replace(/\/\d+px-/, '/960px-') : w >= 500 ? th.source.replace(/\/\d+px-/, '/500px-') : th.source;
       imgs[id] = {t:Date.now(), src:th.source, big, title:j.title, page:j.content_urls?.desktop?.page || '', file, lang};
-      saveImgs(); applyImg(id); return;
+      saveImgs(); applyImg(id); if(route().p==='city' && route().id===id) render(); return;
     }catch(e){ netFail++; }
   }
   if(!netFail){ imgs[id] = {t:Date.now(), none:1}; saveImgs(); }
