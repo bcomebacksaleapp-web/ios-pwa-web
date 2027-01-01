@@ -58,6 +58,9 @@ h1{font-size:30px;line-height:1.15;margin:0 0 4px;letter-spacing:-.3px}
 .list{display:flex;flex-direction:column;gap:12px}
 .item{display:flex;gap:14px;background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--shadow);text-align:left;width:100%;align-items:stretch}
 .item.dim{opacity:.55}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.ph.ok{opacity:1}
+.credit{color:var(--sub);font-size:12px;margin-top:6px;line-height:1.5}
 .thumb{flex:none;width:96px;height:96px;border-radius:15px;overflow:hidden;position:relative}
 .item .body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 4px 2px 0}
 .item .t1{display:flex;justify-content:space-between;gap:8px}
@@ -340,6 +343,80 @@ function art(id, temp, code){
     <rect width="400" height="330" fill="url(#s${uid})"/>${sun}${clouds}${mountains}</svg>`;
 }
 
+
+/* ===== landmark photos: Wikipedia page summary (lead image) → Wikimedia Commons, free licences only ===== */
+// id → "Landmark article|fallback article" on English Wikipedia
+const WIKI = {
+ bkk:'Wat Arun|Bangkok', cnx:'Wat Phra That Doi Suthep|Chiang Mai', cei:'Wat Rong Khun|Chiang Rai', hgn:'Wat Phra That Doi Kong Mu|Mae Hong Son',
+ nnt:'Wat Phumin|Nan, Thailand', lpt:'Wat Phra That Lampang Luang|Lampang', pyo:'Kwan Phayao|Phayao', pre:'Wat Phra That Cho Hae|Phrae',
+ loe:'Phu Kradueng National Park|Loei', phs:'Wat Phra Si Rattana Mahathat, Phitsanulok|Phitsanulok', tak:'Bhumibol Dam|Tak, Thailand',
+ pnb:'Si Thep Historical Park|Phetchabun', uth:'Ban Chiang|Udon Thani', kkc:'Khon Kaen', nak:'Phimai Historical Park|Nakhon Ratchasima',
+ ubp:'Pha Taem National Park|Ubon Ratchathani', snk:'Wat Phra That Choeng Chum|Sakon Nakhon', nkh:'Thai–Lao Friendship Bridge|Nong Khai',
+ kyi:'Khao Yai National Park', hhq:'Hua Hin railway station|Hua Hin',
+ vte:'Pha That Luang|Vientiane', lpq:'Wat Xieng Thong|Luang Prabang', vvn:'Vang Vieng', xkh:'Plain of Jars|Phonsavan', pkz:'Wat Phou|Pakse',
+ zvk:'Savannakhet', lxg:'Luang Namtha', ody:'Muang Xay',
+ rgn:'Shwedagon Pagoda|Yangon', mdl:'Mandalay Palace|Mandalay', nyt:'Uppatasanti Pagoda|Naypyidaw', tgy:'Inle Lake|Taunggyi', thl:'Tachileik',
+ ket:'Kengtung', nyu:'Bagan', lsh:'Lashio', pol:'National Kandawgyi Gardens|Pyin Oo Lwin', myt:'Myitkyina', mnu:'Kyaikthanlan Pagoda|Mawlamyine',
+ pnh:'Royal Palace, Phnom Penh|Phnom Penh', rep:'Angkor Wat|Siem Reap', bbm:'Battambang', kos:'Sihanoukville', mwv:'Bou Sra Waterfall|Senmonorom',
+ han:'Hoàn Kiếm Lake|Hanoi', sgn:'Notre-Dame Cathedral Basilica of Saigon|Ho Chi Minh City', dad:'Golden Bridge (Vietnam)|Da Nang',
+ hui:'Imperial City of Huế|Huế', dli:'Xuân Hương Lake|Da Lat', sap:'Fansipan|Sa Pa', hph:'Haiphong', hlg:'Hạ Long Bay|Hạ Long',
+ dib:'Điện Biên Phủ', hag:'Mã Pí Lèng Pass|Hà Giang', pxu:'Pleiku', bmv:'Buôn Ma Thuột', vii:'Vinh', cxr:'Po Nagar|Nha Trang',
+ kul:'Petronas Towers|Kuala Lumpur', pen:'Kek Lok Si|George Town, Penang', cam:'Cameron Highlands', jhb:'Sultan Abu Bakar State Mosque|Johor Bahru',
+ kmg:'Stone Forest|Kunming', jhg:'Jinghong', dlu:'Three Pagodas|Dali City', ljg:'Old Town of Lijiang|Lijiang', sym:"Pu'er City",
+ nng:'Nanning', kwl:'Li River|Guilin', can:'Canton Tower|Guangzhou', sha:'The Bund|Shanghai', pek:'Forbidden City|Beijing',
+ sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei 101|Taipei', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
+ spk:'Sapporo Clock Tower|Sapporo'
+};
+const IMGK = 'chaoyen.img.v1';
+let imgs = load(IMGK) || {};
+const imgQ = [], imgBusy = {}; let imgActive = 0;
+function saveImgs(){ try{ localStorage.setItem(IMGK, JSON.stringify(imgs)); }catch(e){} }
+function imgFresh(x){ return x && Date.now()-x.t < (x.none ? 864e5 : 14*864e5); }
+function commonsFile(u){ // only freely licensed Commons files; skip local (non-free) English-Wikipedia files
+  if(!u || !u.includes('/wikipedia/commons/')) return null;
+  const parts = u.split('/'); const i = parts.indexOf('thumb');
+  return decodeURIComponent(i>=0 ? parts[i+3] : parts[parts.length-1]);
+}
+async function loadImg(id){
+  const c = cityById(id); if(!c) return;
+  const lang = WIKI[id] ? 'en' : 'th';
+  const titles = WIKI[id] ? WIKI[id].split('|') : [c.n];
+  let netFail = 0;
+  for(const t of titles){
+    try{
+      const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g,'_'))}`);
+      if(!r.ok) continue;
+      const j = await r.json();
+      const orig = j.originalimage, th = j.thumbnail;
+      const file = commonsFile(orig?.source || th?.source);
+      if(!th?.source || !file) continue;
+      const big = (orig?.width||0) >= 800 ? th.source.replace(/\/\d+px-/, '/800px-') : (orig?.width >= 640 ? orig.source : th.source);
+      imgs[id] = {t:Date.now(), src:th.source, big, title:j.title, page:j.content_urls?.desktop?.page || '', file, lang};
+      saveImgs(); applyImg(id); return;
+    }catch(e){ netFail++; }
+  }
+  if(!netFail){ imgs[id] = {t:Date.now(), none:1}; saveImgs(); }
+}
+function pumpImg(){ while(imgActive<4 && imgQ.length){ const id = imgQ.shift(); imgActive++; loadImg(id).finally(()=>{ imgActive--; delete imgBusy[id]; pumpImg(); }); } }
+function needImg(id){ if(imgFresh(imgs[id]) || imgBusy[id]) return; imgBusy[id]=1; imgQ.push(id); pumpImg(); }
+function applyImg(id){ const x = imgs[id]; if(!x || x.none) return;
+  document.querySelectorAll(`img[data-img="${CSS.escape(id)}"]`).forEach(el=>{ if(!el.getAttribute('src')) el.src = el.dataset.size==='big' ? x.big : x.src; }); }
+// photo over the drawn scenery; the drawing stays underneath when offline or no photo
+function pic(id, temp, code, size){
+  const x = imgs[id]; const src = x && !x.none ? (size==='big' ? x.big : x.src) : '';
+  return art(id,temp,code) + `<img class="ph" alt="" data-img="${esc(id)}" data-size="${size||'sm'}" ${src?`src="${esc(src)}"`:''} onload="this.classList.add('ok')" onerror="if(this.dataset.size==='big'&&imgs[this.dataset.img]&&this.src!==imgs[this.dataset.img].src){this.src=imgs[this.dataset.img].src}else{this.remove()}">`;
+}
+async function loadCredit(id){
+  const x = imgs[id]; if(!x || x.none || x.lic!==undefined) return;
+  try{
+    const j = await fetchJSON('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'extmetadata',titles:'File:'+x.file,format:'json',origin:'*'}));
+    const pg = Object.values(j.query?.pages||{})[0]; const m = pg?.imageinfo?.[0]?.extmetadata || {};
+    const strip = h => { const d=document.createElement('div'); d.innerHTML=h||''; return (d.textContent||'').trim(); };
+    x.artist = strip(m.Artist?.value).slice(0,80); x.lic = strip(m.LicenseShortName?.value).slice(0,40); saveImgs();
+    if(route().id===id) render();
+  }catch(e){}
+}
+
 /* ===== icons ===== */
 const I = {
   search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -360,14 +437,14 @@ function rowsFor(di){
 
 function bigCard({c,d,m}, di){
   const fav = st.fav.includes(c.id);
-  return `<div class="big" role="button" tabindex="0" data-go="${esc(c.id)}">${art(c.id,m,d.code?.[di])}<div class="shade"></div>
+  return `<div class="big" role="button" tabindex="0" data-go="${esc(c.id)}">${pic(c.id,m,d.code?.[di],'big')}<div class="shade"></div>
     <div class="tag"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้':'เช้า')}</small>${r0(m)}°</div>
     <button class="heart" data-fav="${esc(c.id)}" aria-label="ถูกใจ">${I.heart(fav)}</button>
     <div class="info">${badge({c,m})?`<div class="bdg lt">${badge({c,m})}</div>`:''}<div class="name">${esc(c.n)}</div><div class="where">${flag(c.c)} ${esc(c.sub||'')}, ${esc(countryName(c))}</div>
     <div class="row"><span>${wx(d.code?.[di])[0]} ${esc(wx(d.code?.[di])[1])}</span><span>สูง ${r0(d.max?.[di])}° · ฝน ${r0(d.pop?.[di])}%</span></div></div></div>`;
 }
 function itemRow({c,d,m}, di, dim){
-  return `<button class="item${dim?' dim':''}" data-go="${esc(c.id)}"><div class="thumb">${art(c.id,m,d.code?.[di])}</div>
+  return `<button class="item${dim?' dim':''}" data-go="${esc(c.id)}"><div class="thumb">${pic(c.id,m,d.code?.[di])}</div>
     <div class="body"><div class="t1"><div style="min-width:0"><div class="nm">${esc(c.n)}${badge({c,m})?` <span class="bdg">${badge({c,m})}</span>`:''}</div><div class="sb">${flag(c.c)} ${esc(countryName(c))} · ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</div></div></div>
     <div class="t3"><div class="cond">${wx(d.code?.[di])[0]} ต่ำ ${r0(d.min?.[di])}° สูง ${r0(d.max?.[di])}°<br>ตอนนี้ ${r0(d.cur?.t)}° · ${esc(localTime(c.tz))}</div>
     <div class="price"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้เช้า':'ตอนเช้า')}</small><b class="${inRange(m)?'in':isNear(m)?'nr':''}">${r0(m)}°</b></div></div></div></button>`;
@@ -416,7 +493,7 @@ function viewExplore(){
     ${body}
     <div class="foot">อัปเดตล่าสุด ${esc(upd)} · <a href="#" data-refresh>โหลดใหม่</a><br>
       “เช้า” = อุณหภูมิต่ำสุดช่วง 05:00–08:00 เวลาท้องถิ่น (พยากรณ์)<br>
-      ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</div>
+      ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)<br>ภาพสถานที่จาก Wikipedia / Wikimedia Commons ตามสัญญาอนุญาตของแต่ละภาพ (ดูเครดิตในหน้าเมือง)</div>
   </div>`;
 }
 
@@ -446,7 +523,7 @@ function viewSettings(){
     ${hid.length?`<div class="sec"><h2>เมืองที่ซ่อนไว้</h2></div><div class="box">${hid.map(c=>`<div class="rowi"><span>${flag(c.c)} ${esc(c.n)}</span><button class="chip" data-unhide="${esc(c.id)}">แสดงอีกครั้ง</button></div>`).join('')}</div>`:''}
     <div class="sec"><h2>ข้อมูล</h2></div>
     <div class="box"><div class="rowi"><span>โหลดข้อมูลใหม่ทั้งหมด</span><button class="chip" data-refresh>โหลดใหม่</button></div>
-      <div class="rowi" style="display:block;color:var(--sub);font-size:13px;line-height:1.6">ข้อมูลพยากรณ์จาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> ใช้ฟรีแบบไม่ใช้เชิงพาณิชย์ ไม่ต้องใช้คีย์ (CC BY 4.0) · เก็บข้อมูลล่าสุดในเครื่อง เปิดได้แม้ออฟไลน์ · ภาพวิวในแอปวาดขึ้นเอง ไม่ใช่ภาพถ่ายจริงของเมือง · การตั้งค่าเก็บในเครื่องนี้เท่านั้น (แอปบนหน้าโฮมแยกกับ Safari)</div></div>
+      <div class="rowi" style="display:block;color:var(--sub);font-size:13px;line-height:1.6">ข้อมูลพยากรณ์จาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> ใช้ฟรีแบบไม่ใช้เชิงพาณิชย์ ไม่ต้องใช้คีย์ (CC BY 4.0) · เก็บข้อมูลล่าสุดในเครื่อง เปิดได้แม้ออฟไลน์ · ภาพสถานที่จาก Wikipedia / Wikimedia Commons (ใช้เฉพาะภาพที่อนุญาตให้ใช้ต่อได้ เครดิตอยู่ในหน้าเมือง) เมืองที่ไม่มีรูปใช้ภาพวาดแทน · การตั้งค่าเก็บในเครื่องนี้เท่านั้น (แอปบนหน้าโฮมแยกกับ Safari)</div></div>
   </div>`;
 }
 
@@ -478,11 +555,13 @@ function viewDetail(id){
   } else if(c._err){ stats = `<div class="note" style="margin-top:14px"><span class="err">ดึงข้อมูลไม่สำเร็จ (${esc(c._err)})</span></div>`; }
   else { stats = `<div class="empty"><span class="spin"></span> กำลังโหลดพยากรณ์…</div>`; }
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lon}`;
-  return `<div class="hero">${art(c.id,m,L?.code?.[di])}<div class="shade"></div>
+  return `<div class="hero">${pic(c.id,m,L?.code?.[di],'big')}<div class="shade"></div>
       <button class="hbtn l" data-back aria-label="กลับ">${I.back}</button>
       <button class="hbtn r" data-fav="${esc(c.id)}" aria-label="ถูกใจ" style="padding:10px">${I.heart(fav)}</button></div>
     <div class="sheet">
       <h2 class="dname">${esc(c.n)}</h2>
+      ${(()=>{ const x=imgs[c.id]; if(!x||x.none) return ''; loadCredit(c.id);
+        return `<div class="credit">📷 ${esc(x.title)}${x.artist?' · '+esc(x.artist):''}${x.lic?' · '+esc(x.lic):''} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.file)}" target="_blank" rel="noopener">ที่มาภาพ</a></div>`; })()}
       <div class="dsub"><span>${flag(c.c)} ${esc(c.sub?c.sub+', ':'')}${esc(countryName(c))}</span><span>🕒 ${esc(localTime(c.tz))}</span><span>✈️ ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</span></div>
       ${morn7}
       ${stats}
@@ -490,7 +569,7 @@ function viewDetail(id){
       <div class="sec"><h2>7 วันข้างหน้า</h2><span>ตัวเลขขวา = อุณหภูมิตอนเช้า</span></div><div class="box days">${days}</div>`:''}
       <button class="cta" style="display:block;width:100%;margin-top:18px;background:${st.pin.includes(c.id)?'var(--chip)':'var(--accent)'};color:${st.pin.includes(c.id)?'var(--text)':'#fff'}" data-pin="${esc(c.id)}">${st.pin.includes(c.id)?'📌 ปักหมุดอยู่ · แตะเพื่อเลิก':'📌 ปักหมุด ให้นับเมืองนี้เสมอ'}</button>
       <button class="linkbtn" data-${c.custom?'del':'hide'}="${esc(c.id)}">${c.custom?'ลบเมืองนี้':'ซ่อนเมืองนี้จากรายการ'}</button>
-      <div class="foot">ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · ภาพวิววาดขึ้นเอง</div>
+      <div class="foot">ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · ภาพจาก Wikipedia / Wikimedia Commons (เมืองที่ไม่มีรูปใช้ภาพวาด)</div>
     </div>
     <div class="book"><div class="p"><small>${esc(dayLabel(di, L?.days?.[di]))}</small><b>${r0(m)}°C</b></div><a class="cta" href="${mapUrl}" target="_blank" rel="noopener">ดูบนแผนที่</a></div>`;
 }
@@ -537,6 +616,7 @@ function render(){
   const y = window.scrollY;
   app.innerHTML = r.p==='city' ? viewDetail(r.id) : r.p==='fav' ? viewFav() : r.p==='settings' ? viewSettings() : viewExplore();
   renderTabs(r.p);
+  document.querySelectorAll('img[data-img]:not([src])').forEach(el=>needImg(el.dataset.img));
   const key = r.p+'/'+r.id;
   if(key!==lastRoute){ window.scrollTo(0,0); lastRoute=key; } else window.scrollTo(0,y);
 }
