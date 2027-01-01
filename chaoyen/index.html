@@ -145,7 +145,8 @@ const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
 const COUNTRIES = {
   TH:{n:'ไทย',tz:'Asia/Bangkok'}, LA:{n:'ลาว',tz:'Asia/Vientiane'}, MM:{n:'เมียนมา',tz:'Asia/Yangon'},
   KH:{n:'กัมพูชา',tz:'Asia/Phnom_Penh'}, VN:{n:'เวียดนาม',tz:'Asia/Ho_Chi_Minh'},
-  MY:{n:'มาเลเซีย',tz:'Asia/Kuala_Lumpur'}, CN:{n:'จีนตอนใต้',tz:'Asia/Shanghai'}
+  MY:{n:'มาเลเซีย',tz:'Asia/Kuala_Lumpur'}, SG:{n:'สิงคโปร์',tz:'Asia/Singapore'}, CN:{n:'จีน',tz:'Asia/Shanghai'},
+  HK:{n:'ฮ่องกง',tz:'Asia/Hong_Kong'}, TW:{n:'ไต้หวัน',tz:'Asia/Taipei'}, JP:{n:'ญี่ปุ่น',tz:'Asia/Tokyo'}
 };
 // Major cities in Thailand and neighbouring countries (plus southern China). [id, Thai name, country, lat, lon, region]
 const BUILTIN = [
@@ -173,7 +174,10 @@ const BUILTIN = [
  ['jhb','ยะโฮร์บาห์รู','MY',1.49,103.74,'รัฐยะโฮร์'],
  ['kmg','คุนหมิง','CN',25.04,102.71,'ยูนนาน'],['jhg','เชียงรุ่ง (จิ่งหง)','CN',22.01,100.80,'ยูนนาน'],['dlu','ต้าหลี่','CN',25.61,100.27,'ยูนนาน'],
  ['ljg','ลี่เจียง','CN',26.87,100.23,'ยูนนาน'],['sym','ผูเอ่อร์','CN',22.78,100.97,'ยูนนาน'],['nng','หนานหนิง','CN',22.82,108.32,'กวางสี'],
- ['kwl','กุ้ยหลิน','CN',25.27,110.29,'กวางสี'],['can','กว่างโจว','CN',23.13,113.26,'กวางตุ้ง']
+ ['kwl','กุ้ยหลิน','CN',25.27,110.29,'กวางสี'],['can','กว่างโจว','CN',23.13,113.26,'กวางตุ้ง'],
+ ['sha','เซี่ยงไฮ้','CN',31.23,121.47,'จีนตะวันออก'],['pek','ปักกิ่ง','CN',39.90,116.41,'จีนเหนือ'],
+ ['sin','สิงคโปร์','SG',1.35,103.82,'สิงคโปร์'],['hkg','ฮ่องกง','HK',22.32,114.17,'เกาลูน'],['tpe','ไทเป','TW',25.03,121.57,'ไต้หวันเหนือ'],
+ ['osa','โอซาก้า','JP',34.69,135.50,'คันไซ'],['tyo','โตเกียว','JP',35.68,139.69,'คันโต'],['spk','ซัปโปโร (ฮอกไกโด)','JP',43.06,141.35,'ฮอกไกโด']
 ].map(([id,n,c,lat,lon,sub])=>({id,n,c,lat,lon,sub,tz:COUNTRIES[c].tz}));
 
 const BKK = {lat:13.75,lon:100.50};
@@ -182,6 +186,9 @@ const LS = 'chaoyen.v1', LSD = /[?&]demo\b/.test(location.search)?'chaoyen.demo.
 const FRESH_MS = 30*60*1000;
 
 const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRIES),fav:[],custom:[],hidden:[],showAll:false,near:3,pin:['han']}, load(LS)||{});
+// one-time upgrade (Jan 1 2027): user asked to add and always count these cities
+if(!st.mig2){ ['SG','HK','TW','JP'].forEach(k=>{ if(!st.countries.includes(k)) st.countries.push(k); });
+  ['han','lpq','osa','tyo','spk','tpe','hkg','sin','sha','pek'].forEach(id=>{ if(!st.pin.includes(id)) st.pin.push(id); }); st.mig2=1; save(); }
 let data = (load(LSD)||{}).data || {};
 let dataTime = (load(LSD)||{}).t || 0;
 let details = load(LSX) || {};
@@ -398,7 +405,7 @@ function viewExplore(){
     <div class="hello"><span>${hello()} 👋</span>${loading?'<span class="spin"></span>':''}</div>
     <h1>หาเมืองเช้าเย็น</h1>
     ${DEMO?'<div class="note" style="margin:6px 0 10px;color:#b45309">โหมดตัวอย่าง: ตัวเลขทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่พยากรณ์จริง</div>':''}
-    <p class="lead">เมืองใหญ่ใกล้ไทยที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C${st.near?` (นับใกล้เคียง ±${st.near}°)`:''}</p>
+    <p class="lead">เมืองใหญ่ในเอเชียที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C${st.near?` (นับใกล้เคียง ±${st.near}°)`:''}</p>
     <button class="search" data-open-search>${I.search}<span>ค้นหาเมือง หรือเพิ่มเมืองใหม่</span></button>
     <div class="chips">${dayChips}</div>
     <div class="chips">${pChips}</div>
