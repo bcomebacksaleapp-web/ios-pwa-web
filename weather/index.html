@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ฟ้าหน้างาน</title>
+<meta name="description" content="พยากรณ์อากาศหลายพื้นที่ พร้อมคำแนะนำงานหน้างาน">
+<meta name="theme-color" content="#3d6a9e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ฟ้าหน้างาน">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Sukhumvit Set","Noto Sans Thai",sans-serif;color:#fff;
+  background:linear-gradient(180deg,#34587f,#5f7f9f 60%,#6d8094);background-attachment:fixed;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+input{font-size:16px;font-family:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 16px 8px;
+  background:linear-gradient(180deg,rgba(40,70,105,.85),rgba(40,70,105,.55));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.top h1{flex:1;margin:0;font-size:26px;font-weight:700;letter-spacing:.2px}
+.rbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);font-size:19px;display:grid;place-items:center}
+.chip{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);white-space:nowrap}
+.chip.ok::before{content:"● ";color:#7ef29d}.chip.sick::before{content:"● ";color:#ff8a80}.chip.sending::before{content:"● ";color:#ffd66b}
+.wrap{padding:6px 14px 120px;max-width:620px;margin:0 auto}
+.upd{font-size:12px;opacity:.75;text-align:center;margin:4px 0 10px}
+.card{position:relative;overflow:hidden;border-radius:22px;padding:14px 16px 12px;margin-bottom:12px;min-height:118px;
+  box-shadow:0 6px 18px rgba(0,0,0,.12);border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;justify-content:space-between;width:100%;text-align:left}
+.card::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% -10%,rgba(255,255,255,.28),transparent 60%);pointer-events:none}
+.card .r1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:relative;z-index:1}
+.card .nm{font-size:24px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.15)}
+.card .tm{font-size:14px;font-weight:600;opacity:.9;margin-top:2px}
+.card .tp{font-size:52px;font-weight:300;line-height:1;letter-spacing:-1px}
+.card .r2{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:10px;position:relative;z-index:1;font-size:15px;font-weight:600}
+.card .hl{white-space:nowrap}
+.rain{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(0,30,70,.28);margin-left:6px}
+.rain.hot{background:rgba(255,200,60,.35)}
+.edit .card{min-height:0}
+.ebar{display:none;gap:6px;position:relative;z-index:2;margin-top:10px}
+.edit .ebar{display:flex}
+.ebar button{flex:1;padding:8px 0;border-radius:12px;background:rgba(0,0,0,.2);font-size:14px;font-weight:600}
+.locbtn{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:18px;margin-bottom:12px;background:rgba(255,255,255,.14);border:1px dashed rgba(255,255,255,.45);font-size:15px;font-weight:600}
+.search{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(40,60,85,.9),rgba(40,60,85,0))}
+.search .in{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:0 14px;height:48px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.search input{flex:1;background:none;border:0;outline:0;color:#fff;height:100%}
+.search input::placeholder{color:rgba(255,255,255,.7)}
+.results{max-width:620px;margin:0 auto 8px;border-radius:18px;overflow:hidden;background:rgba(30,45,65,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);max-height:50vh;overflow-y:auto}
+.results:empty{display:none}
+.results button{display:block;width:100%;text-align:left;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+.results small{opacity:.7}
+/* detail */
+.det{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .28s ease;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(40px + env(safe-area-inset-bottom))}
+.det.on{transform:none}
+.det .in{max-width:620px;margin:0 auto}
+.det .bar{display:flex;justify-content:space-between;align-items:center}
+.hero{text-align:center;padding:18px 0 14px}
+.hero .nm{font-size:30px;font-weight:600}
+.hero .tp{font-size:96px;font-weight:200;line-height:1;margin:4px 0 0 20px}
+.hero .cd{font-size:20px;font-weight:600;opacity:.95}
+.hero .hl{font-size:18px;font-weight:600}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.dots i.on{background:#fff}
+.box{background:rgba(0,20,50,.18);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:12px 14px;margin-bottom:12px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.box h3{margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.3px;opacity:.7;text-transform:uppercase}
+.hours{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.hours::-webkit-scrollbar{display:none}
+.hours div{flex:0 0 52px;text-align:center;font-size:14px;font-weight:600}
+.hours .ic{font-size:22px;margin:6px 0 2px}.hours .pp{font-size:11px;color:#9fd6ff;height:14px}
+.day{display:grid;grid-template-columns:62px 34px 40px 1fr 40px;align-items:center;gap:6px;padding:9px 0;border-top:1px solid rgba(255,255,255,.12);font-size:16px;font-weight:600}
+.day:first-of-type{border-top:0}
+.day .pp{font-size:11px;color:#9fd6ff;text-align:center}
+.day .lo{opacity:.65;text-align:right}
+.tbar{position:relative;height:5px;border-radius:3px;background:rgba(0,0,0,.2)}
+.tbar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#8fd3ff,#ffd27a,#ff9a5a)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tiles .box{margin:0;min-height:112px}
+.tiles .v{font-size:30px;font-weight:500}.tiles .s{font-size:13px;opacity:.85;margin-top:4px;line-height:1.35}
+.adv div{display:flex;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14.5px;line-height:1.4}
+.adv div:first-of-type{border-top:0}.adv b{display:block}
+.note{font-size:11.5px;opacity:.65;margin-top:6px}
+/* sheet */
+.mask{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{width:100%;max-width:620px;max-height:88vh;overflow-y:auto;background:#1f3249;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-size:20px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:600;font-size:15px}
+.btn.pri{background:#4a90e2}
+.btn.w{width:100%;text-align:left;margin-bottom:8px}
+.sheet p,.mut{font-size:14px;line-height:1.5;opacity:.85}
+.sheet pre{white-space:pre-wrap;font-size:12px;background:rgba(0,0,0,.25);padding:10px;border-radius:10px}
+.sheet input[type=text]{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:#fff;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:rgba(0,0,0,.75);padding:10px 16px;border-radius:14px;font-size:14px;display:none;max-width:90vw}
+.ban{font-size:13px;background:rgba(255,120,100,.25);border:1px solid rgba(255,160,140,.4);border-radius:14px;padding:10px 12px;margin-bottom:12px;display:none}
+@media (max-width:360px){.card .tp{font-size:44px}.card .nm{font-size:21px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ฟ้าหน้างาน</h1>
+  <button class="chip" id="syncChip">ซิงก์</button>
+  <button class="rbtn" id="refBtn" aria-label="รีเฟรช">⟳</button>
+  <button class="rbtn" id="menuBtn" aria-label="เมนู">•••</button>
+</header>
+<main class="wrap" id="wrap">
+  <div class="ban" id="syncBan"></div>
+  <div class="upd" id="upd"></div>
+  <div id="list"></div>
+</main>
+<div class="search">
+  <div class="results" id="results"></div>
+  <div class="in"><span>🔍</span><input id="q" type="text" placeholder="ค้นหาเมือง หรือวางพิกัด 13.79, 100.50" enterkeyhint="search" autocomplete="off"><button id="qx" style="display:none">✕</button></div>
+</div>
+<section class="det" id="det"></section>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const now = () => Date.now();
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
+
+// ---------- ข้อมูลพื้นที่ (ซิงก์ขึ้น Firestore) ----------
+const DEFAULT = [
+  { id: 'bangphlat', name: 'บางพลัด', lat: 13.7940, lon: 100.5050, sub: 'กรุงเทพฯ' },
+  { id: 'ladphrao', name: 'ลาดพร้าว', lat: 13.8037, lon: 100.6075, sub: 'กรุงเทพฯ' },
+  { id: 'nonthaburi', name: 'จ.นนทบุรี', lat: 13.8621, lon: 100.5144, sub: 'นนทบุรี' },
+  { id: 'banglamung', name: 'อ.บางละมุง', lat: 13.0470, lon: 100.9290, sub: 'ชลบุรี' },
+  { id: 'bangkhla', name: 'บางคล้า', lat: 13.7270, lon: 101.2100, sub: 'ฉะเชิงเทรา' }
+];
+const Store = {
+  d: lsGet('wx.places', null) || { list: DEFAULT, myLoc: false, updatedAt: 0 },
+  save(fromCloud) { lsSet('wx.places', this.d); if (!fromCloud) { this.d.updatedAt = now(); lsSet('wx.places', this.d); Sync.mark(); } },
+  get list() { return this.d.list; }
+};
+let myPos = lsGet('wx.mypos', null); // ตำแหน่งเครื่องนี้ ไม่ซิงก์ (แต่ละเครื่องอยู่คนละที่ได้)
+
+// ---------- สภาพอากาศ ----------
+const WMO = {
+  0: ['ท้องฟ้าแจ่มใส', '☀️', '🌙', 'clear'], 1: ['ส่วนใหญ่แจ่มใส', '🌤️', '🌙', 'clear'], 2: ['มีเมฆบางส่วน', '⛅', '☁️', 'cloud'], 3: ['เมฆมาก', '☁️', '☁️', 'over'],
+  45: ['หมอก', '🌫️', '🌫️', 'fog'], 48: ['หมอกน้ำแข็ง', '🌫️', '🌫️', 'fog'],
+  51: ['ฝนปรอยเล็กน้อย', '🌦️', '🌧️', 'rain'], 53: ['ฝนปรอย', '🌦️', '🌧️', 'rain'], 55: ['ฝนปรอยหนาแน่น', '🌧️', '🌧️', 'rain'], 56: ['ฝนปรอยเย็นจัด', '🌧️', '🌧️', 'rain'], 57: ['ฝนปรอยเย็นจัด', '🌧️', '🌧️', 'rain'],
+  61: ['ฝนเล็กน้อย', '🌦️', '🌧️', 'rain'], 63: ['ฝนปานกลาง', '🌧️', '🌧️', 'rain'], 65: ['ฝนหนัก', '🌧️', '🌧️', 'rain'], 66: ['ฝนเยือกแข็ง', '🌧️', '🌧️', 'rain'], 67: ['ฝนเยือกแข็งหนัก', '🌧️', '🌧️', 'rain'],
+  71: ['หิมะเล็กน้อย', '🌨️', '🌨️', 'snow'], 73: ['หิมะ', '🌨️', '🌨️', 'snow'], 75: ['หิมะหนัก', '❄️', '❄️', 'snow'], 77: ['เกล็ดหิมะ', '🌨️', '🌨️', 'snow'],
+  80: ['ฝนซู่เล็กน้อย', '🌦️', '🌧️', 'rain'], 81: ['ฝนซู่', '🌧️', '🌧️', 'rain'], 82: ['ฝนซู่หนักมาก', '⛈️', '⛈️', 'storm'], 85: ['หิมะซู่', '🌨️', '🌨️', 'snow'], 86: ['หิมะซู่หนัก', '❄️', '❄️', 'snow'],
+  95: ['พายุฝนฟ้าคะนอง', '⛈️', '⛈️', 'storm'], 96: ['พายุฝนฟ้าคะนอง ลูกเห็บ', '⛈️', '⛈️', 'storm'], 99: ['พายุฝนฟ้าคะนอง ลูกเห็บหนัก', '⛈️', '⛈️', 'storm']
+};
+const wmo = c => WMO[c] || ['ไม่ทราบ', '🌡️', '🌡️', 'cloud'];
+const condTxt = (c, day) => c <= 1 ? (day ? (c === 0 ? 'แดดจัด' : 'แดดออก') : (c === 0 ? 'ฟ้าโปร่ง' : 'ส่วนใหญ่ฟ้าโปร่ง')) : wmo(c)[0];
+const icon = (c, day) => day ? wmo(c)[1] : wmo(c)[2];
+const BG = {
+  clear: ['#4f8fd6', '#79aee6', '#a9c9ea'], cloud: ['#5a83ad', '#86a5c4', '#a7bcd1'], over: ['#6c7f94', '#8d9cad', '#a2adba'],
+  fog: ['#8a95a0', '#a3acb5', '#b8bfc6'], rain: ['#4b5f78', '#6b7f96', '#7d8ea3'], storm: ['#3a4456', '#545f73', '#6a7386'], snow: ['#8aa2bb', '#adc0d2', '#cdd9e4']
+};
+const NIGHT = { clear: ['#0f1b3a', '#1f3463', '#2f4a80'], cloud: ['#1b2a45', '#2e4266', '#3e5478'], over: ['#262f3d', '#38414f', '#4a5260'], fog: ['#2d333b', '#434a53', '#575e67'], rain: ['#1d2633', '#2d3a4b', '#3c4a5c'], storm: ['#161b25', '#262d3b', '#363d4c'], snow: ['#2a3647', '#3e4c60', '#56657a'] };
+function bgOf(c, day) { const g = (day ? BG : NIGHT)[wmo(c)[3]]; return `linear-gradient(160deg,${g[0]},${g[1]} 55%,${g[2]})`; }
+
+const H = 'temperature_2m,weather_code,precipitation_probability,precipitation,is_day,wind_speed_10m,wind_gusts_10m,apparent_temperature,uv_index,relative_humidity_2m';
+const C = 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,pressure_msl,cloud_cover';
+const D = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max';
+let cache = lsGet('wx.cache', {}); // key "lat,lon" -> {t, wx, aq}
+const kOf = p => (+p.lat).toFixed(3) + ',' + (+p.lon).toFixed(3);
+const TTL = 10 * 60 * 1000;
+let loading = false;
+
+async function fetchJson(url, ms = 20000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+function allPlaces() { const a = []; if (Store.d.myLoc && myPos) a.push({ id: '__me', name: 'ตำแหน่งของฉัน', lat: myPos.lat, lon: myPos.lon, me: true }); return a.concat(Store.list); }
+async function refresh(force) {
+  if (loading) return; const ps = allPlaces(); if (!ps.length) { render(); return; }
+  const need = ps.filter(p => force || !cache[kOf(p)] || now() - cache[kOf(p)].t > TTL);
+  if (!need.length) { render(); return; }
+  loading = true; $('upd').textContent = 'กำลังโหลดพยากรณ์…';
+  const lat = need.map(p => (+p.lat).toFixed(4)).join(','), lon = need.map(p => (+p.lon).toFixed(4)).join(',');
+  try {
+    // Open-Meteo รับหลายพิกัดในคำขอเดียว ฟรี ไม่ต้องมี key
+    const wxP = fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${C}&hourly=${H}&daily=${D}&timezone=auto&forecast_days=10&wind_speed_unit=kmh`);
+    const aqP = fetchJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,us_aqi&timezone=auto`).catch(() => null);
+    let [wx, aq] = await Promise.all([wxP, aqP]);
+    if (!Array.isArray(wx)) wx = [wx]; if (aq && !Array.isArray(aq)) aq = [aq];
+    need.forEach((p, i) => { if (wx[i] && wx[i].current) cache[kOf(p)] = { t: now(), wx: wx[i], aq: aq && aq[i] ? aq[i].current : null }; });
+    // ล้าง cache ของพื้นที่ที่ลบไปแล้ว
+    const keep = new Set(ps.map(kOf)); for (const k in cache) if (!keep.has(k)) delete cache[k];
+    lsSet('wx.cache', cache);
+  } catch (e) { toast('โหลดพยากรณ์ไม่สำเร็จ ใช้ข้อมูลล่าสุดในเครื่อง (' + (e.name === 'AbortError' ? 'เน็ตช้า' : e.message) + ')'); }
+  loading = false; render(); if (detIdx != null) renderDet();
+}
+
+// เวลาท้องถิ่นของพื้นที่นั้น
+function localNow(wx) { return new Date(now() + (wx.utc_offset_seconds || 0) * 1000); }
+const hhmm = d => String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+function hourIdx(wx) { const d = localNow(wx); const key = d.toISOString().slice(0, 13) + ':00'; const i = wx.hourly.time.indexOf(key); return i < 0 ? 0 : i; }
+function rainSoon(wx) { // ชั่วโมงแรกใน 12 ชม.ข้างหน้าที่ฝนน่าจะตก
+  const h = wx.hourly, i0 = hourIdx(wx);
+  for (let i = i0; i < Math.min(i0 + 12, h.time.length); i++) if ((h.precipitation_probability[i] || 0) >= 50 || (h.precipitation[i] || 0) >= 0.5) return { i, at: h.time[i].slice(11, 16), inH: i - i0 };
+  return null;
+}
+const r0 = v => v == null ? '–' : Math.round(v);
+
+// ---------- หน้ารายการ ----------
+let editMode = false;
+function render() {
+  const ps = allPlaces(); const L = $('list');
+  let html = '';
+  if (!Store.d.myLoc) html += `<button class="locbtn" id="useLoc">📍 <span>เพิ่มการ์ด "ตำแหน่งของฉัน" (ใช้ GPS ของเครื่องนี้)</span></button>`;
+  ps.forEach((p, idx) => {
+    const c = cache[kOf(p)]; const wx = c && c.wx;
+    if (!wx) { html += `<button class="card" data-i="${idx}" style="background:${bgOf(2, 1)}"><div class="r1"><div><div class="nm">${esc(p.name)}</div><div class="tm">${esc(p.sub || '')}</div></div><div class="tp">--°</div></div><div class="r2"><span>${navigator.onLine ? 'กำลังโหลด…' : 'ออฟไลน์ ยังไม่มีข้อมูล'}</span><span></span></div>${ebar(p, idx)}</button>`; return; }
+    const cu = wx.current, dl = wx.daily; const day = !!cu.is_day;
+    const rs = rainSoon(wx); const pmax = dl.precipitation_probability_max[0] || 0;
+    const chip = rs && rs.inH <= 3 ? `<span class="rain hot">☔ ฝน ~${rs.at}</span>` : pmax >= 30 ? `<span class="rain">☔ ${pmax}%</span>` : '';
+    html += `<button class="card" data-i="${idx}" style="background:${bgOf(cu.weather_code, day)}">
+      <div class="r1"><div><div class="nm">${p.me ? '📍 ' : ''}${esc(p.name)}</div><div class="tm">${p.me ? 'ตำแหน่งของฉัน · ' : ''}${hhmm(localNow(wx))}</div></div><div class="tp">${r0(cu.temperature_2m)}°</div></div>
+      <div class="r2"><span>${icon(cu.weather_code, day)} ${condTxt(cu.weather_code, day)}${chip}</span><span class="hl">H:${r0(dl.temperature_2m_max[0])}° L:${r0(dl.temperature_2m_min[0])}°</span></div>${ebar(p, idx)}</button>`;
+  });
+  if (!ps.length) html += `<p class="mut" style="text-align:center">ยังไม่มีพื้นที่ ค้นหาเมืองด้านล่างเพื่อเพิ่ม</p>`;
+  if (editMode) html += `<button class="btn w" id="doneEdit" style="text-align:center">เสร็จ</button>`;
+  L.innerHTML = html; L.className = editMode ? 'edit' : '';
+  const ts = ps.map(p => cache[kOf(p)] && cache[kOf(p)].t).filter(Boolean);
+  if (!loading) $('upd').textContent = ts.length ? 'อัปเดตล่าสุด ' + new Date(Math.min(...ts)).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + (navigator.onLine ? '' : ' · ออฟไลน์') : '';
+  L.querySelectorAll('.card').forEach(el => el.onclick = e => { if (e.target.closest('.ebar')) return; if (!editMode) openDet(+el.dataset.i); });
+  L.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); editAct(b.dataset.act, b.dataset.id); });
+  const ul = $('useLoc'); if (ul) ul.onclick = enableMyLoc;
+  const de = $('doneEdit'); if (de) de.onclick = () => { editMode = false; render(); };
+}
+function ebar(p, idx) {
+  if (!editMode || p.me) return p.me && editMode ? `<div class="ebar"><button data-act="offme" data-id="">ซ่อนการ์ดนี้</button></div>` : '';
+  return `<div class="ebar"><button data-act="up" data-id="${p.id}">↑</button><button data-act="down" data-id="${p.id}">↓</button><button data-act="ren" data-id="${p.id}">✎ ชื่อ</button><button data-act="del" data-id="${p.id}">🗑</button></div>`;
+}
+function editAct(a, id) {
+  const L = Store.list, i = L.findIndex(p => p.id === id);
+  if (a === 'offme') { Store.d.myLoc = false; Store.save(); render(); return; }
+  if (i < 0) return;
+  if (a === 'up' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
+  else if (a === 'down' && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+  else if (a === 'del') { if (!confirm('ลบ ' + L[i].name + ' ออกจากรายการ?')) return; L.splice(i, 1); }
+  else if (a === 'ren') { const n = prompt('ตั้งชื่อใหม่ (เช่น ชื่อไซต์งาน)', L[i].name); if (!n || !n.trim()) return; L[i].name = n.trim().slice(0, 40); }
+  else return;
+  Store.save(); render();
+}
+function enableMyLoc() {
+  if (!navigator.geolocation) { toast('เครื่องนี้ไม่รองรับ GPS'); return; }
+  toast('กำลังหาตำแหน่ง…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    myPos = { lat: pos.coords.latitude, lon: pos.coords.longitude, t: now() }; lsSet('wx.mypos', myPos);
+    if (!Store.d.myLoc) { Store.d.myLoc = true; Store.save(); }
+    refresh();
+  }, err => toast(err.code === 1 ? 'ไม่ได้อนุญาตตำแหน่ง เปิดได้ที่ การตั้งค่า > ความเป็นส่วนตัว > บริการหาตำแหน่ง' : 'หาตำแหน่งไม่ได้ ลองใหม่'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+}
+function updateMyPos() { if (Store.d.myLoc && navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => { const n = { lat: pos.coords.latitude, lon: pos.coords.longitude, t: now() }; const moved = !myPos || Math.abs(n.lat - myPos.lat) + Math.abs(n.lon - myPos.lon) > 0.01; myPos = n; lsSet('wx.mypos', myPos); if (moved) refresh(); }, () => {}, { timeout: 15000, maximumAge: 10 * 60 * 1000 }); }
+
+// ---------- หน้ารายละเอียด ----------
+let detIdx = null;
+function openDet(i) { detIdx = i; renderDet(); $('det').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeDet() { $('det').classList.remove('on'); document.body.style.overflow = ''; detIdx = null; }
+function aqiTxt(a) { if (a == null) return ['–', '']; if (a <= 50) return [a, 'ดี']; if (a <= 100) return [a, 'ปานกลาง']; if (a <= 150) return [a, 'เริ่มมีผลต่อกลุ่มเสี่ยง']; if (a <= 200) return [a, 'มีผลต่อสุขภาพ']; if (a <= 300) return [a, 'มีผลมาก ควรใส่หน้ากาก']; return [a, 'อันตราย']; }
+function uvTxt(u) { u = Math.round(u || 0); return u <= 2 ? 'ต่ำ' : u <= 5 ? 'ปานกลาง' : u <= 7 ? 'สูง' : u <= 10 ? 'สูงมาก' : 'อันตราย'; }
+const DIR = ['เหนือ', 'ตอ.เฉียงเหนือ', 'ตะวันออก', 'ตอ.เฉียงใต้', 'ใต้', 'ตต.เฉียงใต้', 'ตะวันตก', 'ตต.เฉียงเหนือ'];
+const dirTxt = d => DIR[Math.round(((d || 0) % 360) / 45) % 8];
+const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+// คำแนะนำงานหน้างาน 12 ชม.ข้างหน้า (เกณฑ์คร่าว ๆ)
+function siteAdvice(wx) {
+  const h = wx.hourly, i0 = hourIdx(wx), end = Math.min(i0 + 12, h.time.length); const out = [];
+  const dry = i => (h.precipitation_probability[i] || 0) < 30 && (h.precipitation[i] || 0) < 0.2;
+  const win = (ok, need) => { let best = null, s = null; for (let i = i0; i < end; i++) { if (ok(i)) { if (s == null) s = i; if (i - s + 1 >= need && (!best || i - s > best[1] - best[0])) best = [s, i]; } else s = null; } return best; };
+  const t = i => h.time[i].slice(11, 16); const tEnd = i => String((+h.time[i].slice(11, 13) + 1) % 24).padStart(2, '0') + ':00';
+  const rs = rainSoon(wx);
+  out.push(rs ? ['☔', 'ฝน', rs.inH === 0 ? 'มีโอกาสฝนตอนนี้ (' + h.precipitation_probability[rs.i] + '%)' : 'น่าจะเริ่มราว ' + rs.at + ' (อีก ~' + rs.inH + ' ชม., ' + h.precipitation_probability[rs.i] + '%)'] : ['🌤️', 'ฝน', '12 ชม.ข้างหน้าโอกาสฝนต่ำ']);
+  const pour = win(i => dry(i) && h.is_day[i], 4);
+  out.push(['🏗️', 'เทคอนกรีต', pour ? 'ช่วงแห้งต่อเนื่อง ' + t(pour[0]) + '–' + tEnd(pour[1]) : 'ไม่มีช่วงกลางวันแห้ง 4 ชม.ติด ควรเตรียมผ้าใบคลุม']);
+  const paint = win(i => dry(i) && h.is_day[i] && (h.relative_humidity_2m[i] || 0) < 85, 3);
+  out.push(['🎨', 'ทาสีภายนอก / กันซึม', paint ? 'เหมาะช่วง ' + t(paint[0]) + '–' + tEnd(paint[1]) + ' (ฝนต่ำ ความชื้น <85%)' : 'ไม่มีช่วงเหมาะ 3 ชม. (ฝนหรือความชื้นสูง)']);
+  let gust = 0; for (let i = i0; i < end; i++) gust = Math.max(gust, h.wind_gusts_10m[i] || 0);
+  out.push(gust >= 40 ? ['💨', 'งานบนที่สูง / ยกของ', 'ลมกระโชกถึง ' + r0(gust) + ' กม./ชม. ระวังนั่งร้าน เครน งานหลังคา'] : ['🪜', 'งานบนที่สูง / ยกของ', 'ลมกระโชกสูงสุด ' + r0(gust) + ' กม./ชม. ปกติ']);
+  let feel = -99, uv = 0; for (let i = i0; i < end; i++) { feel = Math.max(feel, h.apparent_temperature[i] ?? -99); uv = Math.max(uv, h.uv_index[i] || 0); }
+  out.push(feel >= 41 ? ['🥵', 'ความร้อน', 'รู้สึกเหมือน ' + r0(feel) + '° เสี่ยงฮีทสโตรก ให้คนงานพักในร่มและดื่มน้ำบ่อย'] : feel >= 38 ? ['🌡️', 'ความร้อน', 'รู้สึกเหมือน ' + r0(feel) + '° ร้อนมาก จัดน้ำดื่มและจุดพัก'] : ['🌡️', 'ความร้อน', 'รู้สึกเหมือนสูงสุด ' + r0(feel) + '°']);
+  if (uv >= 8) out.push(['🧢', 'UV', 'UV ' + Math.round(uv) + ' (' + uvTxt(uv) + ') ใส่หมวก เสื้อแขนยาว']);
+  return out;
+}
+
+function renderDet() {
+  const ps = allPlaces(); if (detIdx == null || !ps[detIdx]) { closeDet(); return; }
+  const p = ps[detIdx], c = cache[kOf(p)], wx = c && c.wx, el = $('det');
+  if (!wx) { el.style.background = bgOf(2, 1); el.innerHTML = `<div class="in"><div class="bar"><button class="rbtn" id="dClose">✕</button></div><div class="hero"><div class="nm">${esc(p.name)}</div><p>ยังไม่มีข้อมูล</p></div></div>`; $('dClose').onclick = closeDet; return; }
+  const cu = wx.current, dl = wx.daily, hr = wx.hourly, day = !!cu.is_day, i0 = hourIdx(wx);
+  el.style.background = bgOf(cu.weather_code, day);
+  let hours = ''; for (let i = i0; i < Math.min(i0 + 25, hr.time.length); i++) { const pp = hr.precipitation_probability[i]; hours += `<div><div>${i === i0 ? 'ตอนนี้' : hr.time[i].slice(11, 13) + ':00'}</div><div class="ic">${icon(hr.weather_code[i], hr.is_day[i])}</div><div class="pp">${pp >= 20 ? pp + '%' : ''}</div><div>${r0(hr.temperature_2m[i])}°</div></div>`; }
+  const lo = Math.min(...dl.temperature_2m_min), hi = Math.max(...dl.temperature_2m_max), span = Math.max(1, hi - lo);
+  let days = ''; dl.time.forEach((d, i) => { const dt = new Date(d + 'T00:00:00Z'); const pp = dl.precipitation_probability_max[i];
+    days += `<div class="day" style="grid-template-columns:58px 30px 34px 34px 1fr 34px"><span>${i === 0 ? 'วันนี้' : DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate()}</span><span style="font-size:20px">${icon(dl.weather_code[i], 1)}</span><span class="pp">${pp >= 20 ? pp + '%' : ''}</span><span class="lo">${r0(dl.temperature_2m_min[i])}°</span><div class="tbar"><i style="left:${(dl.temperature_2m_min[i] - lo) / span * 100}%;right:${(hi - dl.temperature_2m_max[i]) / span * 100}%"></i></div><span style="text-align:right">${r0(dl.temperature_2m_max[i])}°</span></div>`; });
+  const aq = aqiTxt(c.aq && c.aq.us_aqi != null ? Math.round(c.aq.us_aqi) : null);
+  const uvNow = hr.uv_index[i0] || 0;
+  const adv = siteAdvice(wx).map(a => `<div><span style="font-size:20px">${a[0]}</span><span><b>${a[1]}</b>${esc(a[2])}</span></div>`).join('');
+  const dots = ps.length > 1 ? `<div class="dots">${ps.map((_, i) => `<i class="${i === detIdx ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  el.innerHTML = `<div class="in">
+    <div class="bar"><button class="rbtn" id="dClose" aria-label="ปิด">✕</button><span class="mut" style="font-size:12px">${esc(p.sub || (p.me ? 'GPS เครื่องนี้' : ''))}</span><button class="rbtn" id="dMap" aria-label="แผนที่">🗺️</button></div>
+    <div class="hero"><div class="nm">${p.me ? '📍 ' : ''}${esc(p.name)}</div><div class="tp">${r0(cu.temperature_2m)}°</div><div class="cd">${condTxt(cu.weather_code, day)}</div><div class="hl">H:${r0(dl.temperature_2m_max[0])}°  L:${r0(dl.temperature_2m_min[0])}°</div>${dots}</div>
+    <div class="box"><h3>🏗️ งานหน้างาน 12 ชม.ข้างหน้า</h3><div class="adv">${adv}</div><div class="note">เกณฑ์คร่าว ๆ จากพยากรณ์รายชั่วโมง ใช้ประกอบการตัดสินใจ ไม่แทนการดูหน้างานจริง</div></div>
+    <div class="box"><h3>พยากรณ์รายชั่วโมง</h3><div class="hours">${hours}</div></div>
+    <div class="box"><h3>พยากรณ์ 10 วัน</h3>${days}</div>
+    <div class="tiles">
+      <div class="box"><h3>🌡️ รู้สึกเหมือน</h3><div class="v">${r0(cu.apparent_temperature)}°</div><div class="s">${cu.apparent_temperature - cu.temperature_2m >= 3 ? 'ความชื้นทำให้รู้สึกร้อนกว่าจริง' : 'ใกล้เคียงอุณหภูมิจริง'}</div></div>
+      <div class="box"><h3>☀️ UV</h3><div class="v">${Math.round(uvNow)}</div><div class="s">${uvTxt(uvNow)} · สูงสุดวันนี้ ${Math.round(dl.uv_index_max[0] || 0)}</div></div>
+      <div class="box"><h3>😷 คุณภาพอากาศ</h3><div class="v">${aq[0]}</div><div class="s">${aq[1]}${c.aq && c.aq.pm2_5 != null ? ' · PM2.5 ' + r0(c.aq.pm2_5) + ' µg/m³' : ''}</div></div>
+      <div class="box"><h3>💨 ลม</h3><div class="v">${r0(cu.wind_speed_10m)}<small style="font-size:14px"> กม./ชม.</small></div><div class="s">จากทิศ${dirTxt(cu.wind_direction_10m)} · กระโชก ${r0(cu.wind_gusts_10m)}</div></div>
+      <div class="box"><h3>💧 ความชื้น</h3><div class="v">${r0(cu.relative_humidity_2m)}%</div><div class="s">เมฆ ${r0(cu.cloud_cover)}%</div></div>
+      <div class="box"><h3>🌧️ ปริมาณฝน</h3><div class="v">${(dl.precipitation_sum[0] || 0).toFixed(1)}<small style="font-size:14px"> มม.</small></div><div class="s">วันนี้ · พรุ่งนี้ ${(dl.precipitation_sum[1] || 0).toFixed(1)} มม.</div></div>
+      <div class="box"><h3>🌅 พระอาทิตย์</h3><div class="v" style="font-size:24px">${dl.sunrise[0].slice(11, 16)}</div><div class="s">ขึ้น · ตก ${dl.sunset[0].slice(11, 16)}</div></div>
+      <div class="box"><h3>⏲️ ความกดอากาศ</h3><div class="v" style="font-size:24px">${r0(cu.pressure_msl)}</div><div class="s">hPa</div></div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:14px">ข้อมูลจาก Open-Meteo · อัปเดต ${new Date(c.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</p>
+  </div>`;
+  $('dClose').onclick = closeDet;
+  $('dMap').onclick = () => window.open(`https://www.google.com/maps?q=${p.lat},${p.lon}`, '_blank');
+}
+// ปัดซ้าย/ขวาเปลี่ยนพื้นที่ ปัดลงที่ด้านบนเพื่อปิด
+(() => { let sx = 0, sy = 0, st = 0; const el = $('det');
+  el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = el.scrollTop; }, { passive: true });
+  el.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (e.target.closest('.hours')) return;
+    const n = allPlaces().length;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && n > 1) { detIdx = (detIdx + (dx < 0 ? 1 : -1) + n) % n; renderDet(); el.scrollTop = 0; }
+    else if (dy > 110 && st <= 0 && Math.abs(dy) > Math.abs(dx) * 2) closeDet(); }, { passive: true });
+  document.addEventListener('keydown', e => { if (detIdx == null) return; const n = allPlaces().length; if (e.key === 'Escape') closeDet(); if (e.key === 'ArrowRight') { detIdx = (detIdx + 1) % n; renderDet(); } if (e.key === 'ArrowLeft') { detIdx = (detIdx - 1 + n) % n; renderDet(); } });
+})();
+
+// ---------- ค้นหา ----------
+let qTimer = 0;
+$('q').addEventListener('input', () => { const v = $('q').value.trim(); $('qx').style.display = v ? 'block' : 'none'; clearTimeout(qTimer); qTimer = setTimeout(() => search(v), 350); });
+$('qx').onclick = () => { $('q').value = ''; $('qx').style.display = 'none'; $('results').innerHTML = ''; };
+function parseCoord(v) { // รองรับ "13.79, 100.50" และลิงก์ Google Maps ที่มี @lat,lon หรือ q=lat,lon
+  const m = v.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/); if (!m) return null;
+  const lat = +m[1], lon = +m[2]; return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+let lastRes = [];
+async function search(v) {
+  const R = $('results'); if (!v) { R.innerHTML = ''; return; }
+  const co = parseCoord(v);
+  if (co) { lastRes = [{ name: 'ไซต์ใหม่', latitude: co.lat, longitude: co.lon, coord: true }]; R.innerHTML = `<button data-r="0">📌 เพิ่มพิกัด ${co.lat.toFixed(4)}, ${co.lon.toFixed(4)}<br><small>จะให้ตั้งชื่อ เช่น ชื่อไซต์งาน</small></button>`; bindRes(); return; }
+  try {
+    const d = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=10&language=th&format=json`);
+    lastRes = d.results || [];
+    R.innerHTML = lastRes.length ? lastRes.map((r, i) => `<button data-r="${i}">${esc(r.name)}<br><small>${esc([r.admin2, r.admin1, r.country].filter(Boolean).join(', '))}</small></button>`).join('')
+      : `<button disabled>ไม่พบ "${esc(v)}" ลองชื่ออังกฤษ (เช่น Bang Phlat) หรือวางพิกัดจาก Google Maps</button>`;
+    bindRes();
+  } catch { R.innerHTML = `<button disabled>ค้นหาไม่ได้ เน็ตหลุด?</button>`; }
+}
+function bindRes() { $('results').querySelectorAll('[data-r]').forEach(b => b.onclick = () => addPlace(lastRes[+b.dataset.r])); }
+function addPlace(r) {
+  let name = r.name;
+  if (r.coord) { name = prompt('ตั้งชื่อพื้นที่นี้ (เช่น ไซต์ TKL อยุธยา)', ''); if (!name || !name.trim()) return; name = name.trim().slice(0, 40); }
+  if (Store.list.some(p => Math.abs(p.lat - r.latitude) < 0.005 && Math.abs(p.lon - r.longitude) < 0.005)) { toast('มีพื้นที่นี้ในรายการแล้ว'); return; }
+  Store.list.push({ id: uid(), name, lat: +r.latitude.toFixed(4), lon: +r.longitude.toFixed(4), sub: r.coord ? 'พิกัดที่ตั้งเอง' : [r.admin1, r.country_code && r.country_code !== 'TH' ? r.country : ''].filter(Boolean).join(', ') });
+  Store.save(); $('qx').onclick(); $('q').blur(); toast('เพิ่ม ' + name + ' แล้ว'); refresh();
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 300);
+}
+
+// ---------- ซิงก์ Firestore (PC ↔ iPhone) ----------
+const Sync = (() => {
+  // โปรเจกต์ Firebase เดิมของคุณ (area-lab) เก็บที่ users/{uid}/weather/places
+  const PRESET = { apiKey: 'AIzaSyD6XWBGz-Ad9YLR9TZzimo-L1K63s02XN8', authDomain: 'area-lab.firebaseapp.com', projectId: 'area-lab', storageBucket: 'area-lab.firebasestorage.app', messagingSenderId: '799760215383', appId: '1:799760215383:web:ec5bd47efd7272b3aaa212' };
+  const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', MIRROR = 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
+  const S = { state: 'off', user: null, err: '', last: lsGet('wx.last', 0), fs: null, auth: null, unsub: null, dirty: lsGet('wx.dirty', false), timer: 0, inited: false, first: true };
+  const HINT = { 'unavailable': 'ติดต่อ Firebase ไม่ได้ เน็ตหลุดหรือสัญญาณอ่อน', 'timeout': 'ส่งไม่ทันใน 60 วินาที เน็ตช้า หรือยังไม่ได้สร้าง Firestore ชื่อ (default)', 'unauthenticated': 'การล็อกอินหมดอายุ ให้ล็อกอินใหม่', 'resource-exhausted': 'โควตาฟรีของ Firebase วันนี้เต็ม ลองใหม่พรุ่งนี้', 'invalid-argument': 'ข้อมูลบางรายการมีรูปแบบที่ cloud ไม่รับ', 'deadline-exceeded': 'ส่งไม่ทัน เน็ตช้า', 'load': 'โหลดตัวเชื่อมกับ cloud ไม่สำเร็จ (ลองแล้ว 2 แหล่ง) กด ลองใหม่', 'permission-denied': 'Rules ไม่อนุญาต หรืออีเมลไม่ตรงกับที่ตั้งใน Rules (Publish แล้วรอ 1 นาที)', 'not-found': 'ยังไม่ได้สร้าง Firestore database ชื่อ (default)', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Authentication → Settings → Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน', 'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ', 'auth/network-request-failed': 'เน็ตหลุด ลองใหม่', 'auth/operation-not-allowed': 'ยังไม่เปิด Google ใน Authentication → Sign-in method' };
+  const fail = e => { S.state = 'sick'; S.err = (HINT[e && e.code] || 'ซิงก์ไม่สำเร็จ') + '\n[' + ((e && e.code) || 'error') + '] ' + ((e && e.message) || e); ui(); };
+  const TO = (p, ms = 60000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout', message: 'เกิน 60 วินาที' }), ms))]);
+  const loadOnce = (src, ms = 20000) => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.async = true; const t = setTimeout(() => { e.remove(); rej({ code: 'load', message: 'เกิน 20 วินาที ' + src }); }, ms); e.onload = () => { clearTimeout(t); res(); }; e.onerror = () => { clearTimeout(t); e.remove(); rej({ code: 'load', message: src }); }; document.head.appendChild(e); });
+  async function loadJs(src) { const name = src.split('/').pop(); let last; for (const u of [src, src + '?r=' + now(), MIRROR + name]) { try { await loadOnce(u); return; } catch (e) { last = e; } } throw last; }
+  const ref = () => S.fs.collection('users').doc(S.user.uid).collection('weather').doc('places');
+  const setDirty = v => { S.dirty = v; lsSet('wx.dirty', v); };
+
+  async function init() {
+    if (S.inited) return; S.inited = true;
+    try {
+      if (!window.firebase || !firebase.initializeApp) await loadJs(FB + 'firebase-app-compat.js');
+      if (!firebase.auth) await loadJs(FB + 'firebase-auth-compat.js');
+      if (!firebase.firestore) await loadJs(FB + 'firebase-firestore-compat.js');
+      if (!firebase.apps.length) firebase.initializeApp(PRESET);
+      S.auth = firebase.auth(); S.fs = firebase.firestore();
+      S.auth.getRedirectResult().catch(fail);
+      S.auth.onAuthStateChanged(u => {
+        if (S.unsub) { S.unsub(); S.unsub = null; }
+        S.user = u; S.first = true;
+        if (!u) { S.state = 'signedout'; ui(); return; }
+        S.state = 'sending'; ui();
+        S.unsub = ref().onSnapshot(snap => { merge(snap.exists ? snap.data() : null); }, fail);
+      });
+    } catch (e) { S.inited = false; fail(e); }
+  }
+  function merge(r) {
+    const l = Store.d;
+    if (r && Array.isArray(r.list) && (r.updatedAt || 0) > (l.updatedAt || 0)) {
+      Store.d = { list: r.list, myLoc: !!r.myLoc, updatedAt: r.updatedAt }; Store.save(true); setDirty(false); refresh();
+      if (!S.first) toast('อัปเดตรายการพื้นที่จากอีกเครื่องแล้ว');
+    } else if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) setDirty(true); // cloud ยังไม่มี หรือเครื่องนี้ใหม่กว่า → ส่งขึ้น
+    S.first = false; S.last = now(); lsSet('wx.last', S.last);
+    if (S.dirty) kick(500); else { S.state = 'ok'; S.err = ''; ui(); }
+  }
+  function mark() { setDirty(true); ui(); kick(); }
+  function kick(ms = 1500) { clearTimeout(S.timer); S.timer = setTimeout(flush, ms); }
+  async function flush() {
+    if (!S.user || !S.fs || !S.dirty) return true;
+    S.state = 'sending'; ui();
+    if (!Store.d.updatedAt) Store.d.updatedAt = now();
+    try { await TO(ref().set(JSON.parse(JSON.stringify({ list: Store.d.list, myLoc: !!Store.d.myLoc, updatedAt: Store.d.updatedAt, by: navigator.userAgent.slice(0, 80) })))); setDirty(false); S.state = 'ok'; S.err = ''; S.last = now(); lsSet('wx.last', S.last); ui(); return true; }
+    catch (e) { fail(e); return false; }
+  }
+  async function signIn() {
+    if (!S.auth) { await init(); if (!S.auth) return; }
+    const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await S.auth.signInWithPopup(p); }
+    catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { try { await S.auth.signInWithRedirect(p); } catch (e2) { fail(e2); } } else if (e.code !== 'auth/popup-closed-by-user') fail(e); }
+  }
+  async function signOut() { if (S.auth) await S.auth.signOut(); }
+  async function retry() { if (!S.auth) { S.state = 'sending'; ui(); await init(); if (!S.auth) return; } if (!S.user) { await signIn(); return; } if (S.dirty) await flush(); else { S.state = 'ok'; S.err = ''; ui(); } }
+  async function pushAll() { if (!S.user) { await signIn(); return false; } Store.d.updatedAt = now(); lsSet('wx.places', Store.d); setDirty(true); return flush(); }
+  async function cloud() { const s = await TO(ref().get()); return s.exists ? s.data() : null; }
+  window.addEventListener('online', () => { if (!S.auth || (S.user && S.dirty)) retry(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.state === 'sick' && (S.user || !S.auth)) retry(); });
+  function ui() {
+    const c = $('syncChip'); if (!c) return;
+    c.textContent = { off: 'ซิงก์', signedout: 'ยังไม่ล็อกอิน', ok: 'ซิงก์: Working', sending: 'ซิงก์: กำลังส่ง…', sick: 'ซิงก์: Sick' }[S.state] || 'ซิงก์';
+    c.className = 'chip ' + (S.state === 'ok' ? 'ok' : S.state === 'sick' ? 'sick' : S.state === 'sending' ? 'sending' : '');
+    const b = $('syncBan');
+    if (S.state === 'signedout') { b.style.display = 'block'; b.style.background = 'rgba(255,255,255,.14)'; b.innerHTML = 'ล็อกอิน Google (Gmail เดียวกันทั้งคอมและ iPhone) เพื่อให้รายการพื้นที่ตรงกันทุกเครื่อง <button class="btn" id="banIn" style="margin-top:8px;display:block">ล็อกอิน Google</button>'; $('banIn').onclick = signIn; }
+    else if (S.state === 'sick') { b.style.display = 'block'; b.style.background = ''; b.innerHTML = esc(S.err.split('\n')[0]) + ' <button class="btn" id="banRe" style="margin-top:8px;display:block">ลองใหม่</button>'; $('banRe').onclick = retry; }
+    else b.style.display = 'none';
+    if ($('sheet').dataset.k === 'sync') openSync();
+  }
+  return { init, mark, signIn, signOut, retry, pushAll, cloud, S, ui };
+})();
+
+// ---------- เมนู / สถานะซิงก์ ----------
+function sheet(k, html) { const s = $('sheet'); s.dataset.k = k; s.innerHTML = html; $('mask').classList.add('on'); }
+function closeSheet() { $('mask').classList.remove('on'); $('sheet').dataset.k = ''; }
+$('mask').onclick = e => { if (e.target === $('mask')) closeSheet(); };
+$('menuBtn').onclick = () => {
+  sheet('menu', `<h2>เมนู</h2>
+    <button class="btn w" id="mEdit">✎ แก้ไขรายการ (เรียง / เปลี่ยนชื่อ / ลบ)</button>
+    <button class="btn w" id="mLoc">${Store.d.myLoc ? '📍 ซ่อนการ์ดตำแหน่งของฉัน' : '📍 เพิ่มการ์ดตำแหน่งของฉัน'}</button>
+    <button class="btn w" id="mSync">☁️ สถานะซิงก์ / สำรองข้อมูล</button>
+    <button class="btn w" id="mRef">⟳ โหลดพยากรณ์ใหม่ทั้งหมด</button>
+    <button class="btn w" id="mReset">↺ คืนรายการตั้งต้น 5 พื้นที่</button>
+    <p class="mut">เพิ่มไซต์งานได้โดยวางพิกัดจาก Google Maps (กดค้างบนแผนที่ แล้วคัดลอกตัวเลข) ลงช่องค้นหาด้านล่าง</p>
+    <p class="mut">เวอร์ชัน <span id="ver"></span></p>`);
+  $('ver').textContent = APP_VERSION;
+  $('mEdit').onclick = () => { closeSheet(); editMode = true; render(); };
+  $('mLoc').onclick = () => { closeSheet(); if (Store.d.myLoc) { Store.d.myLoc = false; Store.save(); render(); } else enableMyLoc(); };
+  $('mSync').onclick = openSync;
+  $('mRef').onclick = () => { closeSheet(); refresh(true); };
+  $('mReset').onclick = () => { if (!confirm('คืนรายการเป็น 5 พื้นที่ตั้งต้น? พื้นที่ที่เพิ่มเองจะหาย')) return; Store.d.list = JSON.parse(JSON.stringify(DEFAULT)); Store.save(); closeSheet(); refresh(); };
+};
+$('syncChip').onclick = openSync;
+$('refBtn').onclick = () => refresh(true);
+function openSync() {
+  const S = Sync.S; const st = S.state === 'ok' ? '🟢 Working' : S.state === 'sick' ? '🔴 Sick' : S.state === 'sending' ? '🟡 กำลังส่ง…' : S.state === 'signedout' ? '⚪ ยังไม่ล็อกอิน' : '⚪ กำลังเชื่อมต่อ…';
+  sheet('sync', `<h2>ซิงก์ข้อมูล</h2>
+    <p>สถานะ: <b>${st}</b><br>บัญชี: ${S.user ? esc(S.user.email) : '–'}<br>ติดต่อ cloud ล่าสุด: ${S.last ? new Date(S.last).toLocaleString('th-TH') : 'ยังไม่เคยสำเร็จ'}<br>ในเครื่องนี้: ${Store.list.length} พื้นที่${S.dirty ? ' · มีแก้ไขที่ยังไม่ขึ้น cloud' : ''}<br>แก้ไขล่าสุด: ${Store.d.updatedAt ? new Date(Store.d.updatedAt).toLocaleString('th-TH') : 'ยังไม่เคยแก้ (รายการตั้งต้น)'}</p>
+    ${S.err ? `<pre>${esc(S.err)}</pre>` : ''}
+    <div class="row">${S.user ? `<button class="btn pri" id="sPush">ส่งข้อมูลทั้งหมดขึ้น cloud ตอนนี้</button><button class="btn" id="sList">ดูรายการที่สำรองบน cloud</button><button class="btn" id="sOut">ออกจากระบบ</button>` : `<button class="btn pri" id="sIn">ล็อกอิน Google</button>`}${S.state === 'sick' ? `<button class="btn" id="sRe">ลองใหม่</button>` : ''}</div>
+    <div id="sOutBox"></div>
+    <p class="mut">ซิงก์เฉพาะรายการพื้นที่ (ชื่อ พิกัด ลำดับ) ตัวพยากรณ์โหลดใหม่จากเน็ตทุกเครื่อง ตำแหน่ง GPS ของแต่ละเครื่องไม่ขึ้น cloud<br>Firebase project: area-lab · users/{uid}/weather/places</p>
+    <button class="btn w" id="sClose" style="text-align:center">ปิด</button>`);
+  const b = id => $(id); if (b('sIn')) b('sIn').onclick = Sync.signIn; if (b('sOut')) b('sOut').onclick = Sync.signOut; if (b('sRe')) b('sRe').onclick = Sync.retry;
+  if (b('sPush')) b('sPush').onclick = async () => { const ok = await Sync.pushAll(); toast(ok ? 'ส่งขึ้น cloud ครบแล้ว' : 'ยังส่งไม่สำเร็จ ดูรายละเอียดด้านบน'); };
+  if (b('sList')) b('sList').onclick = async () => {
+    const box = $('sOutBox'); box.innerHTML = '<p class="mut">กำลังอ่านจาก cloud…</p>';
+    try { const c = await Sync.cloud(); const cl = (c && c.list) || [];
+      const all = [...new Map([...cl, ...Store.list].map(p => [p.id, p])).values()];
+      box.innerHTML = `<table><tr><th>พื้นที่</th><th>cloud</th><th>เครื่องนี้</th></tr>${all.map(p => `<tr><td>${esc(p.name)}</td><td>${cl.some(x => x.id === p.id) ? '✅' : '—'}</td><td>${Store.list.some(x => x.id === p.id) ? '✅' : '—'}</td></tr>`).join('')}</table><p class="mut">บน cloud แก้ล่าสุด ${c && c.updatedAt ? new Date(c.updatedAt).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล'}${Sync.S.dirty ? ' · เครื่องนี้มีแก้ไขที่ยังไม่ส่ง' : ''}</p>${Sync.S.dirty ? '<button class="btn pri" id="sMiss">ส่งเฉพาะที่ขาด</button>' : ''}`;
+      if ($('sMiss')) $('sMiss').onclick = async () => { const ok = await Sync.retry(); toast('ส่งแล้ว'); };
+    } catch (e) { box.innerHTML = `<pre>${esc((e.code || '') + ' ' + (e.message || e))}</pre>`; }
+  };
+  b('sClose').onclick = closeSheet;
+}
+
+// ---------- เริ่มทำงาน ----------
+const APP_VERSION = 'weather-v1';
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+render(); refresh(); updateMyPos();
+Sync.init();
+setInterval(() => { if (document.visibilityState === 'visible') render(); }, 60000); // เวลาท้องถิ่นบนการ์ด
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(); updateMyPos(); } });
+window.addEventListener('online', () => refresh());
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
