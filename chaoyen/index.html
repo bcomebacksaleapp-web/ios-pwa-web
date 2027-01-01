@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เช้าเย็น">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>เช้าเย็น · หาเมืองเช้าเย็นใกล้ไทย</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --text:#0f172a; --sub:#64748b; --line:#e5e9f2;
+  --accent:#1f6feb; --accent2:#0ea5a4; --warm:#f97316; --chip:#eef2f9; --ok:#16a34a;
+  --shadow:0 6px 22px rgba(15,23,42,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d1117; --card:#161b24; --text:#e8edf5; --sub:#8b96a8; --line:#252d3a; --chip:#1e2532; --shadow:0 6px 22px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input{font:inherit;font-size:16px;color:inherit}
+a{color:var(--accent)}
+.page{padding:8px 18px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.hello{color:var(--sub);font-size:14px;margin:10px 0 2px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px;letter-spacing:-.3px}
+.lead{color:var(--sub);font-size:14px;margin:0 0 14px}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:13px 16px;box-shadow:var(--shadow);color:var(--sub);width:100%;text-align:left;font-size:15px}
+.search svg{flex:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;margin:0 -18px;padding-left:18px;padding-right:18px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 14px;border-radius:999px;background:var(--chip);font-size:14px;white-space:nowrap;min-height:38px}
+.chip.on{background:var(--text);color:var(--bg);font-weight:600}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px}
+.sec h2{font-size:20px;margin:0}
+.sec span{color:var(--sub);font-size:13px}
+.carousel{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:2px 18px 10px;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.big{flex:none;width:250px;height:310px;border-radius:26px;overflow:hidden;position:relative;scroll-snap-align:start;box-shadow:var(--shadow);text-align:left;color:#fff}
+.big .art,.hero .art,.thumb .art{position:absolute;inset:0;width:100%;height:100%}
+.big .shade{position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(transparent,rgba(5,12,28,.78))}
+.big .info{position:absolute;left:16px;right:16px;bottom:16px}
+.big .name{font-size:22px;font-weight:700}
+.big .where{font-size:13px;opacity:.9;margin-top:2px}
+.big .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px}
+.tag{position:absolute;top:14px;left:14px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.88);color:#0f172a;font-weight:700;font-size:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tag small{font-weight:500;color:#475569;margin-right:3px}
+.heart{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.88);display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.heart svg{width:20px;height:20px}
+.list{display:flex;flex-direction:column;gap:12px}
+.item{display:flex;gap:14px;background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--shadow);text-align:left;width:100%;align-items:stretch}
+.item.dim{opacity:.55}
+.thumb{flex:none;width:96px;height:96px;border-radius:15px;overflow:hidden;position:relative}
+.item .body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 4px 2px 0}
+.item .t1{display:flex;justify-content:space-between;gap:8px}
+.item .nm{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sb{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t3{display:flex;justify-content:space-between;align-items:flex-end}
+.item .cond{font-size:13px;color:var(--sub)}
+.price{text-align:right;line-height:1.05}
+.price small{display:block;color:var(--sub);font-size:11px}
+.price b{font-size:22px;color:var(--accent)}
+.price b.in{color:var(--accent2)}
+.note{background:var(--card);border-radius:18px;padding:16px;color:var(--sub);font-size:14px;box-shadow:var(--shadow);line-height:1.5}
+.toggle{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 4px;font-size:14px;color:var(--sub)}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--ok)}.sw.on::after{left:23px}
+.foot{color:var(--sub);font-size:12px;text-align:center;margin:26px 0 6px;line-height:1.6}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:20}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);min-width:76px}
+.tabbar button.on{color:var(--accent)}
+.tabbar svg{width:24px;height:24px}
+/* detail */
+.hero{position:relative;height:330px;margin:calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));overflow:hidden}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.25),transparent 30%,transparent 60%,rgba(0,0,0,.35))}
+.hbtn{position:absolute;top:calc(12px + env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#0f172a}
+.hbtn.l{left:16px}.hbtn.r{right:16px}
+.sheet{position:relative;background:var(--bg);border-radius:28px 28px 0 0;margin-top:-30px;padding:22px 18px calc(110px + env(safe-area-inset-bottom));max-width:720px;margin-left:auto;margin-right:auto}
+.dname{font-size:28px;font-weight:800;margin:0;letter-spacing:-.3px}
+.dsub{color:var(--sub);font-size:14px;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.stat{background:var(--card);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:19px}
+.stat span{font-size:11px;color:var(--sub)}
+.box{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.hours::-webkit-scrollbar{display:none}
+.hr{flex:none;width:54px;text-align:center;font-size:13px;padding:6px 0;border-radius:14px}
+.hr.morn{background:color-mix(in srgb,var(--accent2) 14%,transparent)}
+.hr .ic{font-size:20px;margin:6px 0}
+.hr .pp{color:var(--accent);font-size:11px;min-height:14px}
+.days .d{display:grid;grid-template-columns:62px 26px 1fr 96px;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.days .d:last-child{border-bottom:0}
+.bar{height:6px;border-radius:3px;background:var(--line);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#f59e0b)}
+.mr{font-size:12px;color:var(--sub);text-align:right}
+.mr b{color:var(--accent2);font-size:14px}
+.mr b.out{color:var(--text)}
+.book{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;z-index:20;gap:12px}
+.book .p small{display:block;color:var(--sub);font-size:12px}
+.book .p b{font-size:22px}
+.cta{background:var(--accent);color:#fff;padding:14px 20px;border-radius:16px;font-weight:700;text-decoration:none;font-size:15px;white-space:nowrap}
+.linkbtn{display:block;width:100%;text-align:center;padding:14px;color:#dc2626;font-size:15px;margin-top:18px}
+/* search overlay */
+.ov{position:fixed;inset:0;background:var(--bg);z-index:40;padding:calc(10px + env(safe-area-inset-top)) 18px 20px;overflow:auto}
+.sbar{display:flex;gap:10px;align-items:center}
+.sbar input{flex:1;border:0;background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow);outline:none}
+.sbar button{color:var(--accent);font-size:16px;padding:8px 2px}
+.res{margin-top:14px;display:flex;flex-direction:column;gap:2px}
+.res button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:13px 6px;border-bottom:1px solid var(--line);width:100%;gap:10px}
+.res .s{color:var(--sub);font-size:13px}
+.res .add{color:var(--accent);font-weight:600;font-size:14px;flex:none}
+.set .rowi{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:12px}
+.set .rowi:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:38px;height:38px;border-radius:12px;background:var(--chip);font-size:20px}
+.step b{min-width:46px;text-align:center;font-size:18px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{color:#dc2626}
+.empty{text-align:center;padding:30px 10px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabbar" id="tabbar"></nav>
+<script>
+'use strict';
+/* ===== Data source: Open-Meteo (https://open-meteo.com), free for non-commercial use, no key, CC BY 4.0 ===== */
+const API = 'https://api.open-meteo.com/v1/forecast';
+const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
+
+const COUNTRIES = {
+  TH:{n:'ไทย',tz:'Asia/Bangkok'}, LA:{n:'ลาว',tz:'Asia/Vientiane'}, MM:{n:'เมียนมา',tz:'Asia/Yangon'},
+  KH:{n:'กัมพูชา',tz:'Asia/Phnom_Penh'}, VN:{n:'เวียดนาม',tz:'Asia/Ho_Chi_Minh'},
+  MY:{n:'มาเลเซีย',tz:'Asia/Kuala_Lumpur'}, CN:{n:'จีนตอนใต้',tz:'Asia/Shanghai'}
+};
+// Major cities in Thailand and neighbouring countries (plus southern China). [id, Thai name, country, lat, lon, region]
+const BUILTIN = [
+ ['bkk','กรุงเทพฯ','TH',13.75,100.50,'ภาคกลาง'],['cnx','เชียงใหม่','TH',18.79,98.98,'ภาคเหนือ'],['cei','เชียงราย','TH',19.91,99.83,'ภาคเหนือ'],
+ ['hgn','แม่ฮ่องสอน','TH',19.30,97.97,'ภาคเหนือ'],['nnt','น่าน','TH',18.78,100.78,'ภาคเหนือ'],['lpt','ลำปาง','TH',18.29,99.49,'ภาคเหนือ'],
+ ['pyo','พะเยา','TH',19.17,99.90,'ภาคเหนือ'],['pre','แพร่','TH',18.14,100.14,'ภาคเหนือ'],['loe','เลย','TH',17.49,101.72,'ภาคอีสาน'],
+ ['phs','พิษณุโลก','TH',16.82,100.26,'ภาคเหนือตอนล่าง'],['tak','ตาก','TH',16.88,99.13,'ภาคตะวันตก'],['pnb','เพชรบูรณ์','TH',16.42,101.16,'ภาคกลางตอนบน'],
+ ['uth','อุดรธานี','TH',17.41,102.79,'ภาคอีสาน'],['kkc','ขอนแก่น','TH',16.43,102.83,'ภาคอีสาน'],['nak','นครราชสีมา','TH',14.97,102.10,'ภาคอีสาน'],
+ ['ubp','อุบลราชธานี','TH',15.24,104.85,'ภาคอีสาน'],['snk','สกลนคร','TH',17.16,104.15,'ภาคอีสาน'],['nkh','หนองคาย','TH',17.88,102.74,'ภาคอีสาน'],
+ ['vte','เวียงจันทน์','LA',17.97,102.63,'นครหลวง'],['lpq','หลวงพระบาง','LA',19.89,102.13,'แขวงหลวงพระบาง'],['vvn','วังเวียง','LA',18.92,102.45,'แขวงเวียงจันทน์'],
+ ['xkh','โพนสะหวัน','LA',19.45,103.19,'แขวงเชียงขวาง'],['pkz','ปากเซ','LA',15.12,105.80,'แขวงจำปาสัก'],['zvk','สะหวันนะเขต','LA',16.55,104.75,'แขวงสะหวันนะเขต'],
+ ['lxg','หลวงน้ำทา','LA',20.95,101.40,'แขวงหลวงน้ำทา'],['ody','อุดมไซ','LA',20.69,101.99,'แขวงอุดมไซ'],
+ ['rgn','ย่างกุ้ง','MM',16.87,96.20,'เขตย่างกุ้ง'],['mdl','มัณฑะเลย์','MM',21.98,96.08,'เขตมัณฑะเลย์'],['nyt','เนปิดอ','MM',19.76,96.08,'เมืองหลวง'],
+ ['tgy','ตองยี','MM',20.79,97.04,'รัฐฉาน'],['thl','ท่าขี้เหล็ก','MM',20.45,99.88,'รัฐฉาน'],['ket','เชียงตุง','MM',21.29,99.61,'รัฐฉาน'],
+ ['nyu','พุกาม','MM',21.17,94.86,'เขตมัณฑะเลย์'],['lsh','ล่าเสี้ยว','MM',22.93,97.75,'รัฐฉาน'],['pol','พินอูลวิน','MM',22.03,96.46,'เขตมัณฑะเลย์'],
+ ['myt','มิตจีนา','MM',25.38,97.40,'รัฐคะฉิ่น'],['mnu','เมาะลำเลิง','MM',16.49,97.63,'รัฐมอญ'],
+ ['pnh','พนมเปญ','KH',11.56,104.92,'เมืองหลวง'],['rep','เสียมราฐ','KH',13.36,103.86,'จังหวัดเสียมราฐ'],['bbm','พระตะบอง','KH',13.10,103.20,'จังหวัดพระตะบอง'],
+ ['kos','สีหนุวิลล์','KH',10.63,103.52,'จังหวัดพระสีหนุ'],['mwv','เซนมโนรม','KH',12.45,107.19,'จังหวัดมณฑลคีรี'],
+ ['han','ฮานอย','VN',21.03,105.85,'เวียดนามเหนือ'],['sgn','โฮจิมินห์','VN',10.82,106.63,'เวียดนามใต้'],['dad','ดานัง','VN',16.05,108.22,'เวียดนามกลาง'],
+ ['hui','เว้','VN',16.46,107.59,'เวียดนามกลาง'],['dli','ดาลัด','VN',11.94,108.44,'ที่ราบสูงตอนกลาง'],['sap','ซาปา','VN',22.34,103.84,'จังหวัดลาวไก'],
+ ['hph','ไฮฟอง','VN',20.86,106.68,'เวียดนามเหนือ'],['hlg','ฮาลอง','VN',20.95,107.08,'จังหวัดกว๋างนิญ'],['dib','เดียนเบียนฟู','VN',21.39,103.02,'เวียดนามเหนือ'],
+ ['hag','ห่าซาง','VN',22.82,104.98,'เวียดนามเหนือ'],['pxu','เปลกู','VN',13.98,108.00,'ที่ราบสูงตอนกลาง'],['bmv','บวนมาถวต','VN',12.67,108.04,'ที่ราบสูงตอนกลาง'],
+ ['vii','วิญ','VN',18.68,105.68,'เวียดนามกลาง'],['cxr','ญาจาง','VN',12.24,109.19,'เวียดนามใต้ตอนกลาง'],
+ ['kul','กัวลาลัมเปอร์','MY',3.14,101.69,'เมืองหลวง'],['pen','ปีนัง','MY',5.41,100.33,'รัฐปีนัง'],['cam','คาเมรอนไฮแลนด์','MY',4.47,101.38,'รัฐปะหัง'],
+ ['jhb','ยะโฮร์บาห์รู','MY',1.49,103.74,'รัฐยะโฮร์'],
+ ['kmg','คุนหมิง','CN',25.04,102.71,'ยูนนาน'],['jhg','เชียงรุ่ง (จิ่งหง)','CN',22.01,100.80,'ยูนนาน'],['dlu','ต้าหลี่','CN',25.61,100.27,'ยูนนาน'],
+ ['ljg','ลี่เจียง','CN',26.87,100.23,'ยูนนาน'],['sym','ผูเอ่อร์','CN',22.78,100.97,'ยูนนาน'],['nng','หนานหนิง','CN',22.82,108.32,'กวางสี'],
+ ['kwl','กุ้ยหลิน','CN',25.27,110.29,'กวางสี'],['can','กว่างโจว','CN',23.13,113.26,'กวางตุ้ง']
+].map(([id,n,c,lat,lon,sub])=>({id,n,c,lat,lon,sub,tz:COUNTRIES[c].tz}));
+
+const BKK = {lat:13.75,lon:100.50};
+const MORNING_HOURS = [5,6,7,8]; // "เช้า" = lowest temperature between 05:00 and 08:00 local time
+const LS = 'chaoyen.v1', LSD = 'chaoyen.data.v1', LSX = 'chaoyen.detail.v1';
+const FRESH_MS = 30*60*1000;
+
+const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRIES),fav:[],custom:[],hidden:[],showAll:false}, load(LS)||{});
+let data = (load(LSD)||{}).data || {};
+let dataTime = (load(LSD)||{}).t || 0;
+let details = load(LSX) || {};
+let loading = false, lastErr = '';
+const inflight = {};
+
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} }
+function saveData(){ try{ localStorage.setItem(LSD, JSON.stringify({t:dataTime,data})); }catch(e){} }
+function saveDetails(){ try{ const keys=Object.keys(details); if(keys.length>15) keys.sort((a,b)=>details[a].t-details[b].t).slice(0,keys.length-15).forEach(k=>delete details[k]); localStorage.setItem(LSX, JSON.stringify(details)); }catch(e){} }
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function allCities(){ return BUILTIN.concat(st.custom); }
+function activeCities(){ return allCities().filter(c => !st.hidden.includes(c.id) && (c.custom || st.countries.includes(c.c))); }
+function cityById(id){ return allCities().find(c=>c.id===id); }
+function countryName(c){ return COUNTRIES[c.c]?.n || c.country || c.c; }
+function flag(cc){ if(!cc||cc.length!==2) return ''; return String.fromCodePoint(...[...cc.toUpperCase()].map(ch=>127397+ch.charCodeAt(0))); }
+function distKm(c){ const R=6371,r=x=>x*Math.PI/180; const dLa=r(c.lat-BKK.lat), dLo=r(c.lon-BKK.lon);
+  const a=Math.sin(dLa/2)**2+Math.cos(r(BKK.lat))*Math.cos(r(c.lat))*Math.sin(dLo/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(a))); }
+
+/* ===== weather codes (WMO) ===== */
+function wx(code){
+  const m = {0:['☀️','ท้องฟ้าแจ่มใส'],1:['🌤️','แจ่มใสเป็นส่วนใหญ่'],2:['⛅','มีเมฆบางส่วน'],3:['☁️','เมฆมาก'],45:['🌫️','หมอก'],48:['🌫️','หมอกน้ำค้างแข็ง'],
+    51:['🌦️','ฝนปรอยเล็กน้อย'],53:['🌦️','ฝนปรอย'],55:['🌧️','ฝนปรอยหนัก'],56:['🌧️','ฝนปรอยเย็นจัด'],57:['🌧️','ฝนปรอยเย็นจัด'],
+    61:['🌦️','ฝนเล็กน้อย'],63:['🌧️','ฝนปานกลาง'],65:['🌧️','ฝนหนัก'],66:['🌧️','ฝนเย็นจัด'],67:['🌧️','ฝนเย็นจัดหนัก'],
+    71:['🌨️','หิมะเล็กน้อย'],73:['🌨️','หิมะ'],75:['❄️','หิมะหนัก'],77:['🌨️','เกล็ดหิมะ'],80:['🌦️','ฝนซู่'],81:['🌧️','ฝนซู่ปานกลาง'],82:['⛈️','ฝนซู่หนัก'],
+    85:['🌨️','หิมะซู่'],86:['❄️','หิมะซู่หนัก'],95:['⛈️','พายุฝนฟ้าคะนอง'],96:['⛈️','พายุพร้อมลูกเห็บ'],99:['⛈️','พายุพร้อมลูกเห็บหนัก']};
+  return m[code] || ['🌡️','—'];
+}
+
+/* ===== fetching ===== */
+function chunk(a,n){ const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o; }
+async function fetchJSON(url){ const r = await fetch(url); if(!r.ok){ let msg='HTTP '+r.status; try{ const j=await r.json(); if(j.reason) msg+=' '+j.reason; }catch(e){} throw new Error(msg); } return r.json(); }
+
+function morningOf(hourly, day){ // day = 'YYYY-MM-DD'
+  let v = null;
+  for(let i=0;i<hourly.time.length;i++){
+    const t = hourly.time[i]; if(t.slice(0,10)!==day) continue;
+    const h = +t.slice(11,13); if(!MORNING_HOURS.includes(h)) continue;
+    const x = hourly.temperature_2m[i]; if(x==null) continue;
+    if(v===null || x<v) v = x;
+  }
+  return v;
+}
+
+async function fetchList(cities){
+  const parts = chunk(cities, 35);
+  const out = await Promise.all(parts.map(async grp => {
+    const q = new URLSearchParams({
+      latitude: grp.map(c=>c.lat).join(','), longitude: grp.map(c=>c.lon).join(','),
+      timezone: grp.map(c=>c.tz||'auto').join(','),
+      current:'temperature_2m,weather_code', hourly:'temperature_2m',
+      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', forecast_days:'7'
+    });
+    let j = await fetchJSON(API+'?'+q);
+    if(!Array.isArray(j)) j=[j];
+    j.forEach((r,i) => {
+      const c = grp[i]; if(!c||!r.daily) return;
+      const days = r.daily.time;
+      data[c.id] = { t:Date.now(), tz:r.timezone, cur:{t:r.current?.temperature_2m, code:r.current?.weather_code},
+        days, code:r.daily.weather_code, max:r.daily.temperature_2m_max, min:r.daily.temperature_2m_min, pop:r.daily.precipitation_probability_max,
+        morn: days.map(d=>morningOf(r.hourly,d)) };
+    });
+  }));
+  return out;
+}
+
+async function refresh(force){
+  if(loading) return;
+  const cities = activeCities();
+  const stale = cities.filter(c => force || !data[c.id] || Date.now()-data[c.id].t > FRESH_MS);
+  if(!stale.length) return;
+  loading = true; lastErr=''; render();
+  try{ await fetchList(stale); dataTime = Date.now(); saveData(); }
+  catch(e){ lastErr = navigator.onLine===false ? 'ออฟไลน์อยู่ แสดงข้อมูลล่าสุดที่เก็บไว้' : 'ดึงข้อมูลไม่สำเร็จ ('+e.message+')'; }
+  loading = false; render();
+}
+
+async function fetchDetail(c){
+  const q = new URLSearchParams({ latitude:c.lat, longitude:c.lon, timezone:c.tz||'auto',
+    current:'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
+    hourly:'temperature_2m,precipitation_probability,weather_code',
+    daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset', forecast_days:'7' });
+  const r = await fetchJSON(API+'?'+q);
+  details[c.id] = {t:Date.now(), r}; saveDetails();
+  return r;
+}
+
+/* ===== day helpers ===== */
+function bkkHour(){ return +new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Bangkok'}).format(new Date()); }
+function dayIndex(){ return st.day==='auto' ? (bkkHour()>=9 ? 1 : 0) : st.day; }
+const TH_DOW = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const TH_MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function dayLabel(i, iso){ if(i===0) return 'เช้านี้'; if(i===1) return 'พรุ่งนี้เช้า';
+  const d = iso ? new Date(iso+'T12:00:00') : new Date(Date.now()+i*864e5); return TH_DOW[d.getDay()]+' '+d.getDate()+' '+TH_MON[d.getMonth()]; }
+function shortDay(i, iso){ if(i===0) return 'วันนี้'; const d=new Date(iso+'T12:00:00'); return TH_DOW[d.getDay()]+' '+d.getDate(); }
+function localTime(tz){ try{ return new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:tz}).format(new Date()); }catch(e){ return ''; } }
+const r0 = x => x==null ? '–' : Math.round(x);
+function inRange(v){ return v!=null && v>=st.min-0.5 && v<st.max+0.5; } // rounded value within range
+
+/* ===== original scenery art (procedural SVG, no photos) ===== */
+function hash(s){ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function rng(seed){ let s=seed||1; return ()=>((s=Math.imul(s^(s>>>15),2246822507)^Math.imul(s^(s>>>13),3266489909))>>>0)/4294967296; }
+function art(id, temp, code){
+  const R = rng(hash(id)); const t = temp==null?18:temp;
+  const cold = Math.max(0,Math.min(1,(22-t)/14)); // 0 warm .. 1 cold
+  const mix=(a,b,k)=>'#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+2*i,2),16)*(1-k)+parseInt(b.substr(1+2*i,2),16)*k).toString(16).padStart(2,'0')).join('');
+  const rain = code>=51, cloudy = code>=2;
+  const skyTop = rain? '#5b6b82' : mix('#ff9a6b','#4f7fd9',cold);
+  const skyBot = rain? '#aab6c6' : mix('#ffd9a0','#cfe3ff',cold);
+  const ridge = [mix('#6a5a8e','#56739e',cold), mix('#3d4d78','#3b5a86',cold), mix('#233157','#1f3b63',cold)];
+  const uid = 'g'+hash(id+t+code);
+  let mountains='';
+  ridge.forEach((col,k)=>{
+    const base = 150+k*45, amp = 70-k*12; let d=`M0 ${base}`; let x=0;
+    while(x<400){ x+=30+R()*50; d+=` L${x.toFixed(0)} ${(base-amp*R()-10).toFixed(0)}`; }
+    d+=` L400 ${base+20} L400 330 L0 330Z`;
+    mountains += `<path d="${d}" fill="${col}"/>`;
+    if(k<2) mountains += `<rect x="0" y="${base-8}" width="400" height="40" fill="url(#m${uid})" opacity="${.35+cold*.35}"/>`;
+  });
+  const sx = 60+R()*260, sy = 70+R()*40;
+  const sun = rain ? '' : `<circle cx="${sx}" cy="${sy}" r="${22+R()*10}" fill="${mix('#fff2c4','#fffaf0',cold)}" opacity="${cloudy?.6:.95}"/>`;
+  let clouds='';
+  const nc = rain?5:cloudy?3:1;
+  for(let i=0;i<nc;i++){ const cx=R()*400, cy=40+R()*70, w=50+R()*70;
+    clouds += `<g fill="#fff" opacity="${rain?.35:.55}"><ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${w*.28}"/><ellipse cx="${cx+w*.3}" cy="${cy-w*.15}" rx="${w*.5}" ry="${w*.3}"/></g>`; }
+  return `<svg class="art" viewBox="0 0 400 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+    <linearGradient id="s${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skyTop}"/><stop offset="1" stop-color="${skyBot}"/></linearGradient>
+    <linearGradient id="m${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="400" height="330" fill="url(#s${uid})"/>${sun}${clouds}${mountains}</svg>`;
+}
+
+/* ===== icons ===== */
+const I = {
+  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  heart:(on)=>`<svg viewBox="0 0 24 24" fill="${on?'#ef4444':'none'}" stroke="${on?'#ef4444':'#0f172a'}" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>`,
+  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  compass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+  heartT:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+/* ===== views ===== */
+const app = document.getElementById('app');
+function route(){ const h = location.hash.replace(/^#\/?/,''); const [p,id] = h.split('/'); return {p:p||'explore', id:id?decodeURIComponent(id):null}; }
+
+function rowsFor(di){
+  return activeCities().map(c=>({c, d:data[c.id], m:data[c.id]?.morn?.[di]})).filter(x=>x.d);
+}
+
+function bigCard({c,d,m}, di){
+  const fav = st.fav.includes(c.id);
+  return `<div class="big" role="button" tabindex="0" data-go="${esc(c.id)}">${art(c.id,m,d.code?.[di])}<div class="shade"></div>
+    <div class="tag"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้':'เช้า')}</small>${r0(m)}°</div>
+    <button class="heart" data-fav="${esc(c.id)}" aria-label="ถูกใจ">${I.heart(fav)}</button>
+    <div class="info"><div class="name">${esc(c.n)}</div><div class="where">${flag(c.c)} ${esc(c.sub||'')}, ${esc(countryName(c))}</div>
+    <div class="row"><span>${wx(d.code?.[di])[0]} ${esc(wx(d.code?.[di])[1])}</span><span>สูง ${r0(d.max?.[di])}° · ฝน ${r0(d.pop?.[di])}%</span></div></div></div>`;
+}
+function itemRow({c,d,m}, di, dim){
+  return `<button class="item${dim?' dim':''}" data-go="${esc(c.id)}"><div class="thumb">${art(c.id,m,d.code?.[di])}</div>
+    <div class="body"><div class="t1"><div style="min-width:0"><div class="nm">${esc(c.n)}</div><div class="sb">${flag(c.c)} ${esc(countryName(c))} · ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</div></div></div>
+    <div class="t3"><div class="cond">${wx(d.code?.[di])[0]} ต่ำ ${r0(d.min?.[di])}° สูง ${r0(d.max?.[di])}°<br>ตอนนี้ ${r0(d.cur?.t)}° · ${esc(localTime(c.tz))}</div>
+    <div class="price"><small>${esc(di===0?'เช้านี้':di===1?'พรุ่งนี้เช้า':'ตอนเช้า')}</small><b class="${inRange(m)?'in':''}">${r0(m)}°</b></div></div></div></button>`;
+}
+
+function hello(){ const h=bkkHour(); return h<11?'สวัสดีตอนเช้า':h<16?'สวัสดีตอนบ่าย':h<19?'สวัสดีตอนเย็น':'สวัสดีตอนค่ำ'; }
+
+function viewExplore(){
+  const di = dayIndex();
+  const anyDays = Object.values(data)[0]?.days || [];
+  const rows = rowsFor(di).sort((a,b)=>(a.m??99)-(b.m??99));
+  const hit = rows.filter(x=>inRange(x.m));
+  const miss = rows.filter(x=>!inRange(x.m));
+  const dayChips = ['auto',0,1,2,3,4,5,6].map(v=>{
+    const lab = v==='auto' ? 'อัตโนมัติ' : dayLabel(v, anyDays[v]);
+    return `<button class="chip ${st.day===v?'on':''}" data-day="${v}">${esc(lab)}</button>`; }).join('');
+  const presets = [[10,14,'10 ต้นๆ'],[5,9,'หนาว 5–9°'],[15,18,'เย็นสบาย 15–18°'],[0,10,'ต่ำกว่า 10°']];
+  const pChips = presets.map(([a,b,l])=>`<button class="chip ${st.min===a&&st.max===b?'on':''}" data-preset="${a},${b}">${l}</button>`).join('')
+     + `<button class="chip" data-go-tab="settings">ปรับช่วงเอง…</button>`;
+  const cChips = Object.entries(COUNTRIES).map(([k,v])=>`<button class="chip ${st.countries.includes(k)?'on':''}" data-country="${k}">${flag(k)} ${v.n}</button>`).join('');
+  let body = '';
+  if(!rows.length){
+    body = loading ? `<div class="empty"><span class="spin"></span> กำลังดึงอุณหภูมิ ${activeCities().length} เมือง…</div>`
+                   : `<div class="note">${lastErr?`<span class="err">${esc(lastErr)}</span><br>`:''}ยังไม่มีข้อมูล ลองกด “โหลดใหม่” ด้านล่าง</div>`;
+  } else {
+    const top = hit.slice(0,6);
+    body += top.length ? `<div class="sec"><h2>เย็นสบายที่สุด</h2><span>${esc(dayLabel(di, anyDays[di]))}</span></div><div class="carousel">${top.map(x=>bigCard(x,di)).join('')}</div>` : '';
+    body += `<div class="sec"><h2>ตรงเงื่อนไข ${hit.length} เมือง</h2><span>จาก ${rows.length} เมือง</span></div>`;
+    body += hit.length ? `<div class="list">${hit.map(x=>itemRow(x,di)).join('')}</div>`
+      : `<div class="note">ไม่มีเมืองไหนที่${esc(dayLabel(di, anyDays[di]))}อยู่ช่วง ${st.min}–${st.max}°C ลองเลือกวันอื่น หรือเปิด “แสดงเมืองอื่นด้วย” เพื่อดูเมืองที่ใกล้เคียง</div>`;
+    body += `<div class="toggle"><span>แสดงเมืองอื่นด้วย (นอกช่วง)</span><button class="sw ${st.showAll?'on':''}" data-toggle="showAll" aria-label="แสดงเมืองอื่น"></button></div>`;
+    if(st.showAll && miss.length) body += `<div class="list" style="margin-top:8px">${miss.map(x=>itemRow(x,di,true)).join('')}</div>`;
+  }
+  const upd = dataTime ? new Date(dataTime).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '—';
+  return `<div class="page">
+    <div class="hello"><span>${hello()} 👋</span>${loading?'<span class="spin"></span>':''}</div>
+    <h1>หาเมืองเช้าเย็น</h1>
+    <p class="lead">เมืองใหญ่ใกล้ไทยที่อุณหภูมิตอนเช้า ${st.min}–${st.max}°C</p>
+    <button class="search" data-open-search>${I.search}<span>ค้นหาเมือง หรือเพิ่มเมืองใหม่</span></button>
+    <div class="chips">${dayChips}</div>
+    <div class="chips">${pChips}</div>
+    <div class="chips">${cChips}</div>
+    ${lastErr && rows.length ? `<div class="note" style="margin-top:14px"><span class="err">${esc(lastErr)}</span></div>`:''}
+    ${body}
+    <div class="foot">อัปเดตล่าสุด ${esc(upd)} · <a href="#" data-refresh>โหลดใหม่</a><br>
+      “เช้า” = อุณหภูมิต่ำสุดช่วง 05:00–08:00 เวลาท้องถิ่น (พยากรณ์)<br>
+      ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</div>
+  </div>`;
+}
+
+function viewFav(){
+  const di = dayIndex();
+  const rows = st.fav.map(id=>cityById(id)).filter(Boolean).map(c=>({c,d:data[c.id],m:data[c.id]?.morn?.[di]})).filter(x=>x.d);
+  return `<div class="page"><div class="hello"><span>${esc(dayLabel(di, Object.values(data)[0]?.days?.[di]))}</span></div><h1>ที่ถูกใจ</h1>
+    <p class="lead">เมืองที่คุณกดหัวใจไว้</p>
+    ${rows.length ? `<div class="list">${rows.map(x=>itemRow(x,di,!inRange(x.m))).join('')}</div>` : `<div class="note">ยังไม่มีเมืองที่ถูกใจ แตะ ♡ บนการ์ดเมืองเพื่อเก็บไว้ที่นี่</div>`}</div>`;
+}
+
+function viewSettings(){
+  const hid = st.hidden.map(id=>cityById(id)).filter(Boolean);
+  return `<div class="page set"><h1 style="margin-top:12px">ตั้งค่า</h1><p class="lead">ช่วงอุณหภูมิตอนเช้าที่ต้องการ</p>
+    <div class="box">
+      <div class="rowi"><span>ต่ำสุด</span><div class="step"><button data-step="min,-1">−</button><b>${st.min}°</b><button data-step="min,1">+</button></div></div>
+      <div class="rowi"><span>สูงสุด</span><div class="step"><button data-step="max,-1">−</button><b>${st.max}°</b><button data-step="max,1">+</button></div></div>
+      <div class="rowi"><span>ค่าเริ่มต้น (10 ต้นๆ)</span><button class="chip" data-preset="10,14">10–14°C</button></div>
+    </div>
+    <div class="sec"><h2>ประเทศที่แสดง</h2></div>
+    <div class="box">${Object.entries(COUNTRIES).map(([k,v])=>`<div class="rowi"><span>${flag(k)} ${v.n} <span style="color:var(--sub);font-size:13px">(${BUILTIN.filter(c=>c.c===k).length} เมือง)</span></span><button class="sw ${st.countries.includes(k)?'on':''}" data-country="${k}" aria-label="${v.n}"></button></div>`).join('')}</div>
+    <div class="sec"><h2>เมืองที่เพิ่มเอง</h2></div>
+    <div class="box">${st.custom.length ? st.custom.map(c=>`<div class="rowi"><span>${flag(c.c)} ${esc(c.n)} <span style="color:var(--sub);font-size:13px">${esc(c.sub||'')}</span></span><button class="chip" data-del="${esc(c.id)}">ลบ</button></div>`).join('') : '<div class="rowi" style="color:var(--sub)">ยังไม่มี เพิ่มได้จากช่องค้นหา</div>'}</div>
+    ${hid.length?`<div class="sec"><h2>เมืองที่ซ่อนไว้</h2></div><div class="box">${hid.map(c=>`<div class="rowi"><span>${flag(c.c)} ${esc(c.n)}</span><button class="chip" data-unhide="${esc(c.id)}">แสดงอีกครั้ง</button></div>`).join('')}</div>`:''}
+    <div class="sec"><h2>ข้อมูล</h2></div>
+    <div class="box"><div class="rowi"><span>โหลดข้อมูลใหม่ทั้งหมด</span><button class="chip" data-refresh>โหลดใหม่</button></div>
+      <div class="rowi" style="display:block;color:var(--sub);font-size:13px;line-height:1.6">ข้อมูลพยากรณ์จาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> ใช้ฟรีแบบไม่ใช้เชิงพาณิชย์ ไม่ต้องใช้คีย์ (CC BY 4.0) · เก็บข้อมูลล่าสุดในเครื่อง เปิดได้แม้ออฟไลน์ · ภาพวิวในแอปวาดขึ้นเอง ไม่ใช่ภาพถ่ายจริงของเมือง · การตั้งค่าเก็บในเครื่องนี้เท่านั้น (แอปบนหน้าโฮมแยกกับ Safari)</div></div>
+  </div>`;
+}
+
+function viewDetail(id){
+  const c = cityById(id);
+  if(!c) return `<div class="page"><p>ไม่พบเมืองนี้</p><a href="#/">กลับหน้าแรก</a></div>`;
+  const di = dayIndex(), L = data[c.id], D = details[c.id]?.r;
+  if((!details[c.id] || Date.now()-details[c.id].t > FRESH_MS) && !inflight[c.id]){ inflight[c.id]=1; delete c._err;
+    fetchDetail(c).then(()=>{ delete inflight[c.id]; if(route().id===id) render(); }).catch(e=>{ delete inflight[c.id]; c._err = e.message; if(route().id===id) render(); }); }
+  const m = L?.morn?.[di]; const fav = st.fav.includes(c.id);
+  let hours = '', days = '', stats = '', morn7 = '';
+  if(D){
+    const now = D.current; const nowIso = now.time.slice(0,13);
+    let start = D.hourly.time.findIndex(t=>t.slice(0,13)>=nowIso); if(start<0) start=0;
+    for(let i=start;i<Math.min(start+24,D.hourly.time.length);i++){
+      const t=D.hourly.time[i], h=+t.slice(11,13), p=D.hourly.precipitation_probability[i];
+      hours += `<div class="hr ${MORNING_HOURS.includes(h)?'morn':''}"><div style="color:var(--sub)">${i===start?'ตอนนี้':t.slice(11,16)}</div><div class="ic">${wx(D.hourly.weather_code[i])[0]}</div><b>${r0(D.hourly.temperature_2m[i])}°</b><div class="pp">${p>=20?p+'%':''}</div></div>`;
+    }
+    const lo=Math.min(...D.daily.temperature_2m_min), hi=Math.max(...D.daily.temperature_2m_max);
+    days = D.daily.time.map((t,i)=>{
+      const a=D.daily.temperature_2m_min[i], b=D.daily.temperature_2m_max[i], mm=morningOf(D.hourly,t);
+      const l=(a-lo)/(hi-lo||1)*100, w=(b-a)/(hi-lo||1)*100;
+      return `<div class="d"><span>${esc(shortDay(i,t))}</span><span>${wx(D.daily.weather_code[i])[0]}</span>
+        <div><div class="bar"><i style="left:${l}%;width:${Math.max(w,4)}%"></i></div><div style="font-size:11px;color:var(--sub);margin-top:4px">${r0(a)}° – ${r0(b)}° · ฝน ${r0(D.daily.precipitation_probability_max[i])}%</div></div>
+        <div class="mr">เช้า <b class="${inRange(mm)?'':'out'}">${r0(mm)}°</b></div></div>`; }).join('');
+    stats = `<div class="stats"><div class="stat"><b>${r0(now.temperature_2m)}°</b><span>ตอนนี้</span></div><div class="stat"><b>${r0(now.apparent_temperature)}°</b><span>รู้สึกเหมือน</span></div>
+      <div class="stat"><b>${r0(now.relative_humidity_2m)}%</b><span>ความชื้น</span></div><div class="stat"><b>${r0(now.wind_speed_10m)}</b><span>ลม กม./ชม.</span></div></div>`;
+    morn7 = `<div class="dsub" style="margin-top:10px">🌅 ขึ้น ${esc(D.daily.sunrise[0].slice(11,16))} · 🌇 ตก ${esc(D.daily.sunset[0].slice(11,16))} (เวลาท้องถิ่น)</div>`;
+  } else if(c._err){ stats = `<div class="note" style="margin-top:14px"><span class="err">ดึงข้อมูลไม่สำเร็จ (${esc(c._err)})</span></div>`; }
+  else { stats = `<div class="empty"><span class="spin"></span> กำลังโหลดพยากรณ์…</div>`; }
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lon}`;
+  return `<div class="hero">${art(c.id,m,L?.code?.[di])}<div class="shade"></div>
+      <button class="hbtn l" data-back aria-label="กลับ">${I.back}</button>
+      <button class="hbtn r" data-fav="${esc(c.id)}" aria-label="ถูกใจ" style="padding:10px">${I.heart(fav)}</button></div>
+    <div class="sheet">
+      <h2 class="dname">${esc(c.n)}</h2>
+      <div class="dsub"><span>${flag(c.c)} ${esc(c.sub?c.sub+', ':'')}${esc(countryName(c))}</span><span>🕒 ${esc(localTime(c.tz))}</span><span>✈️ ${distKm(c).toLocaleString('th-TH')} กม. จากกรุงเทพฯ</span></div>
+      ${morn7}
+      ${stats}
+      ${D?`<div class="sec"><h2>24 ชั่วโมงข้างหน้า</h2><span>ช่องสีฟ้า = ช่วงเช้า</span></div><div class="box"><div class="hours">${hours}</div></div>
+      <div class="sec"><h2>7 วันข้างหน้า</h2><span>ตัวเลขขวา = อุณหภูมิตอนเช้า</span></div><div class="box days">${days}</div>`:''}
+      <button class="linkbtn" data-${c.custom?'del':'hide'}="${esc(c.id)}">${c.custom?'ลบเมืองนี้':'ซ่อนเมืองนี้จากรายการ'}</button>
+      <div class="foot">ข้อมูลอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · ภาพวิววาดขึ้นเอง</div>
+    </div>
+    <div class="book"><div class="p"><small>${esc(dayLabel(di, L?.days?.[di]))}</small><b>${r0(m)}°C</b></div><a class="cta" href="${mapUrl}" target="_blank" rel="noopener">ดูบนแผนที่</a></div>`;
+}
+
+/* ===== search overlay ===== */
+let searchTimer = null;
+function openSearch(){
+  const ov = document.createElement('div'); ov.className='ov'; ov.id='ov';
+  ov.innerHTML = `<div class="sbar"><input id="q" type="search" placeholder="ชื่อเมือง เช่น ดาลัด, Sapa, Kunming" autocomplete="off" enterkeyhint="search"><button data-close>ยกเลิก</button></div><div class="res" id="res"></div>`;
+  document.body.appendChild(ov);
+  const q = ov.querySelector('#q'); setTimeout(()=>q.focus(),50);
+  const show = () => {
+    const v = q.value.trim(); const res = ov.querySelector('#res');
+    if(!v){ res.innerHTML = `<div class="empty">พิมพ์ชื่อเมืองที่อยากดู<br>ถ้าไม่มีในรายการ กด “เพิ่ม” เพื่อเก็บไว้</div>`; return; }
+    const low = v.toLowerCase();
+    const local = allCities().filter(c=>c.n.toLowerCase().includes(low) || (c.sub||'').toLowerCase().includes(low)).slice(0,8);
+    res.innerHTML = local.map(c=>`<button data-go="${esc(c.id)}"><span>${flag(c.c)} ${esc(c.n)}<br><span class="s">${esc(c.sub||'')}, ${esc(countryName(c))}</span></span><span class="s">ดู ›</span></button>`).join('')
+      + `<div id="geo" class="empty"><span class="spin"></span> ค้นหาเมืองอื่น…</div>`;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async ()=>{
+      try{
+        const j = await fetchJSON(GEO+'?'+new URLSearchParams({name:v,count:'8',language:'th',format:'json'}));
+        const g = ov.querySelector('#geo'); if(!g || q.value.trim()!==v) return;
+        const list = (j.results||[]).filter(r=>!allCities().some(c=>Math.abs(c.lat-r.latitude)<.05 && Math.abs(c.lon-r.longitude)<.05));
+        g.outerHTML = list.length ? list.map(r=>`<button data-addgeo='${esc(JSON.stringify({id:'g'+r.id,n:r.name,c:r.country_code,country:r.country,sub:r.admin1||'',lat:r.latitude,lon:r.longitude,tz:r.timezone||'auto',custom:true}))}'><span>${flag(r.country_code)} ${esc(r.name)}<br><span class="s">${esc([r.admin1,r.country].filter(Boolean).join(', '))}</span></span><span class="add">+ เพิ่ม</span></button>`).join('')
+          : `<div class="empty">ไม่พบเมืองอื่นชื่อนี้</div>`;
+      }catch(e){ const g = ov.querySelector('#geo'); if(g) g.innerHTML = '<span class="err">ค้นหาออนไลน์ไม่ได้ตอนนี้</span>'; }
+    }, 350);
+  };
+  q.addEventListener('input', show); show();
+}
+function closeSearch(){ document.getElementById('ov')?.remove(); }
+
+/* ===== render & events ===== */
+function renderTabs(p){
+  const tabs = [['explore','สำรวจ',I.compass],['fav','ถูกใจ',I.heartT],['settings','ตั้งค่า',I.gear]];
+  const bar = document.getElementById('tabbar');
+  bar.style.display = p==='city' ? 'none' : 'flex';
+  bar.innerHTML = tabs.map(([k,l,ic])=>`<button class="${p===k?'on':''}" data-tab="${k}">${ic}<span>${l}</span></button>`).join('');
+}
+let lastRoute = '';
+function render(){
+  const r = route();
+  const y = window.scrollY;
+  app.innerHTML = r.p==='city' ? viewDetail(r.id) : r.p==='fav' ? viewFav() : r.p==='settings' ? viewSettings() : viewExplore();
+  renderTabs(r.p);
+  const key = r.p+'/'+r.id;
+  if(key!==lastRoute){ window.scrollTo(0,0); lastRoute=key; } else window.scrollTo(0,y);
+}
+
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-fav],[data-go],[data-day],[data-preset],[data-country],[data-toggle],[data-refresh],[data-open-search],[data-close],[data-addgeo],[data-back],[data-tab],[data-go-tab],[data-step],[data-del],[data-hide],[data-unhide]');
+  if(!t) return;
+  const ds = t.dataset;
+  if(ds.fav!==undefined){ e.preventDefault(); e.stopPropagation(); const i=st.fav.indexOf(ds.fav); i<0?st.fav.push(ds.fav):st.fav.splice(i,1); save(); render(); return; }
+  if(ds.addgeo!==undefined){ const c=JSON.parse(ds.addgeo); if(!st.custom.some(x=>x.id===c.id)) st.custom.push(c); save(); closeSearch(); location.hash='#/city/'+encodeURIComponent(c.id); refresh(); return; }
+  if(ds.go!==undefined){ closeSearch(); location.hash='#/city/'+encodeURIComponent(ds.go); return; }
+  if(ds.day!==undefined){ st.day = ds.day==='auto'?'auto':+ds.day; save(); render(); return; }
+  if(ds.preset!==undefined){ const [a,b]=ds.preset.split(',').map(Number); st.min=a; st.max=b; save(); render(); return; }
+  if(ds.country!==undefined){ const i=st.countries.indexOf(ds.country); i<0?st.countries.push(ds.country):st.countries.splice(i,1); save(); render(); refresh(); return; }
+  if(ds.toggle!==undefined){ st[ds.toggle]=!st[ds.toggle]; save(); render(); return; }
+  if(ds.refresh!==undefined){ e.preventDefault(); refresh(true); return; }
+  if(ds.openSearch!==undefined){ openSearch(); return; }
+  if(ds.close!==undefined){ closeSearch(); return; }
+  if(ds.back!==undefined){ if(history.length>1) history.back(); else location.hash='#/'; return; }
+  if(ds.tab!==undefined){ location.hash = ds.tab==='explore'?'#/':'#/'+ds.tab; return; }
+  if(ds.goTab!==undefined){ location.hash = '#/'+ds.goTab; return; }
+  if(ds.step!==undefined){ const [k,dv]=ds.step.split(','); st[k]+= +dv; if(st.min>st.max){ if(k==='min') st.max=st.min; else st.min=st.max; } st.min=Math.max(-20,st.min); st.max=Math.min(40,st.max); save(); render(); return; }
+  if(ds.del!==undefined){ st.custom=st.custom.filter(c=>c.id!==ds.del); st.fav=st.fav.filter(x=>x!==ds.del); delete data[ds.del]; save(); saveData(); if(route().p==='city') location.hash='#/'; else render(); return; }
+  if(ds.hide!==undefined){ if(!st.hidden.includes(ds.hide)) st.hidden.push(ds.hide); save(); location.hash='#/'; return; }
+  if(ds.unhide!==undefined){ st.hidden=st.hidden.filter(x=>x!==ds.unhide); save(); render(); refresh(); return; }
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.closest('.big')){ e.target.closest('.big').click(); } });
+window.addEventListener('hashchange', render);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') refresh(); });
+window.addEventListener('online', ()=>refresh());
+
+render();
+refresh();
+if('serviceWorker' in navigator){ window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
