@@ -181,7 +181,8 @@ const BUILTIN = [
  ['kwl','กุ้ยหลิน','CN',25.27,110.29,'กวางสี'],['can','กว่างโจว','CN',23.13,113.26,'กวางตุ้ง'],
  ['sha','เซี่ยงไฮ้','CN',31.23,121.47,'จีนตะวันออก'],['pek','ปักกิ่ง','CN',39.90,116.41,'จีนเหนือ'],
  ['sin','สิงคโปร์','SG',1.35,103.82,'สิงคโปร์'],['hkg','ฮ่องกง','HK',22.32,114.17,'เกาลูน'],['tpe','ไทเป','TW',25.03,121.57,'ไต้หวันเหนือ'],
- ['osa','โอซาก้า','JP',34.69,135.50,'คันไซ'],['tyo','โตเกียว','JP',35.68,139.69,'คันโต'],['spk','ซัปโปโร (ฮอกไกโด)','JP',43.06,141.35,'ฮอกไกโด']
+ ['osa','โอซาก้า','JP',34.69,135.50,'คันไซ'],['tyo','โตเกียว','JP',35.68,139.69,'คันโต'],['spk','ซัปโปโร (ฮอกไกโด)','JP',43.06,141.35,'ฮอกไกโด'],
+ ['kyo','เกียวโต','JP',35.01,135.77,'คันไซ'],['nmb','นัมบะ (โอซาก้า)','JP',34.666,135.501,'คันไซ'],['kob','โกเบ','JP',34.69,135.195,'คันไซ'],['nar','นารา','JP',34.685,135.805,'คันไซ']
 ].map(([id,n,c,lat,lon,sub])=>({id,n,c,lat,lon,sub,tz:COUNTRIES[c].tz}));
 
 const BKK = {lat:13.75,lon:100.50};
@@ -194,6 +195,7 @@ const st = Object.assign({min:10,max:14,day:'auto',countries:Object.keys(COUNTRI
 if(!st.mig2){ ['SG','HK','TW','JP'].forEach(k=>{ if(!st.countries.includes(k)) st.countries.push(k); });
   ['han','lpq','osa','tyo','spk','tpe','hkg','sin','sha','pek'].forEach(id=>{ if(!st.pin.includes(id)) st.pin.push(id); }); st.mig2=1; save(); }
 if(!st.mig3){ ['kyi','hhq'].forEach(id=>{ if(!st.pin.includes(id)) st.pin.push(id); }); st.mig3=1; save(); }
+if(!st.mig4){ ['kyo','nmb','kob','nar'].forEach(id=>{ if(!st.pin.includes(id)) st.pin.push(id); }); st.mig4=1; save(); }
 let data = (load(LSD)||{}).data || {};
 let dataTime = (load(LSD)||{}).t || 0;
 let details = load(LSX) || {};
@@ -365,7 +367,7 @@ const WIKI = {
  kmg:'Stone Forest|Kunming', jhg:'Jinghong', dlu:'Three Pagodas|Dali City', ljg:'Old Town of Lijiang|Lijiang', sym:"Pu'er City",
  nng:'Nanning', kwl:'Li River|Guilin', can:'Canton Tower|Guangzhou', sha:'The Bund|Shanghai', pek:'Forbidden City|Beijing',
  sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei|Taipei 101', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
- spk:'Sapporo Clock Tower|Sapporo'
+ spk:'Sapporo Clock Tower|Sapporo', kyo:'Kinkaku-ji|Kyoto', nmb:'Dōtonbori|Namba', kob:'Kobe Port Tower|Kobe', nar:'Tōdai-ji|Nara, Nara'
 };
 const IMGK = 'chaoyen.img.v5';
 let imgs = load(IMGK) || {};
