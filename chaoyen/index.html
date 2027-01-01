@@ -367,7 +367,7 @@ const WIKI = {
  sin:'Marina Bay Sands|Singapore', hkg:'Victoria Harbour|Hong Kong', tpe:'Taipei 101|Taipei', osa:'Osaka Castle|Osaka', tyo:'Tokyo Tower|Tokyo',
  spk:'Sapporo Clock Tower|Sapporo'
 };
-const IMGK = 'chaoyen.img.v1';
+const IMGK = 'chaoyen.img.v2';
 let imgs = load(IMGK) || {};
 const imgQ = [], imgBusy = {}; let imgActive = 0;
 function saveImgs(){ try{ localStorage.setItem(IMGK, JSON.stringify(imgs)); }catch(e){} }
