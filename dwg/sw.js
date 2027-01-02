@@ -1,6 +1,6 @@
 // Service worker: keeps the app's files on the device so it opens offline after the first visit.
 // BUMP `VERSION` every time any cached file changes, otherwise installed copies keep the old files.
-const VERSION = 'dwg-v37';
+const VERSION = 'dwg-v38';
 const FILES = [
   './', './index.html', './app.js', './draw.js', './scene.js', './parser-worker.js', './acad.js', './compare.js', './select.js', './markup.js', './export.js', './fonts/sarabun-thai-400-normal.woff2', './fonts/sarabun-latin-400-normal.woff2',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sample.dwg',
@@ -18,6 +18,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === location.origin, lib = url.hostname === 'www.gstatic.com' || url.hostname.startsWith('fonts.g') || url.hostname === 'cdn.jsdelivr.net';
   if (!same && !lib) return;
+  if (same && url.pathname.includes('/__')) return; // files the Windows launcher hands over: never cache
   if (lib) {
     // cache first
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; })));

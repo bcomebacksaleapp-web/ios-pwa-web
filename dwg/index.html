@@ -41,6 +41,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .drop{position:relative;display:grid;place-items:center;text-align:center;min-height:42vh;border-radius:22px;border:1.5px dashed #3a4656;
   background:radial-gradient(120% 90% at 50% 0%,#12301f 0%,#0f1a14 45%,var(--bg) 100%);overflow:hidden;padding:28px 18px}
 .drop.over{border-color:var(--acc2);background:#0f2b1c}
+body.dropping::after{content:"วางไฟล์ DWG / DXF ที่นี่เพื่อเปิด";position:fixed;inset:12px;z-index:9999;display:grid;place-items:center;border:2px dashed var(--acc2);border-radius:22px;background:rgba(15,43,28,.82);color:#fff;font-size:22px;font-weight:600;pointer-events:none}
 .drop svg{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
 .drop .in{position:relative;display:grid;gap:12px;justify-items:center}
 .drop h1{margin:0;font:700 clamp(28px,7vw,46px)/1.05 var(--num);letter-spacing:-.02em}
@@ -473,6 +474,13 @@ body.wide.mk.cmp #hint{top:calc(var(--sat) + 72px + 216px * var(--uz,1))}
     <span><kbd>F</kbd> <kbd>+</kbd> <kbd>−</kbd></span><span>ดูทั้งแบบ / ซูมเข้า / ซูมออก</span>
     <span><kbd>L</kbd> <kbd>P</kbd> <kbd>H</kbd> <kbd>C</kbd></span><span>เลเยอร์ / Properties / ซ่อนแถบ / เทียบ Revision</span>
     <span><kbd>O</kbd> <kbd>K</kbd></span><span>แกน XY / ล็อคจุด</span>
+    <span><kbd>Ctrl</kbd>+<kbd>O</kbd></span><span>เปิดไฟล์</span>
+    <b>เมาส์ (PC)</b><span></span>
+    <span>หมุนลูกกลิ้ง</span><span>ซูมเข้าออกตรงเมาส์</span>
+    <span>กดลูกกลิ้งค้างแล้วลาก</span><span>เลื่อนแบบ ใช้ได้ทุกโหมด เหมือน AutoCAD</span>
+    <span>ดับเบิลคลิกลูกกลิ้ง</span><span>ดูทั้งแบบ</span>
+    <span>คลิกขวา</span><span>เปิดเมนู</span>
+    <span>ลากไฟล์ DWG / DXF มาวาง</span><span>เปิดไฟล์ วางได้ทุกหน้า</span>
     <span><kbd>Delete</kbd></span><span>ลบเส้นวัดที่เลือก</span>
   </div></div></dialog>
 

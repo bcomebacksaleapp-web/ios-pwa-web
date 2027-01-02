@@ -141,6 +141,28 @@ const drop = $('drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f) openFile(f.name, await f.arrayBuffer()); });
+// PC: drop DWG/DXF files anywhere in the window, also while a drawing is open; the first one opens, the rest go to the library
+const isCad = n => /\.(dwg|dxf)$/i.test(n);
+let dropT = 0;
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e) || e.target.closest?.('#drop')) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+  document.body.classList.add('dropping'); clearTimeout(dropT); dropT = setTimeout(() => document.body.classList.remove('dropping'), 200);
+});
+document.addEventListener('drop', async e => {
+  if (!hasFiles(e) || e.target.closest?.('#drop')) return;
+  e.preventDefault(); document.body.classList.remove('dropping');
+  const fs = [...e.dataTransfer.files], cad = fs.filter(f => isCad(f.name));
+  const first = cad[0] || fs[0]; if (!first) return;
+  for (const f of cad.slice(1)) { try { await addFile(f.name, await f.arrayBuffer()); } catch (err) {} }
+  if (cad.length > 1) toast(`เพิ่ม ${cad.length - 1} ไฟล์เข้าคลังแบบ`, 2200);
+  openFile(first.name, await first.arrayBuffer());
+});
+// PC: Ctrl+O opens the file picker from any screen
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o' && !document.querySelector('dialog[open]')) { e.preventDefault(); $('file').click(); }
+});
 $('sample').onclick = async () => {
   try { const r = await fetch('sample.dwg'); if (!r.ok) throw new Error(r.status); openFile('ตัวอย่าง-ผังพื้น.dwg', await r.arrayBuffer()); }
   catch (e) { toast('โหลดไฟล์ตัวอย่างไม่ได้'); }
@@ -704,6 +726,32 @@ function gestureEnd() {
   if (g.max === 3) { lastTwo = 0; undo(); toast('ย้อน', 900); }
   else if (g.max === 2) { if (now() - lastTwo < 500) { lastTwo = 0; redoIt(); toast('ทำซ้ำ', 900); } else lastTwo = now(); }
 }
+// PC mouse, as in AutoCAD: hold the middle button (wheel) and drag to move the drawing in any tool, double-click it to see the whole drawing.
+// These run first (capture) and stop the other handlers, so a measure or Markup in progress is not touched.
+let midDrag = null, lastMid = 0;
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 1 || !V.scene) return;
+  e.preventDefault(); e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId);
+  midDrag = { id: e.pointerId, x0: e.offsetX, y0: e.offsetY, cx: V.cx, cy: V.cy, moved: false };
+  cv.style.cursor = 'grabbing';
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (!midDrag || e.pointerId !== midDrag.id) return;
+  e.stopImmediatePropagation();
+  if (Math.hypot(e.offsetX - midDrag.x0, e.offsetY - midDrag.y0) > 3) midDrag.moved = true;
+  V.cx = midDrag.cx - (e.offsetX - midDrag.x0) / V.s; V.cy = midDrag.cy + (e.offsetY - midDrag.y0) / V.s;
+  V.gesturing = true; redraw(true);
+}, true);
+const midEnd = e => {
+  if (!midDrag || e.pointerId !== midDrag.id) return;
+  e.stopImmediatePropagation(); const d = midDrag; midDrag = null; cv.style.cursor = '';
+  if (d.moved) { saveSoon(); return; }
+  if (now() - lastMid < 400) { lastMid = 0; fit(); redraw(true); saveSoon(); } else lastMid = now();
+};
+cv.addEventListener('pointerup', midEnd, true);
+cv.addEventListener('pointercancel', midEnd, true);
+cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // no browser auto-scroll on the wheel button
+cv.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 cv.addEventListener('pointerdown', e => {
   // Apple Pencil: the pen places points, fingers only move and zoom; a palm resting while the pen is down is ignored
   if (e.pointerType === 'pen') { if (!V.pen) { V.pen = true; if (V.tool !== 'pan') toast(V.tool === 'mk' ? 'ใช้ Apple Pencil เขียน นิ้วใช้เลื่อนและซูม' : 'ใช้ Apple Pencil วางจุด นิ้วใช้เลื่อนและซูม', 3500); } ptrs.forEach((q, id) => { if (q.type === 'touch') ptrs.delete(id); }); pinch = null; drag = null; }
@@ -1102,7 +1150,32 @@ const Sync = (() => {
 
 /* ---------------- start ---------------- */
 if (new URLSearchParams(location.search).has('test')) { window.__V = V; window.__redraw = redraw; window.__FONTS = FONTS; }
-loadLibrary().then(() => Sync.init());
+const libReady = loadLibrary();
+libReady.then(() => Sync.init());
+
+/* ---------------- PC: files handed over by Windows ---------------- */
+// 1. Installed from Edge or Chrome as an app: "Open with > DWG Viewer" on a .dwg / .dxf file (manifest file_handlers)
+if ('launchQueue' in window) {
+  launchQueue.setConsumer(async p => {
+    const hs = (p && p.files) || []; if (!hs.length) return;
+    await libReady.catch(() => {});
+    const fs = []; for (const h of hs) { try { fs.push(await h.getFile()); } catch (e) {} }
+    for (const f of fs.slice(1)) { try { await addFile(f.name, await f.arrayBuffer()); } catch (e) {} }
+    if (fs[0]) openFile(fs[0].name, await fs[0].arrayBuffer());
+  });
+}
+// 2. The Windows launcher (DWG Viewer.exe) serves this app from the PC itself and passes a file as ?open=/__open__/<token>
+{
+  const o = new URLSearchParams(location.search).get('open');
+  if (o && /^\/__open__\/[\w-]{8,64}$/.test(o)) {
+    history.replaceState(null, '', location.pathname);
+    libReady.catch(() => {}).then(() => fetch(o, { cache: 'no-store' })).then(async r => {
+      if (!r.ok) throw new Error(r.status);
+      let n = 'drawing.dwg'; try { n = decodeURIComponent(r.headers.get('X-File-Name') || n); } catch (e) {}
+      openFile(n, await r.arrayBuffer());
+    }).catch(() => toast('เปิดไฟล์จากเครื่องไม่ได้ ลองลากไฟล์มาวางในหน้าต่างแทน', 5000));
+  }
+}
 if (IN_ARTIFACT) $('foot').textContent += ' · หน้านี้เป็นตัวทดลอง ไฟล์ที่เปิดอาจไม่ถูกเก็บไว้หลังปิดหน้า';
 if (!IN_ARTIFACT && 'serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => {}); }).catch(() => {}));
